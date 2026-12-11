@@ -169,7 +169,7 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
   <div id="ctx"></div>
   <div id="stage"></div>
   <div id="trayw">
-    <div class="trayh"><b>Photos gardées</b><div class="chips" id="tchips"></div><select id="tplc" aria-label="Lieu"></select><span class="mute">Glisse une photo sur un emplacement, ou clique dessus pour la placer.</span></div>
+    <div class="trayh"><b>Photos pour l'album</b><div class="chips" id="tchips"></div><select id="tplc" aria-label="Lieu"></select><span class="mute">Glisse une photo sur un emplacement, ou clique dessus pour la placer.</span></div>
     <div id="tray" class="strip"></div>
   </div>
 </section>
@@ -230,7 +230,7 @@ const AL=()=>S.albums.find(a=>a.id===S.cur)||S.albums[0];
 let idb=null,tab='tri',pi=0,sel=null,stageK=1,DL=null,lastDel=null;
 const mem=new Map(),urls={t:new Map(),f:new Map()},hist=[];
 let custOpen=false;
-let tri={mode:'one',filter:'new',cur:null,pl:'',city:'',end:false},tfilt='all',tpl='',tAll=false,tripCache=[];
+let tri={mode:'one',filter:'new',cur:null,pl:'',city:'',end:false},tfilt='fav',tpl='',tAll=false,tripCache=[];
 
 /* ---------- stockage ---------- */
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('album-angele',1);r.onupgradeneeded=()=>{r.result.createObjectStore('blobs');r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
@@ -456,7 +456,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
     <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><span class="lbl">Format</span><select id="fmt">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
   <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="add">+ Ajouter une page</button></div>
-  <span class="mute">Le remplissage automatique ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
+  <span class="mute">Le remplissage automatique place tes coups de cœur (1 à 4 par page) et ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
 function renderPages(){const[W,H]=dims(),k=118/Math.max(W,H);const el=$('#pages');
   el.innerHTML=AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':'Page '+(i+1)}</span></button>`).join('')||'<p class="mute">Aucune page pour l\'instant.</p>';
   hydrate(el)}
@@ -472,10 +472,10 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color)}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
   c.innerHTML=h}
 function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=>p.st==='keep'&&(tAll||inTrip(p,al.trip)));$('#tplc').innerHTML=placeOpts(kept,tpl);let list=kept.filter(p=>!tpl||plOf(p)===tpl);
-  const oth=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&oth.add(q.pid)))});const cnt={all:list.length,fav:list.filter(p=>p.fav).length,free:list.filter(p=>!used.has(p.id)).length,other:list.filter(p=>!oth.has(p.id)).length};
+  const oth=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&oth.add(q.pid)))});const fl=list.filter(p=>p.fav),cnt={all:list.length,fav:fl.length,free:fl.filter(p=>!used.has(p.id)).length,other:fl.filter(p=>!oth.has(p.id)).length};
   const tb=al.trip?`<button data-tall="1" class="${tAll?'':'on'}">${tAll?'Photos de tous les voyages':'Photos de ce voyage'}</button>`:'';
-  $('#tchips').innerHTML=tb+[['all','Toutes'],['fav','Coups de cœur'],['free','Pas encore placées'],['other','Pas dans un autre album']].map(([k,l])=>`<button data-tf="${k}" class="${tfilt===k?'on':''}">${l} <b>${cnt[k]}</b></button>`).join('');
-  if(tfilt==='fav')list=list.filter(p=>p.fav);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));if(tfilt==='other'){const o=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&o.add(q.pid)))});list=list.filter(p=>!o.has(p.id))}
+  $('#tchips').innerHTML=tb+[['fav','Coups de cœur'],['free','Pas encore placés'],['other','Pas dans un autre album'],['all','+ Gardées (1er tri)']].map(([k,l])=>`<button data-tf="${k}" class="${tfilt===k?'on':''}">${l} <b>${cnt[k]}</b></button>`).join('');
+  if(tfilt!=='all')list=list.filter(p=>p.fav);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));if(tfilt==='other'){const o=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&o.add(q.pid)))});list=list.filter(p=>!o.has(p.id))}
   const tr=$('#tray');tr.innerHTML=list.map(p=>`<div class="ti${used.has(p.id)?' used':''}" draggable="true" data-id="${p.id}" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="">${p.fav?'<b class="hf">♥</b>':''}${used.has(p.id)?'<i class="us">placée</i>':''}</div>`).join('')||'<p class="mute">Aucune photo ici. Garde des photos dans l\'onglet 1.</p>';hydrate(tr)}
 function markSel(){const st=$('#stage');st.querySelectorAll('.slot').forEach(e=>e.classList.toggle('sel',!!sel&&sel.type==='slot'&&+e.dataset.i===sel.i));st.querySelectorAll('.txw').forEach(e=>e.classList.toggle('sel',!!sel&&sel.id===e.dataset.t))}
 function setSel(v){sel=v;markSel();renderCtx()}
@@ -487,17 +487,16 @@ function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=
 function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
   if(old.length>l.r.length)toast(`${old.length-l.r.length} photo(s) retirée(s) de cette page.`);sel=null;renderStage();renderCtx();changed()}
-function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&!used.has(p.id)&&inTrip(p,al.trip));
-  if(!ps.length)return toast(S.photos.some(p=>p.st==='keep')?'Toutes les photos gardées sont déjà placées.':'Garde d\'abord des photos dans l\'onglet 1.');
-  const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[3,2,4,2,6,4];
-  if(!pages.length){const cv=ps.find(p=>p.fav)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});if(al.trip)pg.texts.push({id:uid(),x:8,y:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
+function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&p.fav&&!used.has(p.id)&&inTrip(p,al.trip));
+  if(!ps.length)return toast(S.photos.some(p=>p.st==='keep'&&p.fav&&inTrip(p,al.trip))?'Tous tes coups de cœur sont déjà placés dans cet album.':'Marque d\'abord tes coups de cœur (↑) dans l\'onglet 1 : ce sont eux qui vont dans l\'album.');
+  const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
+  if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});if(al.trip)pg.texts.push({id:uid(),x:8,y:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
   let lastCo=null;
   while(i<ps.length){let pg;const co=ps[i].co||'';
     if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(ps[i].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;pages.push(tp)}
     lastCo=co;
-    if(ps[i].fav){pg=newPage('one');pg.slots[0].pid=ps[i++].id}
-    else{const want=cyc[c++%cyc.length],grp=[];while(grp.length<want&&i<ps.length&&!ps[i].fav&&(ps[i].co||'')===co)grp.push(ps[i++]);
+    {const want=cyc[c++%cyc.length],grp=[];while(grp.length<want&&i<ps.length&&(ps[i].co||'')===co)grp.push(ps[i++]);
       if(grp.length===5){grp.pop();i--}
       const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
