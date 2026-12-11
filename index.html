@@ -96,6 +96,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     <div class="chips" id="chips"></div>
     <button id="bulkkeep" hidden></button>
     <button id="bulkno" hidden></button>
+    <button id="favlist" hidden></button>
     <button id="editlist" hidden></button>
     <button id="dellist" hidden></button>
     <button id="reset">Tout effacer</button>
@@ -371,6 +372,7 @@ function renderTri(){
   if(has){const tr=trSel(),m=new Map();S.photos.filter(p=>inTrip(p,tr)).forEach(p=>{const k=plOf(p);m.set(k,(m.get(k)||0)+1)});
     $('#cities').innerHTML=`<span class="lbl">Lieux</span><button data-city="" class="${tri.city?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false}
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
+  const nfv=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#favlist').hidden=!nfv;$('#favlist').textContent=`Liste des coups de cœur (${nfv})`;
   const ned=S.photos.filter(p=>p.edit).length;$('#editlist').hidden=!ned;$('#editlist').textContent=`Liste à modifier dans Photos (${ned})`;
   const nno=S.photos.filter(p=>p.st==='del').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
   const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!(tri.pl||tri.city)||!bk;$('#bulkkeep').textContent=`✓ Garder ${bk>1?'ces '+bk+' photos':'cette photo'}`;
@@ -555,6 +557,7 @@ async function saveFile(name,blob){if(DL){try{await DL.save({filename:name,data:
 async function listFile(ps,title,fname){const pad=n=>String(n).padStart(2,'0'),fd=d=>{const x=new Date(d);return`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`};
   const txt='# '+title+' : nom du fichier (sans extension) et date de prise de vue\n'+ps.map(p=>p.name.replace(/\.[^.]+$/,'')+'\t'+fd(p.date)).join('\n')+'\n';
   if(await saveFile(fname,new Blob([txt],{type:'text/plain'})))toast(`Liste de ${ps.length} photos enregistrée dans tes téléchargements.`)}
+$('#favlist').onclick=()=>{const ps=S.photos.filter(p=>p.st==='keep'&&p.fav).sort((a,b)=>a.date-b.date);if(ps.length)listFile(ps,'Coups de cœur sur le site Voyages','coups-de-coeur.txt')};
 $('#editlist').onclick=()=>{const ps=S.photos.filter(p=>p.edit).sort((a,b)=>a.date-b.date);if(ps.length)listFile(ps,'Photos marquées « À modifier » sur le site Voyages','a-modifier-dans-Photos.txt')};
 $('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='del').sort((a,b)=>a.date-b.date);if(!ps.length)return;
   const pad=n=>String(n).padStart(2,'0'),fd=d=>{const x=new Date(d);return`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`};
