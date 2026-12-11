@@ -90,6 +90,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     <div class="chips" id="chips"></div>
     <button id="bulkkeep" hidden></button>
     <button id="bulkno" hidden></button>
+    <button id="dellist" hidden></button>
     <button id="reset">Tout effacer</button>
   </div>
   <div id="prog" hidden><div class="pbar"><i></i></div><span></span></div>
@@ -295,6 +296,7 @@ function renderTri(){
   $('#chips').innerHTML=Object.keys(FILT).map(k=>`<button data-f="${k}" class="${tri.filter===k?'on':''}">${FLAB[k]} <b>${inPl.filter(FILT[k]).length}</b></button>`).join('');
   $('#plc').innerHTML=placeOpts(S.photos,tri.pl,true);$('#plc').hidden=!has;
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!tri.pl||!bulk;$('#bulkno').textContent=`✕ Écarter ces ${bulk} photos`;
+  const nno=S.photos.filter(p=>p.st==='no').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
   const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!tri.pl||!bk;$('#bulkkeep').textContent=`✓ Garder ces ${bk} photos`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
   $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';
@@ -446,6 +448,12 @@ $('#addf').onclick=()=>$('#fi').click();$('#addd').onclick=()=>$('#fd').click();
 $('#bulkno').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='no');if(!ps.length)return;
   hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='no';p.fav=false});save();renderTri();renderHead();
   toast(`${ps.length} photos écartées.`,'Annuler',()=>act('undo'))};
+async function saveFile(name,blob){if(DL){try{await DL.save({filename:name,data:blob});return true}catch(e){toast(e&&e.code==='declined'?'Téléchargement annulé.':'Le téléchargement n\'a pas pu se faire ici.');return false}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
+$('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='no').sort((a,b)=>a.date-b.date);if(!ps.length)return;
+  const pad=n=>String(n).padStart(2,'0'),fd=d=>{const x=new Date(d);return`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`};
+  const txt='# Photos écartées sur le site Voyages : nom du fichier (sans extension) et date de prise de vue\n'+ps.map(p=>p.name.replace(/\.[^.]+$/,'')+'\t'+fd(p.date)).join('\n')+'\n';
+  if(await saveFile('a-supprimer-dans-Photos.txt',new Blob([txt],{type:'text/plain'})))toast(`Liste de ${ps.length} photos enregistrée dans tes téléchargements.`)};
 $('#bulkkeep').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='keep');if(!ps.length)return;
   hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='keep'});save();renderTri();renderHead();
   toast(`${ps.length} photos gardées.`,'Annuler',()=>act('undo'))};
