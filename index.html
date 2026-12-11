@@ -71,6 +71,9 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .acts button{min-height:52px;padding:0 18px;font-weight:500}
 .acts .edit.on{background:#7a5af8;border-color:#7a5af8;color:#fff}.acts .del{color:#b3261e;border-color:#b3261e88}.acts .keep{background:var(--keep);border-color:var(--keep);color:#fff}.acts .fav{color:var(--acc);border-color:var(--acc)}
+#map{height:min(72vh,720px);min-height:360px;border-radius:14px;overflow:hidden;background:var(--desk);border:1px solid var(--line)}
+.mpop{font:14px/1.4 "DM Sans",system-ui,sans-serif;min-width:220px}.mpop b{font-size:15px}.mpop .th{display:grid;grid-template-columns:repeat(3,64px);gap:4px;margin:8px 0}.mpop .th img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#ddd}
+.mpop button{min-height:34px;font-size:14px;width:100%;justify-content:center;background:#1b1a1f;color:#fff;border:0}
 #over{display:grid;gap:18px}.ov{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .ovh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ovh h3{margin:0;font-size:17px;font-weight:600}.ovh h3 b{color:var(--mute);font-weight:500;margin-left:4px}
 .ovg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.ovg .tile{border-radius:8px}.ovg .mini{display:none}.ovg .tile .hf{font-size:15px;top:3px;left:5px}.ovg .tile .ed{font-size:12px;top:4px;right:4px;padding:0 4px}
@@ -91,7 +94,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     <button id="addd">Ajouter un dossier</button>
     <input type="file" id="fi" multiple accept="image/*" hidden>
     <input type="file" id="fd" webkitdirectory multiple hidden>
-    <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button><button data-m="over">Aperçu</button></div>
+    <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button><button data-m="over">Aperçu</button><button data-m="map">Carte</button></div>
     <select id="plc" aria-label="Lieu" hidden></select>
     <div class="chips" id="chips"></div>
     <button id="bulkkeep" hidden></button>
@@ -124,6 +127,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
   </div>
   <div id="grid" hidden></div>
   <div id="over" hidden></div>
+  <div id="mapw" hidden><div id="map"></div><p class="mute" id="mapnote" style="margin:8px 0 0"></p></div>
 </section>
 
 <style>
@@ -381,9 +385,9 @@ function renderTri(){
   const nno=S.photos.filter(p=>p.st==='del').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
   const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!(tri.pl||tri.city)||!bk;$('#bulkkeep').textContent=`✓ Garder ${bk>1?'ces '+bk+' photos':'cette photo'}`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
-  $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';$('#over').hidden=!has||tri.mode!=='over';
+  $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';$('#over').hidden=!has||tri.mode!=='over';$('#mapw').hidden=!has||tri.mode!=='map';
   if(!has)return;
-  if(tri.mode==='one')renderOne();else if(tri.mode==='over')renderOver();else renderGrid();
+  if(tri.mode==='one')renderOne();else if(tri.mode==='over')renderOver();else if(tri.mode==='map')renderMap();else renderGrid();
 }
 function renderOne(){
   const list=S.photos.filter(F);let p=tri.cur&&byId(tri.cur);
@@ -407,6 +411,27 @@ function renderOne(){
   $('.acts .edit').classList.toggle('on',!!p.edit);
   $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
+let LM=null,LMg=null,mapTilesOk=null;
+function loadLeaflet(){if(window.L)return Promise.resolve();return new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+  const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=res;j.onerror=()=>rej(new Error('carte'));document.head.appendChild(j)})}
+async function renderMap(){const note=$('#mapnote');
+  try{await loadLeaflet()}catch(e){note.textContent='La carte n\'a pas pu se charger (connexion ?).';return}
+  if(!LM){LM=L.map('map',{scrollWheelZoom:true});LMg=L.layerGroup().addTo(LM);
+    const tl=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(LM);
+    tl.on('tileload',()=>{mapTilesOk=true});tl.on('tileerror',()=>{if(!mapTilesOk){mapTilesOk=false;note.textContent='Le fond de carte ne s\'affiche pas ici : ouvre nyrec.github.io/voyages pour le voir. Les points restent cliquables.'}});
+    LM.on('popupopen',e=>hydrate(e.popup.getElement()))}
+  setTimeout(()=>LM.invalidateSize(),50);LMg.clearLayers();
+  const tr=trSel(),base=S.photos.filter(p=>p.lat!=null&&inTrip(p,tr)&&(!tri.pl||tri.pl.startsWith('T:')||plOf(p)===tri.pl)),nolat=S.photos.filter(p=>p.lat==null&&inTrip(p,tr)).length;
+  const g=new Map();base.forEach(p=>{const k=plOf(p);if(!g.has(k))g.set(k,{k,ps:[]});g.get(k).ps.push(p)});
+  const groups=[...g.values()].map(x=>({...x,lat:x.ps.reduce((a,p)=>a+p.lat,0)/x.ps.length,lon:x.ps.reduce((a,p)=>a+p.lon,0)/x.ps.length,first:Math.min(...x.ps.map(p=>p.date)),last:Math.max(...x.ps.map(p=>p.date))})).sort((a,b)=>a.first-b.first);
+  if(!groups.length){note.textContent='Aucune photo avec un lieu GPS pour ce voyage.';LM.setView([36.4,127.9],6);return}
+  const pts=groups.map(x=>[x.lat,x.lon]);if(pts.length>1)L.polyline(pts,{color:'#e8492f',weight:2,opacity:.7,dashArray:'5 7'}).addTo(LMg);
+  const day=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  groups.forEach((x,i)=>{const fav=x.ps.filter(p=>p.fav&&p.st==='keep'),show=(fav.length?fav:x.ps).slice(0,6);
+    const html=`<div class="mpop"><b>${i+1}. ${esc(x.k)}</b><br><span>${day(x.first)}${day(x.first)!==day(x.last)?' – '+day(x.last):''} · ${x.ps.length} photo${x.ps.length>1?'s':''}${fav.length?` · ${fav.length} ♥`:''}</span><div class="th">${show.map(p=>`<img data-id="${p.id}" alt="">`).join('')}</div><button data-mapcity="${esc(x.k)}">Voir ces photos</button></div>`;
+    L.circleMarker([x.lat,x.lon],{radius:Math.min(26,6+Math.sqrt(x.ps.length)*1.6),color:'#fff',weight:2,fillColor:fav.length?'#e8492f':'#1b1a1f',fillOpacity:.85}).bindPopup(html).bindTooltip(`${i+1}. ${esc(x.k)} (${x.ps.length})`).addTo(LMg)});
+  LM.fitBounds(L.latLngBounds(pts).pad(.25),{maxZoom:11});
+  note.textContent=`${groups.length} lieu${groups.length>1?'x':''}, reliés dans l'ordre de ta visite. En rouge : les lieux avec des coups de cœur. Clique sur un point pour voir ses photos.`+(nolat?` ${nolat} photo${nolat>1?'s':''} sans lieu GPS ne figure${nolat>1?'nt':''} pas sur la carte.`:'')+(mapTilesOk===false?' (Fond de carte indisponible ici : ouvre nyrec.github.io/voyages.)':'')}
 function renderOver(){const base=S.photos.filter(inSel),o=$('#over');
   const secs=[['new','À trier'],['fav','Coups de cœur'],['keep','Gardées'],['edit','À modifier'],['no','Écartées'],['del','À supprimer']];
   o.innerHTML=secs.map(([k,l])=>{const list=base.filter(FILT[k]);return`<section class="ov"><div class="ovh"><h3>${l}<b>${list.length}</b></h3>${list.length?`<button data-ovgo="${k}">Trier ces photos</button>`:''}</div>`+
@@ -582,6 +607,7 @@ $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const go=t.closest('[data-go]');if(go)return setTab('alb');
   if(t.closest('[data-restart]')){tri.end=false;tri.cur=null;tri.end=false;return renderTri()}
   if(t.closest('[data-gonew]')){tri.end=false;tri.cur=null;tri.end=false;tri.filter='new';return renderTri()}
+  const mc=t.closest('[data-mapcity]');if(mc){tri.city=mc.dataset.mapcity;tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}
   const og=t.closest('[data-ovgo]');if(og){tri.filter=og.dataset.ovgo;tri.mode='grid';tri.cur=null;tri.end=false;return renderTri()}
   const tile=t.closest('.tile');if(tile&&tile.dataset.ovf)tri.filter=tile.dataset.ovf;if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
     if(q){mark(p,q.dataset.q);save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
