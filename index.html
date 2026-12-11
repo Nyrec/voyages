@@ -71,6 +71,9 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .acts button{min-height:52px;padding:0 18px;font-weight:500}
 .acts .edit.on{background:#7a5af8;border-color:#7a5af8;color:#fff}.acts .del{color:#b3261e;border-color:#b3261e88}.acts .keep{background:var(--keep);border-color:var(--keep);color:#fff}.acts .fav{color:var(--acc);border-color:var(--acc)}
+#over{display:grid;gap:18px}.ov{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ovh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ovh h3{margin:0;font-size:17px;font-weight:600}.ovh h3 b{color:var(--mute);font-weight:500;margin-left:4px}
+.ovg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.ovg .tile{border-radius:8px}.ovg .mini{display:none}.ovg .tile .hf{font-size:15px;top:3px;left:5px}.ovg .tile .ed{font-size:12px;top:4px;right:4px;padding:0 4px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .tile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--desk);cursor:pointer}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
@@ -88,7 +91,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     <button id="addd">Ajouter un dossier</button>
     <input type="file" id="fi" multiple accept="image/*" hidden>
     <input type="file" id="fd" webkitdirectory multiple hidden>
-    <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button></div>
+    <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button><button data-m="over">Aperçu</button></div>
     <select id="plc" aria-label="Lieu" hidden></select>
     <div class="chips" id="chips"></div>
     <button id="bulkkeep" hidden></button>
@@ -119,6 +122,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     </div>
   </div>
   <div id="grid" hidden></div>
+  <div id="over" hidden></div>
 </section>
 
 <style>
@@ -226,7 +230,7 @@ const AL=()=>S.albums.find(a=>a.id===S.cur)||S.albums[0];
 let idb=null,tab='tri',pi=0,sel=null,stageK=1,DL=null,lastDel=null;
 const mem=new Map(),urls={t:new Map(),f:new Map()},hist=[];
 let custOpen=false;
-let tri={mode:'one',filter:'new',cur:null,pl:'',city:''},tfilt='all',tpl='',tAll=false,tripCache=[];
+let tri={mode:'one',filter:'new',cur:null,pl:'',city:'',end:false},tfilt='all',tpl='',tAll=false,tripCache=[];
 
 /* ---------- stockage ---------- */
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('album-angele',1);r.onupgradeneeded=()=>{r.result.createObjectStore('blobs');r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
@@ -371,14 +375,20 @@ function renderTri(){
   const nno=S.photos.filter(p=>p.st==='del').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
   const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!(tri.pl||tri.city)||!bk;$('#bulkkeep').textContent=`✓ Garder ${bk>1?'ces '+bk+' photos':'cette photo'}`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
-  $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';
+  $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';$('#over').hidden=!has||tri.mode!=='over';
   if(!has)return;
-  if(tri.mode==='one')renderOne();else renderGrid();
+  if(tri.mode==='one')renderOne();else if(tri.mode==='over')renderOver();else renderGrid();
 }
 function renderOne(){
   const list=S.photos.filter(F);let p=tri.cur&&byId(tri.cur);
   if(!p||!F(p)){p=list[0]||null;tri.cur=p&&p.id}
   const big=$('#big'),done=$('#done'),badge=$('#badge');
+  if(p&&tri.end){big.hidden=true;badge.hidden=true;done.hidden=false;const lab=FLAB[tri.filter],nn=S.photos.filter(x=>x.st==='new'&&inSel(x)).length;
+    done.innerHTML=`<h2>Tu as fait le tour !</h2><p class="mute">Tu as vu les ${list.length} photo${list.length>1?'s':''} de « ${esc(lab)} »${tri.pl||tri.city?' pour ce voyage ou ce lieu':''}.</p>`+
+      (tri.filter==='new'&&list.length?`<p class="mute">Il en reste ${list.length} que tu as passée${list.length>1?'s':''} sans décider.</p>`:'')+
+      (tri.filter!=='new'&&nn?`<p class="mute">Il reste ${nn} photo${nn>1?'s':''} à trier.</p>`:'')+
+      `<div class="grp" style="justify-content:center"><button data-restart="1">Revoir depuis le début</button>${tri.filter!=='new'&&nn?'<button class="pri" data-gonew="1">Aller aux photos à trier</button>':''}<button data-go="alb">Composer l'album →</button></div>`;
+    $('#vinfo').textContent='';return}
   if(!p){big.hidden=true;badge.hidden=true;done.hidden=false;
     const k=S.photos.filter(x=>x.st==='keep').length,f=S.photos.filter(x=>x.fav).length;
     done.innerHTML=tri.filter==='new'?`<h2>Tout est trié !</h2><p class="mute">${k} photos gardées, dont ${f} coups de cœur.</p><button class="pri" data-go="alb">Composer l'album →</button>`:`<h2>Rien ici</h2><p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
@@ -391,6 +401,11 @@ function renderOne(){
   $('.acts .edit').classList.toggle('on',!!p.edit);
   $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
+function renderOver(){const base=S.photos.filter(inSel),o=$('#over');
+  const secs=[['new','À trier'],['fav','Coups de cœur'],['keep','Gardées'],['edit','À modifier'],['no','Écartées'],['del','À supprimer']];
+  o.innerHTML=secs.map(([k,l])=>{const list=base.filter(FILT[k]);return`<section class="ov"><div class="ovh"><h3>${l}<b>${list.length}</b></h3>${list.length?`<button data-ovgo="${k}">Trier ces photos</button>`:''}</div>`+
+    (list.length?`<div class="ovg">${list.map(p=>`<div class="tile ${p.st}" data-id="${p.id}" data-ovf="${k}" tabindex="0" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="" loading="lazy">${p.fav?'<span class="hf">♥</span>':''}${p.edit?'<span class="ed">✎</span>':''}</div>`).join('')}</div>`:'<p class="mute" style="margin:0">Aucune photo ici.</p>')+'</section>'}).join('');
+  hydrate(o)}
 function renderGrid(){
   const list=S.photos.filter(F);const g=$('#grid');
   g.innerHTML=list.length?list.map(p=>`<div class="tile ${p.st}" data-id="${p.id}" tabindex="0"><img data-id="${p.id}" alt="" loading="lazy">${p.fav?'<span class="hf">♥</span>':''}${p.edit?'<span class="ed">✎</span>':''}<div class="mini"><button data-q="no" title="Écarter de l'album">✕</button><button data-q="edit" title="À modifier">✎</button><button data-q="del" title="Supprimer de la galerie">Suppr.</button><button data-q="fav" title="Coup de cœur">♥</button><button data-q="keep" title="Garder">✓</button></div></div>`).join(''):`<p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
@@ -399,11 +414,15 @@ function renderGrid(){
 function mark(p,a){hist.push({id:p.id,st:p.st,fav:p.fav,edit:!!p.edit});if(hist.length>500)hist.shift();
   if(a==='keep'){p.st='keep';p.fav=false}else if(a==='no'){p.st='no';p.fav=false}else if(a==='del'){p.st='del';p.fav=false;p.edit=false}else if(a==='edit'){p.edit=!p.edit}else if(a==='fav'){if(p.fav&&p.st==='keep')p.fav=false;else{p.st='keep';p.fav=true}}}
 function step(dir){const f=F,all=S.photos,i=all.findIndex(x=>x.id===tri.cur);
-  for(let j=1;j<=all.length;j++){const q=all[(i+dir*j+all.length*2)%all.length];if(q&&q.id!==tri.cur&&f(q)){tri.cur=q.id;return}}
-  if(!(byId(tri.cur)&&f(byId(tri.cur))))tri.cur=null}
+  if(dir<0){for(let j=i-1;j>=0;j--)if(f(all[j])){tri.cur=all[j].id;tri.end=false;return}return}
+  for(let j=i+1;j<all.length;j++)if(f(all[j])){tri.cur=all[j].id;return}
+  if(!all.some(f)){tri.cur=null;tri.end=false;tri.end=false;return}
+  tri.end=true}
 function act(a){
+  if(tri.end&&a==='prev'){tri.end=false;renderOne();return}
+  if(tri.end&&a!=='undo')return;
   if(a==='undo'){const h=hist.pop();if(!h)return toast('Rien à annuler.');
-    if(h.batch){h.batch.forEach(b=>{const p=byId(b.id);if(p){p.st=b.st;p.fav=b.fav}});save();renderTri();renderHead();return toast(`${h.batch.length} photos remises comme avant.`)}const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;if('edit' in h)p.edit=h.edit;tri.cur=p.id;if(!F(p)){tri.filter='all';tri.pl=''}}save();renderTri();renderHead();return}
+    if(h.batch){h.batch.forEach(b=>{const p=byId(b.id);if(p){p.st=b.st;p.fav=b.fav}});save();renderTri();renderHead();return toast(`${h.batch.length} photos remises comme avant.`)}const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;if('edit' in h)p.edit=h.edit;tri.cur=p.id;tri.end=false;if(!F(p)){tri.filter='all';tri.pl=''}}save();renderTri();renderHead();return}
   const p=byId(tri.cur);if(!p)return;
   if(a==='prev'){step(-1);renderOne();return}
   if(a==='edit'){mark(p,a);save();renderTri();renderHead();return toast(p.edit?'Marquée « à modifier ».':'Marque « à modifier » retirée.')}
@@ -545,18 +564,21 @@ $('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='del').sort((
 $('#bulkkeep').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='keep');if(!ps.length)return;
   hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='keep'});save();renderTri();renderHead();
   toast(`${ps.length} photos gardées.`,'Annuler',()=>act('undo'))};
-$('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;renderTri()};
+$('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;tri.end=false;renderTri()};
 $('#fi').onchange=e=>{importFiles(e.target.files);e.target.value=''};$('#fd').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const pk=t.closest('[data-pick]');if(pk)return $(pk.dataset.pick==='f'?'#fi':'#fd').click();
-  const tb=t.closest('[data-trip]');if(tb){tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;return renderTri()}
-  const cb=t.closest('[data-city]');if(cb){tri.city=cb.dataset.city;tri.cur=null;return renderTri()}
+  const tb=t.closest('[data-trip]');if(tb){tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;tri.end=false;return renderTri()}
+  const cb=t.closest('[data-city]');if(cb){tri.city=cb.dataset.city;tri.cur=null;tri.end=false;return renderTri()}
   const m=t.closest('[data-m]');if(m){tri.mode=m.dataset.m;return renderTri()}
-  const f=t.closest('[data-f]');if(f){tri.filter=f.dataset.f;tri.cur=null;return renderTri()}
+  const f=t.closest('[data-f]');if(f){if(tri.mode==='over')tri.mode='grid';tri.filter=f.dataset.f;tri.cur=null;tri.end=false;return renderTri()}
   const a=t.closest('.acts [data-a]');if(a)return act(a.dataset.a);
   const go=t.closest('[data-go]');if(go)return setTab('alb');
-  const tile=t.closest('.tile');if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
-    if(q){mark(p,q.dataset.q);save();renderTri();renderHead()}else{tri.cur=p.id;tri.mode='one';renderTri()}}});
+  if(t.closest('[data-restart]')){tri.end=false;tri.cur=null;tri.end=false;return renderTri()}
+  if(t.closest('[data-gonew]')){tri.end=false;tri.cur=null;tri.end=false;tri.filter='new';return renderTri()}
+  const og=t.closest('[data-ovgo]');if(og){tri.filter=og.dataset.ovgo;tri.mode='grid';tri.cur=null;tri.end=false;return renderTri()}
+  const tile=t.closest('.tile');if(tile&&tile.dataset.ovf)tri.filter=tile.dataset.ovf;if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
+    if(q){mark(p,q.dataset.q);save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
 let resetArm=0;
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
