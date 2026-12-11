@@ -88,6 +88,8 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button></div>
     <select id="plc" aria-label="Lieu" hidden></select>
     <div class="chips" id="chips"></div>
+    <button id="bulkkeep" hidden></button>
+    <button id="bulkno" hidden></button>
     <button id="reset">Tout effacer</button>
   </div>
   <div id="prog" hidden><div class="pbar"><i></i></div><span></span></div>
@@ -292,6 +294,8 @@ function renderTri(){
   const inPl=S.photos.filter(inSel);
   $('#chips').innerHTML=Object.keys(FILT).map(k=>`<button data-f="${k}" class="${tri.filter===k?'on':''}">${FLAB[k]} <b>${inPl.filter(FILT[k]).length}</b></button>`).join('');
   $('#plc').innerHTML=placeOpts(S.photos,tri.pl,true);$('#plc').hidden=!has;
+  const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!tri.pl||!bulk;$('#bulkno').textContent=`✕ Écarter ces ${bulk} photos`;
+  const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!tri.pl||!bk;$('#bulkkeep').textContent=`✓ Garder ces ${bk} photos`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
   $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';
   if(!has)return;
@@ -323,7 +327,8 @@ function step(dir){const f=F,all=S.photos,i=all.findIndex(x=>x.id===tri.cur);
   for(let j=1;j<=all.length;j++){const q=all[(i+dir*j+all.length*2)%all.length];if(q&&q.id!==tri.cur&&f(q)){tri.cur=q.id;return}}
   if(!(byId(tri.cur)&&f(byId(tri.cur))))tri.cur=null}
 function act(a){
-  if(a==='undo'){const h=hist.pop();if(!h)return toast('Rien à annuler.');const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;tri.cur=p.id;if(!F(p)){tri.filter='all';tri.pl=''}}save();renderTri();renderHead();return}
+  if(a==='undo'){const h=hist.pop();if(!h)return toast('Rien à annuler.');
+    if(h.batch){h.batch.forEach(b=>{const p=byId(b.id);if(p){p.st=b.st;p.fav=b.fav}});save();renderTri();renderHead();return toast(`${h.batch.length} photos remises comme avant.`)}const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;tri.cur=p.id;if(!F(p)){tri.filter='all';tri.pl=''}}save();renderTri();renderHead();return}
   const p=byId(tri.cur);if(!p)return;
   if(a==='prev'){step(-1);renderOne();return}
   if(a!=='skip'){mark(p,a);save()}
@@ -438,6 +443,12 @@ function setTab(t){tab=t;$('#t-tri').classList.toggle('on',t==='tri');$('#t-alb'
 function renderAll(){renderHead();if(tab==='tri')renderTri();else renderAlbum()}
 document.querySelector('header .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 $('#addf').onclick=()=>$('#fi').click();$('#addd').onclick=()=>$('#fd').click();
+$('#bulkno').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='no');if(!ps.length)return;
+  hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='no';p.fav=false});save();renderTri();renderHead();
+  toast(`${ps.length} photos écartées.`,'Annuler',()=>act('undo'))};
+$('#bulkkeep').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='keep');if(!ps.length)return;
+  hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='keep'});save();renderTri();renderHead();
+  toast(`${ps.length} photos gardées.`,'Annuler',()=>act('undo'))};
 $('#plc').onchange=e=>{tri.pl=e.target.value;tri.cur=null;renderTri()};
 $('#fi').onchange=e=>{importFiles(e.target.files);e.target.value=''};$('#fd').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('#v-tri').addEventListener('click',e=>{const t=e.target;
