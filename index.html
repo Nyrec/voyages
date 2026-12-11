@@ -65,16 +65,16 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 .view{position:relative;flex:1;min-height:300px;background:var(--desk);border-radius:16px;overflow:hidden;display:grid;place-items:center}
 #big{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);object-fit:contain}
 #badge{position:absolute;top:14px;left:14px;padding:4px 12px;border-radius:99px;font-size:14px;font-weight:600;color:#fff;background:#0007}
-#badge.keep{background:var(--keep)}#badge.no{background:#555}#badge.fav{background:var(--acc)}
+#badge.keep{background:var(--keep)}#badge.no{background:#555}#badge.del{background:#b3261e}#badge.fav{background:var(--acc)}
 #done{position:relative;text-align:center;padding:24px}#done h2{font:600 44px/1.05 Caveat,cursive;margin:0 0 8px}
 .meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);flex-wrap:wrap}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .acts button{min-height:52px;padding:0 18px;font-weight:500}
-.acts .keep{background:var(--keep);border-color:var(--keep);color:#fff}.acts .fav{color:var(--acc);border-color:var(--acc)}
+.acts .del{color:#b3261e;border-color:#b3261e88}.acts .keep{background:var(--keep);border-color:var(--keep);color:#fff}.acts .fav{color:var(--acc);border-color:var(--acc)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .tile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--desk);cursor:pointer}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
-.tile.keep{outline:3px solid var(--keep);outline-offset:-3px}.tile.no img{opacity:.3;filter:grayscale(1)}
+.tile.keep{outline:3px solid var(--keep);outline-offset:-3px}.tile.no img,.tile.del img{opacity:.3;filter:grayscale(1)}.tile.del{outline:3px dashed #b3261e;outline-offset:-3px}
 .tile .hf{position:absolute;top:6px;left:8px;color:var(--acc);font-size:20px;text-shadow:0 1px 3px #fff8}
 .tile .mini{position:absolute;inset:auto 6px 6px;display:flex;gap:4px;justify-content:flex-end;opacity:0;transition:opacity .15s}
 .tile:hover .mini,.tile:focus-within .mini{opacity:1}
@@ -111,6 +111,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
       <button data-a="skip">Passer <kbd>espace</kbd></button>
       <button data-a="fav" class="fav">♥ Coup de cœur <kbd>↑</kbd></button>
       <button data-a="keep" class="keep">✓ Garder <kbd>→</kbd></button>
+      <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">Supprimer de la galerie <kbd>S</kbd></button>
       <button data-a="undo">↶ Annuler <kbd>Z</kbd></button>
     </div>
   </div>
@@ -275,8 +276,8 @@ async function importFiles(fl){
 }
 
 /* ---------- tri ---------- */
-const FILT={new:p=>p.st==='new',keep:p=>p.st==='keep',fav:p=>p.fav,no:p=>p.st==='no',all:()=>true};
-const FLAB={new:'À trier',keep:'Gardées',fav:'Coups de cœur',no:'Écartées',all:'Toutes'};
+const FILT={new:p=>p.st==='new',keep:p=>p.st==='keep',fav:p=>p.fav,no:p=>p.st==='no',del:p=>p.st==='del',all:()=>true};
+const FLAB={new:'À trier',keep:'Gardées',fav:'Coups de cœur',no:'Écartées',del:'À supprimer',all:'Toutes'};
 const F=p=>FILT[tri.filter](p)&&inSel(p);
 const byId=id=>S.photos.find(p=>p.id===id);
 const fdate=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -306,7 +307,7 @@ function renderTri(){
   if(has){const tr=trSel(),m=new Map();S.photos.filter(p=>inTrip(p,tr)).forEach(p=>{const k=plOf(p);m.set(k,(m.get(k)||0)+1)});
     $('#cities').innerHTML=`<span class="lbl">Lieux</span><button data-city="" class="${tri.city?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false}
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
-  const nno=S.photos.filter(p=>p.st==='no').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
+  const nno=S.photos.filter(p=>p.st==='del').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
   const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!(tri.pl||tri.city)||!bk;$('#bulkkeep').textContent=`✓ Garder ${bk>1?'ces '+bk+' photos':'cette photo'}`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
   $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';
@@ -325,16 +326,16 @@ function renderOne(){
   const id=p.id;url(id,'t').then(u=>{if(tri.cur===id&&!big.dataset.full)big.src=u});big.dataset.full='';
   url(id,'f').then(u=>{if(tri.cur===id){big.src=u;big.dataset.full='1'}});
   const nx=list[list.indexOf(p)+1];if(nx)url(nx.id,'f');
-  badge.hidden=p.st==='new'&&!p.fav;badge.className=p.fav?'fav':p.st;badge.textContent=p.fav?'♥ Coup de cœur':p.st==='keep'?'✓ Gardée':'✕ Écartée';
+  badge.hidden=p.st==='new'&&!p.fav;badge.className=p.fav?'fav':p.st;badge.textContent=p.fav?'♥ Coup de cœur':p.st==='keep'?'✓ Gardée':p.st==='del'?'À supprimer de la galerie':'✕ Écartée';
   $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
 function renderGrid(){
   const list=S.photos.filter(F);const g=$('#grid');
-  g.innerHTML=list.length?list.map(p=>`<div class="tile ${p.st}" data-id="${p.id}" tabindex="0"><img data-id="${p.id}" alt="" loading="lazy">${p.fav?'<span class="hf">♥</span>':''}<div class="mini"><button data-q="no" title="Écarter">✕</button><button data-q="fav" title="Coup de cœur">♥</button><button data-q="keep" title="Garder">✓</button></div></div>`).join(''):`<p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
+  g.innerHTML=list.length?list.map(p=>`<div class="tile ${p.st}" data-id="${p.id}" tabindex="0"><img data-id="${p.id}" alt="" loading="lazy">${p.fav?'<span class="hf">♥</span>':''}<div class="mini"><button data-q="no" title="Écarter de l'album">✕</button><button data-q="del" title="Supprimer de la galerie">Suppr.</button><button data-q="fav" title="Coup de cœur">♥</button><button data-q="keep" title="Garder">✓</button></div></div>`).join(''):`<p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
   hydrate(g);
 }
 function mark(p,a){hist.push({id:p.id,st:p.st,fav:p.fav});if(hist.length>500)hist.shift();
-  if(a==='keep')p.st='keep';else if(a==='no'){p.st='no';p.fav=false}else if(a==='fav'){if(p.fav&&p.st==='keep')p.fav=false;else{p.st='keep';p.fav=true}}}
+  if(a==='keep')p.st='keep';else if(a==='no'){p.st='no';p.fav=false}else if(a==='del'){p.st='del';p.fav=false}else if(a==='fav'){if(p.fav&&p.st==='keep')p.fav=false;else{p.st='keep';p.fav=true}}}
 function step(dir){const f=F,all=S.photos,i=all.findIndex(x=>x.id===tri.cur);
   for(let j=1;j<=all.length;j++){const q=all[(i+dir*j+all.length*2)%all.length];if(q&&q.id!==tri.cur&&f(q)){tri.cur=q.id;return}}
   if(!(byId(tri.cur)&&f(byId(tri.cur))))tri.cur=null}
@@ -466,9 +467,9 @@ $('#bulkno').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='no');if(!ps.
   toast(`${ps.length} photos écartées.`,'Annuler',()=>act('undo'))};
 async function saveFile(name,blob){if(DL){try{await DL.save({filename:name,data:blob});return true}catch(e){toast(e&&e.code==='declined'?'Téléchargement annulé.':'Le téléchargement n\'a pas pu se faire ici.');return false}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
-$('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='no').sort((a,b)=>a.date-b.date);if(!ps.length)return;
+$('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='del').sort((a,b)=>a.date-b.date);if(!ps.length)return;
   const pad=n=>String(n).padStart(2,'0'),fd=d=>{const x=new Date(d);return`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`};
-  const txt='# Photos écartées sur le site Voyages : nom du fichier (sans extension) et date de prise de vue\n'+ps.map(p=>p.name.replace(/\.[^.]+$/,'')+'\t'+fd(p.date)).join('\n')+'\n';
+  const txt='# Photos marquées « Supprimer de la galerie » sur le site Voyages : nom du fichier (sans extension) et date de prise de vue\n'+ps.map(p=>p.name.replace(/\.[^.]+$/,'')+'\t'+fd(p.date)).join('\n')+'\n';
   if(await saveFile('a-supprimer-dans-Photos.txt',new Blob([txt],{type:'text/plain'})))toast(`Liste de ${ps.length} photos enregistrée dans tes téléchargements.`)};
 $('#bulkkeep').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='keep');if(!ps.length)return;
   hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='keep'});save();renderTri();renderHead();
@@ -489,7 +490,7 @@ let resetArm=0;
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
+  if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&sel&&sel.type==='slot'&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();const s=curPage().slots[sel.i];if(s){s.pid=null;renderStage();renderCtx();changed()}}});
 document.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('dropping')}});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dropping')});
