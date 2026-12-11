@@ -416,8 +416,8 @@ function loadLeaflet(){if(window.L)return Promise.resolve();return new Promise((
   const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=res;j.onerror=()=>rej(new Error('carte'));document.head.appendChild(j)})}
 async function renderMap(){const note=$('#mapnote');
   try{await loadLeaflet()}catch(e){note.textContent='La carte n\'a pas pu se charger (connexion ?).';return}
-  if(!LM){LM=L.map('map',{scrollWheelZoom:true});LMg=L.layerGroup().addTo(LM);
-    const tl=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(LM);
+  if(!LM){LM=window.L.map('map',{scrollWheelZoom:true});LMg=window.L.layerGroup().addTo(LM);
+    const tl=window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(LM);
     tl.on('tileload',()=>{mapTilesOk=true});tl.on('tileerror',()=>{if(!mapTilesOk){mapTilesOk=false;note.textContent='Le fond de carte ne s\'affiche pas ici : ouvre nyrec.github.io/voyages pour le voir. Les points restent cliquables.'}});
     LM.on('popupopen',e=>hydrate(e.popup.getElement()))}
   setTimeout(()=>LM.invalidateSize(),50);LMg.clearLayers();
@@ -425,12 +425,12 @@ async function renderMap(){const note=$('#mapnote');
   const g=new Map();base.forEach(p=>{const k=plOf(p);if(!g.has(k))g.set(k,{k,ps:[]});g.get(k).ps.push(p)});
   const groups=[...g.values()].map(x=>({...x,lat:x.ps.reduce((a,p)=>a+p.lat,0)/x.ps.length,lon:x.ps.reduce((a,p)=>a+p.lon,0)/x.ps.length,first:Math.min(...x.ps.map(p=>p.date)),last:Math.max(...x.ps.map(p=>p.date))})).sort((a,b)=>a.first-b.first);
   if(!groups.length){note.textContent='Aucune photo avec un lieu GPS pour ce voyage.';LM.setView([36.4,127.9],6);return}
-  const pts=groups.map(x=>[x.lat,x.lon]);if(pts.length>1)L.polyline(pts,{color:'#e8492f',weight:2,opacity:.7,dashArray:'5 7'}).addTo(LMg);
+  const pts=groups.map(x=>[x.lat,x.lon]);if(pts.length>1)window.L.polyline(pts,{color:'#e8492f',weight:2,opacity:.7,dashArray:'5 7'}).addTo(LMg);
   const day=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
   groups.forEach((x,i)=>{const fav=x.ps.filter(p=>p.fav&&p.st==='keep'),show=(fav.length?fav:x.ps).slice(0,6);
     const html=`<div class="mpop"><b>${i+1}. ${esc(x.k)}</b><br><span>${day(x.first)}${day(x.first)!==day(x.last)?' – '+day(x.last):''} · ${x.ps.length} photo${x.ps.length>1?'s':''}${fav.length?` · ${fav.length} ♥`:''}</span><div class="th">${show.map(p=>`<img data-id="${p.id}" alt="">`).join('')}</div><button data-mapcity="${esc(x.k)}">Voir ces photos</button></div>`;
-    L.circleMarker([x.lat,x.lon],{radius:Math.min(26,6+Math.sqrt(x.ps.length)*1.6),color:'#fff',weight:2,fillColor:fav.length?'#e8492f':'#1b1a1f',fillOpacity:.85}).bindPopup(html).bindTooltip(`${i+1}. ${esc(x.k)} (${x.ps.length})`).addTo(LMg)});
-  LM.fitBounds(L.latLngBounds(pts).pad(.25),{maxZoom:11});
+    window.L.circleMarker([x.lat,x.lon],{radius:Math.min(26,6+Math.sqrt(x.ps.length)*1.6),color:'#fff',weight:2,fillColor:fav.length?'#e8492f':'#1b1a1f',fillOpacity:.85}).bindPopup(html).bindTooltip(`${i+1}. ${esc(x.k)} (${x.ps.length})`).addTo(LMg)});
+  LM.fitBounds(window.L.latLngBounds(pts).pad(.25),{maxZoom:11});
   note.textContent=`${groups.length} lieu${groups.length>1?'x':''}, reliés dans l'ordre de ta visite. En rouge : les lieux avec des coups de cœur. Clique sur un point pour voir ses photos.`+(nolat?` ${nolat} photo${nolat>1?'s':''} sans lieu GPS ne figure${nolat>1?'nt':''} pas sur la carte.`:'')+(mapTilesOk===false?' (Fond de carte indisponible ici : ouvre nyrec.github.io/voyages.)':'')}
 function renderOver(){const base=S.photos.filter(inSel),o=$('#over');
   const secs=[['new','À trier'],['fav','Coups de cœur'],['keep','Gardées'],['edit','À modifier'],['no','Écartées'],['del','À supprimer']];
