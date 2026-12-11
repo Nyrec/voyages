@@ -359,7 +359,7 @@ function placeOpts(list,cur,withTrips){const m=new Map();list.forEach(p=>{const 
   if(withTrips){const ts=trips().filter(t=>t.n>=3);if(ts.length)o+=`<optgroup label="Voyages détectés">${ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<option value="${v}"${v===cur?' selected':''}>${esc(t.label)} (${t.n})</option>`}).join('')}</optgroup>`}
   return o+`<optgroup label="Lieux">`+[...m].map(([k,n])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(k)} (${n})</option>`).join('')+'</optgroup>'}
 const trSel=()=>{if(!tri.pl.startsWith('T:'))return null;const[,a,b]=tri.pl.split(':');return{from:+a,to:+b}};
-const inSel=p=>(!tri.pl||(tri.pl.startsWith('T:')?inTrip(p,trSel()):plOf(p)===tri.pl))&&(!tri.city||plOf(p)===tri.city);
+const inSel=p=>(!tri.ids||tri.ids.has(p.id))&&(!tri.pl||(tri.pl.startsWith('T:')?inTrip(p,trSel()):plOf(p)===tri.pl))&&(!tri.city||plOf(p)===tri.city);
 function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=null;
   for(const p of ps){if(!t||p.date-t.to>2.5*864e5||(p.co&&t.co&&p.co!==t.co)){t={from:p.date,to:p.date,n:0,co:p.co||'',cities:new Map()};out.push(t)}
     t.to=p.date;t.n++;if(!t.co&&p.co)t.co=p.co;if(p.pl)t.cities.set(p.pl,(t.cities.get(p.pl)||0)+1)}
@@ -378,7 +378,7 @@ function renderTri(){
   }
   const albs=S.albums.filter(a=>a.trip);if(has&&albs.length){$('#trips').hidden=false;$('#trips').innerHTML+=`<span class="lbl">Albums</span>`+albs.map(a=>{const v='T:'+a.trip.from+':'+a.trip.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(a.name)} <b>${S.photos.filter(p=>inTrip(p,a.trip)).length}</b></button>`}).join('')}
   if(has){const tr=trSel(),m=new Map();S.photos.filter(p=>inTrip(p,tr)).forEach(p=>{const k=plOf(p);m.set(k,(m.get(k)||0)+1)});
-    $('#cities').innerHTML=`<span class="lbl">Lieux</span><button data-city="" class="${tri.city?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false}
+    $('#cities').innerHTML=(tri.ids?`<button data-city="" class="on">✕ Lieu choisi sur la carte (${tri.ids.size})</button>`:'')+`<span class="lbl">Lieux</span><button data-city="" class="${tri.city||tri.ids?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false}
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
   const nfv=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#favlist').hidden=!nfv;$('#favlist').textContent=`Liste des coups de cœur (${nfv})`;
   const ned=S.photos.filter(p=>p.edit).length;$('#editlist').hidden=!ned;$('#editlist').textContent=`Liste à modifier dans Photos (${ned})`;
@@ -411,7 +411,13 @@ function renderOne(){
   $('.acts .edit').classList.toggle('on',!!p.edit);
   $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
-let LM=null,LMg=null,mapTilesOk=null;
+let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo')||'{}')}catch(e){}
+const geoName=k=>geoCache[k]||'';let geoBusy=Promise.resolve();
+function lookupName(k,lat,lon,m){if(geoCache[k]!==undefined){paintName(k,m);return}
+  geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{};
+    geoCache[k]=j.name||a.tourism||a.attraction||a.leisure||a.amenity||a.natural||a.beach||a.neighbourhood||a.suburb||a.quarter||a.village||a.town||'';try{localStorage.setItem('voy-geo',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}
+    paintName(k,m);await sleep(1100)})}
+function paintName(k,m){const n=geoCache[k];if(!n)return;const el=m.getPopup()&&m.getPopup().getElement();if(el){const s=el.querySelector('.pn');if(s)s.textContent=n}const tt=m.getTooltip();if(tt){const t=tt.getContent();tt.setContent(String(t).replace(/^(\d+\. )[^·]+/,'$1'+n.replace(/[<>&]/g,'')+' '))}}
 function loadLeaflet(){if(window.L)return Promise.resolve();return new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
   const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=res;j.onerror=()=>rej(new Error('carte'));document.head.appendChild(j)})}
 async function renderMap(){const note=$('#mapnote');
@@ -422,14 +428,18 @@ async function renderMap(){const note=$('#mapnote');
     LM.on('popupopen',e=>hydrate(e.popup.getElement()))}
   setTimeout(()=>LM.invalidateSize(),50);LMg.clearLayers();
   const tr=trSel(),base=S.photos.filter(p=>p.lat!=null&&inTrip(p,tr)&&(!tri.pl||tri.pl.startsWith('T:')||plOf(p)===tri.pl)),nolat=S.photos.filter(p=>p.lat==null&&inTrip(p,tr)).length;
-  const g=new Map();base.forEach(p=>{const k=plOf(p);if(!g.has(k))g.set(k,{k,ps:[]});g.get(k).ps.push(p)});
-  const groups=[...g.values()].map(x=>({...x,lat:x.ps.reduce((a,p)=>a+p.lat,0)/x.ps.length,lon:x.ps.reduce((a,p)=>a+p.lon,0)/x.ps.length,first:Math.min(...x.ps.map(p=>p.date)),last:Math.max(...x.ps.map(p=>p.date))})).sort((a,b)=>a.first-b.first);
+  const km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57);
+  const groups=[];[...base].sort((a,b)=>a.date-b.date).forEach(p=>{let best=null,bd=1.2;for(const c of groups){const d=km(p,c);if(d<bd){bd=d;best=c}}
+    if(best){best.ps.push(p);best.lat+=(p.lat-best.lat)/best.ps.length;best.lon+=(p.lon-best.lon)/best.ps.length;best.last=Math.max(best.last,p.date)}else groups.push({ps:[p],lat:p.lat,lon:p.lon,first:p.date,last:p.date,k:plOf(p).replace(/^Près de /,'')})});
+  groups.sort((a,b)=>a.first-b.first);
   if(!groups.length){note.textContent='Aucune photo avec un lieu GPS pour ce voyage.';LM.setView([36.4,127.9],6);return}
-  const pts=groups.map(x=>[x.lat,x.lon]);if(pts.length>1)window.L.polyline(pts,{color:'#e8492f',weight:2,opacity:.7,dashArray:'5 7'}).addTo(LMg);
-  const day=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
-  groups.forEach((x,i)=>{const fav=x.ps.filter(p=>p.fav&&p.st==='keep'),show=(fav.length?fav:x.ps).slice(0,6);
-    const html=`<div class="mpop"><b>${i+1}. ${esc(x.k)}</b><br><span>${day(x.first)}${day(x.first)!==day(x.last)?' – '+day(x.last):''} · ${x.ps.length} photo${x.ps.length>1?'s':''}${fav.length?` · ${fav.length} ♥`:''}</span><div class="th">${show.map(p=>`<img data-id="${p.id}" alt="">`).join('')}</div><button data-mapcity="${esc(x.k)}">Voir ces photos</button></div>`;
-    window.L.circleMarker([x.lat,x.lon],{radius:Math.min(26,6+Math.sqrt(x.ps.length)*1.6),color:'#fff',weight:2,fillColor:fav.length?'#e8492f':'#1b1a1f',fillOpacity:.85}).bindPopup(html).bindTooltip(`${i+1}. ${esc(x.k)} (${x.ps.length})`).addTo(LMg)});
+  const pts=groups.map(x=>[x.lat,x.lon]);if(pts.length>1)window.L.polyline(pts,{color:'#e8492f',weight:2,opacity:.6,dashArray:'5 7'}).addTo(LMg);
+  const day=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),hm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  groups.forEach((x,i)=>{const fav=x.ps.filter(p=>p.fav&&p.st==='keep'),show=(fav.length?fav:x.ps).slice(0,6),key=x.lat.toFixed(3)+','+x.lon.toFixed(3);
+    const when=day(x.first)===day(x.last)?`${day(x.first)}, ${hm(x.first)}`:`${day(x.first)} – ${day(x.last)}`;
+    const html=`<div class="mpop"><b>${i+1}. <span class="pn" data-k="${key}">${esc(geoName(key)||x.k)}</span></b><br><span>${esc(x.k)} · ${when}<br>${x.ps.length} photo${x.ps.length>1?'s':''}${fav.length?` · ${fav.length} ♥`:''}</span><div class="th">${show.map(p=>`<img data-id="${p.id}" alt="">`).join('')}</div><button data-mapids="${x.ps.map(p=>p.id).join(',')}">Voir ces photos</button></div>`;
+    const m=window.L.circleMarker([x.lat,x.lon],{radius:Math.min(22,5+Math.sqrt(x.ps.length)*1.8),color:'#fff',weight:2,fillColor:fav.length?'#e8492f':'#1b1a1f',fillOpacity:.85}).bindPopup(html).bindTooltip(`${i+1}. ${esc(geoName(key)||x.k)} · ${day(x.first)}`).addTo(LMg);
+    m.on('popupopen',()=>lookupName(key,x.lat,x.lon,m))});
   LM.fitBounds(window.L.latLngBounds(pts).pad(.25),{maxZoom:11});
   note.textContent=`${groups.length} lieu${groups.length>1?'x':''}, reliés dans l'ordre de ta visite. En rouge : les lieux avec des coups de cœur. Clique sur un point pour voir ses photos.`+(nolat?` ${nolat} photo${nolat>1?'s':''} sans lieu GPS ne figure${nolat>1?'nt':''} pas sur la carte.`:'')+(mapTilesOk===false?' (Fond de carte indisponible ici : ouvre nyrec.github.io/voyages.)':'')}
 function renderOver(){const base=S.photos.filter(inSel),o=$('#over');
@@ -599,15 +609,15 @@ $('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;tri.end=fa
 $('#fi').onchange=e=>{importFiles(e.target.files);e.target.value=''};$('#fd').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const pk=t.closest('[data-pick]');if(pk)return $(pk.dataset.pick==='f'?'#fi':'#fd').click();
-  const tb=t.closest('[data-trip]');if(tb){tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;tri.end=false;return renderTri()}
-  const cb=t.closest('[data-city]');if(cb){tri.city=cb.dataset.city;tri.cur=null;tri.end=false;return renderTri()}
-  const m=t.closest('[data-m]');if(m){tri.mode=m.dataset.m;return renderTri()}
+  const tb=t.closest('[data-trip]');if(tb){tri.ids=null;tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;tri.end=false;return renderTri()}
+  const cb=t.closest('[data-city]');if(cb){tri.ids=null;tri.city=cb.dataset.city;tri.cur=null;tri.end=false;return renderTri()}
+  const m=t.closest('[data-m]');if(m){tri.ids=null;tri.mode=m.dataset.m;return renderTri()}
   const f=t.closest('[data-f]');if(f){if(tri.mode==='over')tri.mode='grid';tri.filter=f.dataset.f;tri.cur=null;tri.end=false;return renderTri()}
   const a=t.closest('.acts [data-a]');if(a)return act(a.dataset.a);
   const go=t.closest('[data-go]');if(go)return setTab('alb');
   if(t.closest('[data-restart]')){tri.end=false;tri.cur=null;tri.end=false;return renderTri()}
   if(t.closest('[data-gonew]')){tri.end=false;tri.cur=null;tri.end=false;tri.filter='new';return renderTri()}
-  const mc=t.closest('[data-mapcity]');if(mc){tri.city=mc.dataset.mapcity;tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}
+  const mi=t.closest('[data-mapids]');if(mi){tri.ids=new Set(mi.dataset.mapids.split(','));tri.city='';tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}
   const og=t.closest('[data-ovgo]');if(og){tri.filter=og.dataset.ovgo;tri.mode='grid';tri.cur=null;tri.end=false;return renderTri()}
   const tile=t.closest('.tile');if(tile&&tile.dataset.ovf)tri.filter=tile.dataset.ovf;if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
     if(q){mark(p,q.dataset.q);save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
