@@ -412,7 +412,7 @@ function renderGrid(){
   hydrate(g);
 }
 function mark(p,a){hist.push({id:p.id,st:p.st,fav:p.fav,edit:!!p.edit});if(hist.length>500)hist.shift();
-  if(a==='keep'){p.st='keep';p.fav=false}else if(a==='no'){p.st='no';p.fav=false}else if(a==='del'){p.st='del';p.fav=false;p.edit=false}else if(a==='edit'){p.edit=!p.edit}else if(a==='fav'){if(p.fav&&p.st==='keep')p.fav=false;else{p.st='keep';p.fav=true}}}
+  if(a==='keep'){p.st='keep';p.fav=false}else if(a==='no'){p.st='no';p.fav=false}else if(a==='del'){p.st='del';p.fav=false;p.edit=false}else if(a==='edit'){p.edit=!p.edit}else if(a==='fav'){p.st='keep';p.fav=true}}
 function step(dir){const f=F,all=S.photos,i=all.findIndex(x=>x.id===tri.cur);
   if(dir<0){for(let j=i-1;j>=0;j--)if(f(all[j])){tri.cur=all[j].id;tri.end=false;return}return}
   for(let j=i+1;j<all.length;j++)if(f(all[j])){tri.cur=all[j].id;return}
