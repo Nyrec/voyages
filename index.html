@@ -188,6 +188,11 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
     <span class="lbl">Qualité</span>
     <label><input type="radio" name="dpi" value="300" checked> <span><b>Pour l'imprimer</b> — 300 dpi, qualité labo photo (fichier lourd)</span></label>
     <label><input type="radio" name="dpi" value="150"> <span><b>Pour l'envoyer ou le regarder</b> — 150 dpi, fichier léger</span></label>
+    <div id="origbox" style="display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px">
+      <span><b>Qualité maximale</b> : reprends les photos originales depuis le dossier de ce Mac (celui que tu as importé).</span>
+      <div class="grp"><button type="button" id="origpick">Choisir le dossier des originaux</button><span class="mute" id="originfo">Sinon, l'export utilise les copies en 2000 px.</span></div>
+      <input type="file" id="origdir" webkitdirectory multiple hidden>
+    </div>
     <div id="mprog" hidden><div class="pbar"><i></i></div><span class="mute"></span></div>
     <p id="mmsg" style="margin:0"></p>
     <div class="row"><button id="mclose">Fermer</button><button class="pri" id="mgo">Créer le fichier</button></div>
@@ -331,7 +336,7 @@ async function importFiles(fl){
 }
 
 /* ---------- tri ---------- */
-const FILT={new:p=>p.st==='new',keep:p=>p.st==='keep',fav:p=>p.fav,no:p=>p.st==='no',del:p=>p.st==='del',edit:p=>!!p.edit,all:()=>true};
+const FILT={new:p=>p.st==='new',keep:p=>p.st==='keep'&&!p.fav,fav:p=>p.st==='keep'&&p.fav,no:p=>p.st==='no',del:p=>p.st==='del',edit:p=>!!p.edit,all:()=>true};
 const FLAB={new:'À trier',keep:'Gardées',fav:'Coups de cœur',no:'Écartées',del:'À supprimer',edit:'À modifier',all:'Toutes'};
 const F=p=>FILT[tri.filter](p)&&inSel(p);
 const byId=id=>S.photos.find(p=>p.id===id);
@@ -349,7 +354,7 @@ function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=
   return out.map(t=>{const top=[...t.cities].sort((a,b)=>b[1]-a[1]).map(c=>c[0].replace(/^Près de /,'')).filter((v,i,a)=>a.indexOf(v)===i&&!v.startsWith('Autre lieu')).slice(0,3);const m1=mo(t.from),m2=mo(t.to);
     return{from:t.from,to:t.to+1,n:t.n,name:(t.co||'Voyage')+' '+new Date(t.from).getFullYear(),label:`${t.co||'Lieu inconnu'}${top.length?' ('+top.join(', ')+')':''} · ${m1===m2?m1:m1+' – '+m2}`}})}
 const inTrip=(p,t)=>!t||(p.date>=t.from&&p.date<t.to);
-function renderHead(){const k=S.photos.filter(p=>p.st==='keep').length;$('#stat').textContent=S.photos.length?`${S.photos.length} photos · ${k} gardées · ${AL().pages.length} pages`:''}
+function renderHead(){const k=S.photos.filter(p=>p.st==='keep'&&!p.fav).length,f=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#stat').textContent=S.photos.length?`${S.photos.length} photos · ${f} coup${f>1?'s':''} de cœur · ${k} gardée${k>1?'s':''} · ${AL().pages.length} page${AL().pages.length>1?'s':''}`:''}
 function renderTri(){
   const has=S.photos.length>0;$('#empty').hidden=has;
   const inPl=S.photos.filter(inSel);
@@ -392,7 +397,7 @@ function renderGrid(){
   hydrate(g);
 }
 function mark(p,a){hist.push({id:p.id,st:p.st,fav:p.fav,edit:!!p.edit});if(hist.length>500)hist.shift();
-  if(a==='keep')p.st='keep';else if(a==='no'){p.st='no';p.fav=false}else if(a==='del'){p.st='del';p.fav=false;p.edit=false}else if(a==='edit'){p.edit=!p.edit}else if(a==='fav'){if(p.fav&&p.st==='keep')p.fav=false;else{p.st='keep';p.fav=true}}}
+  if(a==='keep'){p.st='keep';p.fav=false}else if(a==='no'){p.st='no';p.fav=false}else if(a==='del'){p.st='del';p.fav=false;p.edit=false}else if(a==='edit'){p.edit=!p.edit}else if(a==='fav'){if(p.fav&&p.st==='keep')p.fav=false;else{p.st='keep';p.fav=true}}}
 function step(dir){const f=F,all=S.photos,i=all.findIndex(x=>x.id===tri.cur);
   for(let j=1;j<=all.length;j++){const q=all[(i+dir*j+all.length*2)%all.length];if(q&&q.id!==tri.cur&&f(q)){tri.cur=q.id;return}}
   if(!(byId(tri.cur)&&f(byId(tri.cur))))tri.cur=null}
@@ -485,7 +490,7 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
 function wrap(ctx,text,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const w of para.split(' ')){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxW&&line){out.push(line);line=w}else line=tt}out.push(line)}return out}
 async function renderCanvas(pg,dpi){const[W,H]=dims(),kk=dpi/25.4,CW=Math.round(W*kk),CH=Math.round(H*kk),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
   x.fillStyle=pg.bg;x.fillRect(0,0,CW,CH);
-  const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const b=await getBlob(ph.id+'f');if(!b)continue;
+  const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const b=ORIG.get(ph.name+'|'+ph.size)||await getBlob(ph.id+'f');if(!b)continue;
     const bmp=await createImageBitmap(b),r=rs[i],rx=r[0]/100*CW,ry=r[1]/100*CH,rw=r[2]/100*CW,rh=r[3]/100*CH,bx=box(r,ph,s);
     x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(bmp.close)bmp.close()}
   for(const t of pg.texts){if(!t.text.trim())continue;const fp=t.size*.3528*kk,lh=fp*1.25,f=`${fp}px "${t.font}"`;try{await document.fonts.load(f,t.text)}catch(e){}
@@ -495,7 +500,11 @@ async function renderCanvas(pg,dpi){const[W,H]=dims(),kk=dpi/25.4,CW=Math.round(
 function loadLib(ok,src){return ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('bibliothèque non chargée'));document.head.appendChild(s)})}
 const loadPdfLib=()=>loadLib(()=>window.jspdf,'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 const loadZipLib=()=>loadLib(()=>window.JSZip,'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
-let busy=false;
+let busy=false;const ORIG=new Map();
+$('#origpick').onclick=()=>$('#origdir').click();
+$('#origdir').onchange=e=>{ORIG.clear();for(const f of e.target.files)if(/\.(jpe?g|png|webp)$/i.test(f.name))ORIG.set(f.name+'|'+f.size,f);
+  const used=new Set();AL().pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&used.add(q.pid)));const ps=[...used].map(byId).filter(Boolean),ok=ps.filter(p=>ORIG.has(p.name+'|'+p.size)).length;
+  $('#originfo').textContent=ps.length?`${ok} photo${ok>1?'s':''} de l'album sur ${ps.length} en qualité originale.`+(ok<ps.length?' Les autres utiliseront la copie en 2000 px.':' Parfait.'):'Aucune photo dans cet album pour l\'instant.';e.target.value=''};
 async function exportPdf(){if(busy)return;const pages=AL().pages;if(!pages.length)return;busy=true;const msg=$('#mmsg'),bar=$('#mprog');msg.textContent='';bar.hidden=false;$('#mgo').disabled=true;
   const dpi=+document.querySelector('input[name=dpi]:checked').value,kind=document.querySelector('input[name=kind]:checked').value;
   try{const[W,H]=dims(),o=W>H?'landscape':'portrait';let doc,zip;
