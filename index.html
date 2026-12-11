@@ -54,6 +54,8 @@ section{flex:1;min-height:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;border-radius:99px;font-size:14px;padding:0 12px}
 .chips b{font-weight:600;opacity:.7}
 #plc{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:15px;max-width:340px}
+#tripbar{display:grid;gap:6px}.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.cats button{flex:none;min-height:36px;border-radius:99px;font-size:14px}
+.cats.sub button{min-height:30px;font-size:13px;padding:0 11px}.cats b{font-weight:600;opacity:.7}.cats .lbl{flex:none;align-self:center}
 #reset{margin-left:auto;font-size:14px;color:var(--mute)}
 #prog{display:flex;align-items:center;gap:12px;font-size:14px}.pbar{flex:1;max-width:420px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 #empty{flex:1;min-height:360px;border:2px dashed var(--line);border-radius:18px;display:grid;place-content:center;text-align:center;gap:14px;padding:24px;background:var(--panel)}
@@ -93,6 +95,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
     <button id="dellist" hidden></button>
     <button id="reset">Tout effacer</button>
   </div>
+  <div id="tripbar" hidden><div class="cats" id="trips"></div><div class="cats sub" id="cities"></div></div>
   <div id="prog" hidden><div class="pbar"><i></i></div><span></span></div>
   <div id="empty">
     <h2>Dépose tes photos ici</h2>
@@ -213,7 +216,7 @@ let S=freshS();
 const AL=()=>S.albums.find(a=>a.id===S.cur)||S.albums[0];
 let idb=null,tab='tri',pi=0,sel=null,stageK=1,DL=null,lastDel=null;
 const mem=new Map(),urls={t:new Map(),f:new Map()},hist=[];
-let tri={mode:'one',filter:'new',cur:null,pl:''},tfilt='all',tpl='',tAll=false,tripCache=[];
+let tri={mode:'one',filter:'new',cur:null,pl:'',city:''},tfilt='all',tpl='',tAll=false,tripCache=[];
 
 /* ---------- stockage ---------- */
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('album-angele',1);r.onupgradeneeded=()=>{r.result.createObjectStore('blobs');r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
@@ -281,7 +284,7 @@ function placeOpts(list,cur,withTrips){const m=new Map();list.forEach(p=>{const 
   if(withTrips){const ts=trips().filter(t=>t.n>=3);if(ts.length)o+=`<optgroup label="Voyages détectés">${ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<option value="${v}"${v===cur?' selected':''}>${esc(t.label)} (${t.n})</option>`}).join('')}</optgroup>`}
   return o+`<optgroup label="Lieux">`+[...m].map(([k,n])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(k)} (${n})</option>`).join('')+'</optgroup>'}
 const trSel=()=>{if(!tri.pl.startsWith('T:'))return null;const[,a,b]=tri.pl.split(':');return{from:+a,to:+b}};
-const inSel=p=>!tri.pl||(tri.pl.startsWith('T:')?inTrip(p,trSel()):plOf(p)===tri.pl);
+const inSel=p=>(!tri.pl||(tri.pl.startsWith('T:')?inTrip(p,trSel()):plOf(p)===tri.pl))&&(!tri.city||plOf(p)===tri.city);
 function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=null;
   for(const p of ps){if(!t||p.date-t.to>2.5*864e5||(p.co&&t.co&&p.co!==t.co)){t={from:p.date,to:p.date,n:0,co:p.co||'',cities:new Map()};out.push(t)}
     t.to=p.date;t.n++;if(!t.co&&p.co)t.co=p.co;if(p.pl)t.cities.set(p.pl,(t.cities.get(p.pl)||0)+1)}
@@ -294,10 +297,15 @@ function renderTri(){
   const has=S.photos.length>0;$('#empty').hidden=has;
   const inPl=S.photos.filter(inSel);
   $('#chips').innerHTML=Object.keys(FILT).map(k=>`<button data-f="${k}" class="${tri.filter===k?'on':''}">${FLAB[k]} <b>${inPl.filter(FILT[k]).length}</b></button>`).join('');
-  $('#plc').innerHTML=placeOpts(S.photos,tri.pl,true);$('#plc').hidden=!has;
-  const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!tri.pl||!bulk;$('#bulkno').textContent=`✕ Écarter ces ${bulk} photos`;
+  $('#plc').hidden=true;
+  const ts=has?trips().filter(t=>t.n>=5):[];$('#tripbar').hidden=!has;$('#trips').hidden=!ts.length;
+  if(ts.length){$('#trips').innerHTML=`<span class="lbl">Voyages</span><button data-trip="" class="${tri.pl?'':'on'}">Tout <b>${S.photos.length}</b></button>`+ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(t.label)} <b>${t.n}</b></button>`}).join('');
+  }
+  if(has){const tr=trSel(),m=new Map();S.photos.filter(p=>inTrip(p,tr)).forEach(p=>{const k=plOf(p);m.set(k,(m.get(k)||0)+1)});
+    $('#cities').innerHTML=`<span class="lbl">Lieux</span><button data-city="" class="${tri.city?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false}
+  const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
   const nno=S.photos.filter(p=>p.st==='no').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
-  const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!tri.pl||!bk;$('#bulkkeep').textContent=`✓ Garder ces ${bk} photos`;
+  const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!(tri.pl||tri.city)||!bk;$('#bulkkeep').textContent=`✓ Garder ${bk>1?'ces '+bk+' photos':'cette photo'}`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
   $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';
   if(!has)return;
@@ -457,10 +465,12 @@ $('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='no').sort((a
 $('#bulkkeep').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='keep');if(!ps.length)return;
   hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='keep'});save();renderTri();renderHead();
   toast(`${ps.length} photos gardées.`,'Annuler',()=>act('undo'))};
-$('#plc').onchange=e=>{tri.pl=e.target.value;tri.cur=null;renderTri()};
+$('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;renderTri()};
 $('#fi').onchange=e=>{importFiles(e.target.files);e.target.value=''};$('#fd').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const pk=t.closest('[data-pick]');if(pk)return $(pk.dataset.pick==='f'?'#fi':'#fd').click();
+  const tb=t.closest('[data-trip]');if(tb){tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;return renderTri()}
+  const cb=t.closest('[data-city]');if(cb){tri.city=cb.dataset.city;tri.cur=null;return renderTri()}
   const m=t.closest('[data-m]');if(m){tri.mode=m.dataset.m;return renderTri()}
   const f=t.closest('[data-f]');if(f){tri.filter=f.dataset.f;tri.cur=null;return renderTri()}
   const a=t.closest('.acts [data-a]');if(a)return act(a.dataset.a);
