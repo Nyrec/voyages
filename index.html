@@ -216,6 +216,7 @@ let S=freshS();
 const AL=()=>S.albums.find(a=>a.id===S.cur)||S.albums[0];
 let idb=null,tab='tri',pi=0,sel=null,stageK=1,DL=null,lastDel=null;
 const mem=new Map(),urls={t:new Map(),f:new Map()},hist=[];
+let custOpen=false;
 let tri={mode:'one',filter:'new',cur:null,pl:'',city:''},tfilt='all',tpl='',tAll=false,tripCache=[];
 
 /* ---------- stockage ---------- */
@@ -299,8 +300,9 @@ function renderTri(){
   $('#chips').innerHTML=Object.keys(FILT).map(k=>`<button data-f="${k}" class="${tri.filter===k?'on':''}">${FLAB[k]} <b>${inPl.filter(FILT[k]).length}</b></button>`).join('');
   $('#plc').hidden=true;
   const ts=has?trips().filter(t=>t.n>=5):[];$('#tripbar').hidden=!has;$('#trips').hidden=!ts.length;
-  if(ts.length){$('#trips').innerHTML=`<span class="lbl">Voyages</span><button data-trip="" class="${tri.pl?'':'on'}">Tout <b>${S.photos.length}</b></button>`+ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(t.label)} <b>${t.n}</b></button>`}).join('');
+  $('#trips').innerHTML='';if(ts.length){$('#trips').innerHTML=`<span class="lbl">Voyages</span><button data-trip="" class="${tri.pl?'':'on'}">Tout <b>${S.photos.length}</b></button>`+ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(t.label)} <b>${t.n}</b></button>`}).join('');
   }
+  const albs=S.albums.filter(a=>a.trip);if(has&&albs.length){$('#trips').hidden=false;$('#trips').innerHTML+=`<span class="lbl">Albums</span>`+albs.map(a=>{const v='T:'+a.trip.from+':'+a.trip.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(a.name)} <b>${S.photos.filter(p=>inTrip(p,a.trip)).length}</b></button>`}).join('')}
   if(has){const tr=trSel(),m=new Map();S.photos.filter(p=>inTrip(p,tr)).forEach(p=>{const k=plOf(p);m.set(k,(m.get(k)||0)+1)});
     $('#cities').innerHTML=`<span class="lbl">Lieux</span><button data-city="" class="${tri.city?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false}
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
@@ -363,7 +365,12 @@ function pageHTML(pg,k,live){const[W,H]=dims();let o=`<div class="pg" style="wid
 function layIcon(k){return`<span class="ico">${L[k].r.map(r=>`<i style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></i>`).join('')}${L[k].t?`<i style="left:${L[k].t.x}%;top:${L[k].t.y+2}%;width:${L[k].t.w}%;height:6%;opacity:.5"></i>`:''}</span>`}
 function renderAlbum(){if(pi>=AL().pages.length)pi=Math.max(0,AL().pages.length-1);renderAbar();renderPages();renderCtx();renderStage();renderTray()}
 function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar').innerHTML=`<div class="grp"><span class="lbl">Album</span><select id="albsel" aria-label="Album">${S.albums.map(a=>`<option value="${a.id}"${a.id===al.id?' selected':''}>${esc(a.name)} (${a.pages.length} p.)</option>`).join('')}</select><input id="albname" value="${esc(al.name)}" aria-label="Nom de l'album" style="min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;width:170px;font-size:15px">
-  <select id="newalb" aria-label="Créer un album"><option value="">+ Nouvel album…</option><option value="empty">Album vide, toutes les photos</option>${tripCache.length?`<optgroup label="Un album pour ce voyage">${tripCache.map((t,i)=>`<option value="${i}">${esc(t.label)} (${t.n} photos)</option>`).join('')}</optgroup>`:''}</select><button data-a="delalb" class="danger">Supprimer l'album</button></div>
+  <select id="newalb" aria-label="Créer un album"><option value="">+ Nouvel album…</option><option value="custom">Période de mon choix…</option><option value="empty">Album vide, toutes les photos</option>${tripCache.length?`<optgroup label="Un album pour ce voyage">${tripCache.map((t,i)=>`<option value="${i}">${esc(t.label)} (${t.n} photos)</option>`).join('')}</optgroup>`:''}</select><button data-a="delalb" class="danger">Supprimer l'album</button></div>
+  ${custOpen?`<form id="custalb" class="grp" style="flex-basis:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)"><b>Nouvel album sur une période</b>
+    <input name="n" required placeholder="Nom, ex. Mon stage en Corée" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;width:220px;font-size:15px;background:var(--panel)">
+    <label class="lbl grp">du <input type="date" name="a" required></label><label class="lbl grp">au <input type="date" name="b" required></label>
+    <input name="d" placeholder="Dédicace en couverture (vide si c'est pour toi)" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;width:300px;font-size:15px;background:var(--panel)">
+    <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><span class="lbl">Format</span><select id="fmt">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
   <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="add">+ Ajouter une page</button></div>
   <span class="mute">Le remplissage automatique ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
@@ -382,10 +389,10 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color)}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
   c.innerHTML=h}
 function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=>p.st==='keep'&&(tAll||inTrip(p,al.trip)));$('#tplc').innerHTML=placeOpts(kept,tpl);let list=kept.filter(p=>!tpl||plOf(p)===tpl);
-  const cnt={all:list.length,fav:list.filter(p=>p.fav).length,free:list.filter(p=>!used.has(p.id)).length};
+  const oth=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&oth.add(q.pid)))});const cnt={all:list.length,fav:list.filter(p=>p.fav).length,free:list.filter(p=>!used.has(p.id)).length,other:list.filter(p=>!oth.has(p.id)).length};
   const tb=al.trip?`<button data-tall="1" class="${tAll?'':'on'}">${tAll?'Photos de tous les voyages':'Photos de ce voyage'}</button>`:'';
-  $('#tchips').innerHTML=tb+[['all','Toutes'],['fav','Coups de cœur'],['free','Pas encore placées']].map(([k,l])=>`<button data-tf="${k}" class="${tfilt===k?'on':''}">${l} <b>${cnt[k]}</b></button>`).join('');
-  if(tfilt==='fav')list=list.filter(p=>p.fav);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));
+  $('#tchips').innerHTML=tb+[['all','Toutes'],['fav','Coups de cœur'],['free','Pas encore placées'],['other','Pas dans un autre album']].map(([k,l])=>`<button data-tf="${k}" class="${tfilt===k?'on':''}">${l} <b>${cnt[k]}</b></button>`).join('');
+  if(tfilt==='fav')list=list.filter(p=>p.fav);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));if(tfilt==='other'){const o=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&o.add(q.pid)))});list=list.filter(p=>!o.has(p.id))}
   const tr=$('#tray');tr.innerHTML=list.map(p=>`<div class="ti${used.has(p.id)?' used':''}" draggable="true" data-id="${p.id}" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="">${p.fav?'<b class="hf">♥</b>':''}${used.has(p.id)?'<i class="us">placée</i>':''}</div>`).join('')||'<p class="mute">Aucune photo ici. Garde des photos dans l\'onglet 1.</p>';hydrate(tr)}
 function markSel(){const st=$('#stage');st.querySelectorAll('.slot').forEach(e=>e.classList.toggle('sel',!!sel&&sel.type==='slot'&&+e.dataset.i===sel.i));st.querySelectorAll('.txw').forEach(e=>e.classList.toggle('sel',!!sel&&sel.id===e.dataset.t))}
 function setSel(v){sel=v;markSel();renderCtx()}
@@ -400,7 +407,8 @@ function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg
 function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&!used.has(p.id)&&inTrip(p,al.trip));
   if(!ps.length)return toast(S.photos.some(p=>p.st==='keep')?'Toutes les photos gardées sont déjà placées.':'Garde d\'abord des photos dans l\'onglet 1.');
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[3,2,4,2,6,4];
-  if(!pages.length){const cv=ps.find(p=>p.fav)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:'Pour Angèle'});if(al.trip)pg.texts.push({id:uid(),x:8,y:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name});pages.push(pg);ps.splice(ps.indexOf(cv),1)}
+  if(!pages.length){const cv=ps.find(p=>p.fav)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});if(al.trip)pg.texts.push({id:uid(),x:8,y:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
+    else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
   let lastCo=null;
   while(i<ps.length){let pg;const co=ps[i].co||'';
     if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(ps[i].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;pages.push(tp)}
@@ -497,6 +505,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   const a=t.closest('[data-a]');if(!a)return;const P=AL().pages;
   switch(a.dataset.a){
     case'auto':return autofill();
+    case'custno':custOpen=false;return renderAbar();
     case'delalb':{if(S.albums.length<2)return toast('C\'est le seul album : vide-le plutôt page par page.');const i=S.albums.indexOf(AL()),d=S.albums.splice(i,1)[0];S.cur=S.albums[0].id;pi=0;sel=null;renderAlbum();changed();toast(`Album « ${d.name} » supprimé.`,'Annuler',()=>{S.albums.splice(i,0,d);S.cur=d.id;renderAlbum();changed()});return}
     case'add':P.splice(pi+1,0,newPage('one'));pi=P.length===1?0:pi+1;sel=null;renderAlbum();return changed();
     case'addtext':{const tx={id:uid(),x:20,y:44,w:60,size:24,font:'Caveat',align:'center',color:pg.bg==='#ffffff'?'#1b1a1f':'#ffffff',text:''};pg.texts.push(tx);sel={type:'text',id:tx.id};renderStage();renderCtx();changed();const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el)el.focus();return}
@@ -509,6 +518,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
 $('#v-alb').addEventListener('input',e=>{const t=e.target;
   if(t.id==='albname'){AL().name=t.value;return save()}
   if(t.id==='albsel'){S.cur=t.value;pi=0;sel=null;tAll=false;renderAlbum();renderHead();return save()}
+  if(t.id==='newalb'&&t.value==='custom'){custOpen=true;renderAbar();const f=$('#custalb [name=n]');if(f)f.focus();return}
   if(t.id==='newalb'&&t.value!==''){const tr=t.value==='empty'?null:tripCache[+t.value];const a={id:uid(),name:tr?tr.name:'Nouvel album',format:AL().format,pages:[],trip:tr?{from:tr.from,to:tr.to}:null};
     S.albums.push(a);S.cur=a.id;pi=0;sel=null;tAll=false;renderAlbum();changed();toast(tr?`Album « ${a.name} » créé : clique sur « Remplir automatiquement ».`:'Nouvel album créé.');return}
   const pg=curPage();if(!pg)return;
@@ -520,6 +530,10 @@ $('#v-alb').addEventListener('input',e=>{const t=e.target;
   if(tx&&t.id==='size'){const v=clamp(+t.value||12,6,120);tx.size=v;el.style.fontSize=v*.3528*stageK+'px';return save()}
   if(tx&&t.id==='tcol'){tx.color=t.value;el.style.color=t.value;return save()}
   const te=t.closest('.tx');if(te){const w=te.closest('.txw'),x=pg.texts.find(y=>y.id===w.dataset.t);if(x){x.text=te.innerText.replace(/\n$/,'');save()}}});
+$('#v-alb').addEventListener('submit',e=>{if(e.target.id!=='custalb')return;e.preventDefault();const f=e.target,v=k=>f.elements[k].value;
+  const pd=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d).getTime()};let from=pd(v('a')),to=pd(v('b'))+864e5;if(to<=from)[from,to]=[pd(v('b')),pd(v('a'))+864e5];
+  const a={id:uid(),name:v('n').trim()||'Nouvel album',format:AL().format,pages:[],trip:{from,to},dedic:v('d').trim()};S.albums.push(a);S.cur=a.id;pi=0;sel=null;tAll=false;custOpen=false;
+  const n=S.photos.filter(p=>inTrip(p,a.trip)).length;renderAlbum();changed();toast(`Album « ${a.name} » créé (${n} photos sur la période). Trie-les, puis « Remplir automatiquement ».`)});
 $('#v-alb').addEventListener('change',e=>{if(e.target.id==='albname'){renderAbar();return}if(e.target.id==='tplc'){tpl=e.target.value;return renderTray()}if(['size','tcol','zoom','bg'].includes(e.target.id))renderPages()});
 $('#stage').addEventListener('focusout',e=>{if(e.target.closest('.tx'))renderPages()});
 
