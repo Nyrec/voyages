@@ -411,11 +411,11 @@ function renderOne(){
   $('.acts .edit').classList.toggle('on',!!p.edit);
   $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
-let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo')||'{}')}catch(e){}
+let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}')}catch(e){}
 const geoName=k=>geoCache[k]||'';let geoBusy=Promise.resolve();
 function lookupName(k,lat,lon,m){if(geoCache[k]!==undefined){paintName(k,m);return}
-  geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{};
-    geoCache[k]=j.name||a.tourism||a.attraction||a.leisure||a.amenity||a.natural||a.beach||a.neighbourhood||a.suburb||a.quarter||a.village||a.town||'';try{localStorage.setItem('voy-geo',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}
+  geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr,en&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{};
+    geoCache[k]=j.name||a.tourism||a.attraction||a.leisure||a.amenity||a.natural||a.beach||a.neighbourhood||a.suburb||a.quarter||a.village||a.town||'';try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}
     paintName(k,m);await sleep(1100)})}
 function paintName(k,m){const n=geoCache[k];if(!n)return;const el=m.getPopup()&&m.getPopup().getElement();if(el){const s=el.querySelector('.pn');if(s)s.textContent=n}const tt=m.getTooltip();if(tt){const t=tt.getContent();tt.setContent(String(t).replace(/^(\d+\. )[^·]+/,'$1'+n.replace(/[<>&]/g,'')+' '))}}
 function loadLeaflet(){if(window.L)return Promise.resolve();return new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
@@ -440,7 +440,7 @@ async function renderMap(){const note=$('#mapnote');
     const html=`<div class="mpop"><b>${i+1}. <span class="pn" data-k="${key}">${esc(geoName(key)||x.k)}</span></b><br><span>${esc(x.k)} · ${when}<br>${x.ps.length} photo${x.ps.length>1?'s':''}${fav.length?` · ${fav.length} ♥`:''}</span><div class="th">${show.map(p=>`<img data-id="${p.id}" alt="">`).join('')}</div><button data-mapids="${x.ps.map(p=>p.id).join(',')}">Voir ces photos</button></div>`;
     const m=window.L.circleMarker([x.lat,x.lon],{radius:Math.min(22,5+Math.sqrt(x.ps.length)*1.8),color:'#fff',weight:2,fillColor:fav.length?'#e8492f':'#1b1a1f',fillOpacity:.85}).bindPopup(html).bindTooltip(`${i+1}. ${esc(geoName(key)||x.k)} · ${day(x.first)}`).addTo(LMg);
     m.on('popupopen',()=>lookupName(key,x.lat,x.lon,m))});
-  LM.fitBounds(window.L.latLngBounds(pts).pad(.25),{maxZoom:11});
+  LM.fitBounds(window.L.latLngBounds(pts).pad(.08),{maxZoom:12});
   note.textContent=`${groups.length} lieu${groups.length>1?'x':''}, reliés dans l'ordre de ta visite. En rouge : les lieux avec des coups de cœur. Clique sur un point pour voir ses photos.`+(nolat?` ${nolat} photo${nolat>1?'s':''} sans lieu GPS ne figure${nolat>1?'nt':''} pas sur la carte.`:'')+(mapTilesOk===false?' (Fond de carte indisponible ici : ouvre nyrec.github.io/voyages.)':'')}
 function renderOver(){const base=S.photos.filter(inSel),o=$('#over');
   const secs=[['new','À trier'],['fav','Coups de cœur'],['keep','Gardées'],['edit','À modifier'],['no','Écartées'],['del','À supprimer']];
