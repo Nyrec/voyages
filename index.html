@@ -318,11 +318,15 @@ async function importFiles(fl){
   const MAXF=CL?2000:2400;let full=false;
   const favRe=/avec[ _-]*ang[eèé]le/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
-  const known=new Set(S.photos.map(p=>p.name+'|'+p.size)),byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0;
+  const known=new Set(S.photos.map(p=>p.name+'|'+p.size)),byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;
   $('#prog').hidden=false;
   for(const f of files){n++;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`;
     const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size))continue;
     try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);
+      if(same&&same.edit&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
+        if(CL){const fb=await scaleTo(bm,MAXF,.86),tb=await scaleTo(bm,420,.8);same.f=await upAsset(fb);same.t=await upAsset(tb)}
+        else{await putBlob(same.id+'f',await scaleTo(bm,2400,.9));await putBlob(same.id+'t',await scaleTo(bm,420,.8));for(const k of ['t','f']){const u=urls[k].get(same.id);if(u){URL.revokeObjectURL(u);urls[k].delete(same.id)}}}
+        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;continue}
       if(same){if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}continue}
       const bmp=await createImageBitmap(f);const s=Math.min(1,MAXF/Math.max(bmp.width,bmp.height));
       const id=uid();let ext={};
@@ -337,7 +341,7 @@ async function importFiles(fl){
   $('#prog').hidden=true;sortPhotos();save();if(CL)usage();
   if(tri.filter!=='new'&&added)tri.filter='new';
   renderAll();
-  toast(`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.'+(favs?` ${favs} photo${favs>1?'s':''} avec Angèle marquée${favs>1?'s':''} en coup de cœur.`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):''));
+  toast(`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.'+(favs?` ${favs} photo${favs>1?'s':''} avec Angèle marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):''));
 }
 
 /* ---------- tri ---------- */
