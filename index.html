@@ -43,7 +43,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <h1>Voyages</h1>
   <div class="tabs" role="tablist"><button id="t-tri" class="on" data-tab="tri">1. Trier</button><button id="t-alb" data-tab="alb">2. Composer l'album</button></div>
   <span id="stat"></span><span id="saved"></span><span id="store"></span>
-  <button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
+  <button id="helpb" title="Aide et raccourcis clavier">?</button><button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
 </header>
 
 <style>
@@ -205,6 +205,9 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 #chkl li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}#chkl li.info{opacity:.8}#chkl li button{min-height:30px}
 .deco{cursor:move;line-height:0}.deco svg{display:block;width:100%;height:auto;overflow:visible}#stage .txw.sel .deco,#stage .txw:hover .deco{outline:1px dashed #e8492fb0;outline-offset:3px}
 .decopal{display:flex;gap:6px;flex-wrap:wrap}.decopal button{display:grid;place-items:center;gap:2px;min-height:58px;width:76px;font-size:11px;padding:4px}.decopal button svg{width:34px;height:26px}
+.fx-nb{filter:grayscale(1)}.fx-sepia{filter:sepia(.75)}.fx-chaud{filter:sepia(.22) saturate(1.2) hue-rotate(-8deg)}.fx-lum{filter:brightness(1.12) contrast(1.05)}.fx-doux{filter:contrast(.9) brightness(1.05) saturate(.85)}.fx-vif{filter:saturate(1.35) contrast(1.06)}
+.bgsw{width:22px;height:22px;min-height:22px;padding:0;border-radius:50%;border:1px solid var(--line)}
+#help{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:22}#help[hidden]{display:none!important}#help table{border-collapse:collapse;font-size:14px}#help td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}#help td:first-child{white-space:nowrap}#help h3{margin:10px 0 2px;font-size:15px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:30;max-width:92vw;font-size:15px}
 #toast button{min-height:30px;background:transparent;color:inherit;border-color:currentColor}
 </style>
@@ -241,6 +244,11 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 
 <div id="kbko" hidden></div>
 <div id="book" hidden><div class="bk-top"><b id="bkt"></b><div class="seg"><button data-bk="1">Page simple</button><button data-bk="2">Double page</button></div><span id="bkn" class="mute"></span><span class="mute bk-h">← → pour tourner les pages · Échap pour fermer</span><button id="bkx">Fermer ✕</button></div><div id="bkv"></div><button class="bk-nav l" data-bkgo="-1" aria-label="Page précédente">‹</button><button class="bk-nav r" data-bkgo="1" aria-label="Page suivante">›</button></div>
+<div id="help" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Aide et raccourcis</h2>
+<h3>1. Trier (une par une)</h3><table><tr><td>→</td><td>Garder</td></tr><tr><td>↑</td><td>Coup de cœur (ce qui ira dans l'album)</td></tr><tr><td>←</td><td>Écarter</td></tr><tr><td>Espace</td><td>Passer</td></tr><tr><td>M</td><td>À modifier (retouche dans Photos)</td></tr><tr><td>S</td><td>À supprimer de la galerie</td></tr><tr><td>Z</td><td>Annuler</td></tr><tr><td>Rafale</td><td>Les photos prises à quelques secondes d'écart apparaissent en petit : choisis la meilleure puis « Garder celle-ci, écarter les autres »</td></tr></table>
+<h3>2. Composer l'album</h3><table><tr><td>← →</td><td>Page précédente / suivante</td></tr><tr><td>Cmd+Z / Cmd+Maj+Z</td><td>Annuler / rétablir</td></tr><tr><td>Glisser une page</td><td>Dans la colonne de gauche, pour la déplacer (appui long sur iPad)</td></tr><tr><td>Glisser une photo</td><td>Dans son cadre : recadrer. Maintenir ½ s puis lâcher sur une autre : échanger</td></tr><tr><td>Molette / Zoom</td><td>Agrandir la photo dans son cadre</td></tr><tr><td>Photo choisie</td><td>Filtre : noir et blanc, sépia, chaud, lumineux, doux, vif</td></tr><tr><td>Texte choisi</td><td>Police, taille, couleur, « Ombre » pour le lire sur une photo, idée de légende (lieu · date)</td></tr><tr><td>+ Décor</td><td>Tampon date, washi tape, coins photo, fleur, nuage, cœur, avion</td></tr><tr><td>Pointillé rouge</td><td>Zone de sécurité : garde les textes à l'intérieur</td></tr></table>
+<h3>Avant d'imprimer</h3><table><tr><td>Feuilleter</td><td>L'album en grand, en simple ou double page (← → , Échap)</td></tr><tr><td>Vérifier</td><td>Cases vides, photos floues, textes trop au bord, nombre de pages</td></tr><tr><td>Exporter</td><td>ZIP d'images ou PDF, 300 dpi, fond perdu 3 ou 5 mm, originaux du Mac pour la meilleure qualité</td></tr><tr><td>Sauvegarder</td><td>Exporter → Sauvegarder le projet : un fichier à garder dans iCloud Drive</td></tr></table>
+<div class="grp" style="justify-content:flex-end"><button id="helpx" class="pri">Fermer</button></div></div></div>
 <div id="chk" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Vérifier avant d'imprimer</h2><p id="chks" style="margin:0;font-weight:600"></p><ul id="chkl"></ul><div class="grp" style="justify-content:flex-end"><button id="chkx" class="pri">Fermer</button></div></div></div>
 <script>
 {
@@ -522,8 +530,8 @@ const imgStyle=b=>`left:${b.l}%;top:${b.t}%;width:${b.w}%;height:${b.h}%`;
 function pageHTML(pg,k,live,full){const[W,H]=dims();let o=`<div class="pg" style="width:${W*k}px;height:${H*k}px;background:${esc(pg.bg)}">`;
   L[pg.layout].r.forEach((r,i)=>{const s=pg.slots[i]||{},ph=s.pid&&byId(s.pid);
     o+=`<div class="slot${live&&sel&&sel.type==='slot'&&sel.i===i?' sel':''}" data-i="${i}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">`;
-    if(ph)o+=`<img data-id="${ph.id}" data-k="${live||full?'f':'t'}" alt="" draggable="false" style="${imgStyle(box(r,ph,s))}">`;else if(live)o+=`<span class="ph">Dépose ou clique une photo</span>`;o+='</div>'});
-  pg.texts.forEach(t=>{if(t.deco){o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%"><div class="deco">${decoSVG(t)}</div>${live?'<div class="rs" title="Taille"></div>':''}</div>`;return}if(!live&&!t.text.trim())return;const st=`font-family:'${esc(t.font)}';font-size:${t.size*.3528*k}px;color:${esc(t.color)};text-align:${esc(t.align)}`;
+    if(ph)o+=`<img data-id="${ph.id}" data-k="${live||full?'f':'t'}" alt="" draggable="false" class="${s.fx?'fx-'+s.fx:''}" style="${imgStyle(box(r,ph,s))}">`;else if(live)o+=`<span class="ph">Dépose ou clique une photo</span>`;o+='</div>'});
+  pg.texts.forEach(t=>{if(t.deco){o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%"><div class="deco">${decoSVG(t)}</div>${live?'<div class="rs" title="Taille"></div>':''}</div>`;return}if(!live&&!t.text.trim())return;const st=`font-family:'${esc(t.font)}';font-size:${t.size*.3528*k}px;color:${esc(t.color)};text-align:${esc(t.align)}${t.sh?`;text-shadow:0 ${.5*k}px ${2.2*k}px rgba(0,0,0,.6)`:''}`;
     o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%">${live?'<div class="grip" title="Déplacer"></div>':''}<div class="tx" ${live?'contenteditable="plaintext-only" spellcheck="false" data-ph="Écris ici…"':''} style="${st}">${esc(t.text)}</div>${live?'<div class="rs" title="Largeur"></div>':''}</div>`});
   if(live)o+=`<div class="safe" style="left:${5/W*100}%;right:${5/W*100}%;top:${5/H*100}%;bottom:${5/H*100}%" title="Zone de sécurité"></div>`;
   return o+'</div>'}
@@ -537,7 +545,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
     <input name="d" placeholder="Dédicace en couverture (vide si c'est pour toi)" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;width:300px;font-size:15px;background:var(--panel)">
     <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><span class="lbl">Format</span><select id="fmt">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
-  <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte</button></div>
+  <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte</button><button data-a="stats" title="Jours, villes, kilomètres, photos…">+ Le voyage en chiffres</button></div>
   <span class="mute">Le remplissage automatique place tes coups de cœur (1 à 4 par page) et ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
 function renderPages(){const[W,H]=dims(),k=118/Math.max(W,H);const el=$('#pages');
   el.innerHTML=AL().pages.length?'<p class="mute" style="font-size:12px;margin:0;text-align:center">Glisse une page pour la déplacer</p>'+AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':pg.back?'Dos':'Page '+(i+1)}</span></button>`).join(''):'<p class="mute">Aucune page pour l\'instant.</p>';
@@ -548,12 +556,13 @@ function renderStage(){const st=$('#stage'),pg=curPage();
   st.innerHTML=pageHTML(pg,stageK,true);hydrate(st)}
 function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hidden=true;return}c.hidden=false;const n=AL().pages.length;
   let h=`<div class="grp"><span class="lbl">Mise en page</span>${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
-  <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label></div>
+  <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label>${BGS.map(([c,n])=>`<button class="bgsw" data-a="bgp" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')}</div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
-  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
+  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
   if(decoOpen)h+=`<div class="grp selg decopal"><span class="lbl">Ajouter</span>${Object.entries(DECOS).map(([k,d])=>`<button data-deco="${k}" title="${d.n}">${decoSVG({deco:k,id:'p'+k,color:k==='tape'?'#d9a441':k==='corners'?'#1b1a1f':'#c8463d',text:'JEJU / 08.10'})}<span>${d.n}</span></button>`).join('')}</div>`;
   if(sel&&sel.type==='text'){const t0=pg.texts.find(x=>x.id===sel.id);if(t0&&t0.deco){h+=`<div class="grp selg"><span class="lbl">${DECOS[t0.deco].n}</span><input type="color" id="tcol" value="${esc(t0.color)}" aria-label="Couleur">${t0.deco==='stamp'?`<label class="grp lbl">Texte <input id="dtext" value="${esc(t0.text)}" style="min-width:200px" placeholder="JEJU / 2026.08.10"></label><span class="mute">« / » pour aller à la ligne</span>`:''}<span class="mute">Glisse-le pour le déplacer, poignée à droite pour la taille</span><button data-a="rmtext" class="danger">Supprimer</button></div>`;c.innerHTML=h;return}}
   if(sel&&sel.type==='text'){const t1=pg.texts.find(x=>x.id===sel.id);if(t1&&!t1.deco&&!t1.letter&&!String(t1.text||'').trim()&&pg.layout!=='text'){const sg=suggestFor(pg);if(sg)h+=`<div class="grp selg"><span class="lbl">Idée</span><button data-a="sugg" data-s="${esc(sg)}">« ${esc(sg)} »</button><span class="mute">clique pour l'écrire, puis modifie-le</span></div>`}}
+  if(sel&&sel.type==='text'){const t2=pg.texts.find(x=>x.id===sel.id);if(t2&&!t2.deco)h+=`<div class="grp selg"><button data-a="tsh" class="${t2.sh?'on':''}" title="Ombre légère pour lire le texte sur une photo">Ombre</button></div>`}
   if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color)}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
   c.innerHTML=h}
 function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=>p.st==='keep'&&(tAll||inTrip(p,al.trip)));$('#tplc').innerHTML=placeOpts(kept,tpl);let list=kept.filter(p=>!tpl||plOf(p)===tpl);
@@ -635,9 +644,9 @@ async function renderCanvas(pg,dpi){const[W,H]=dims(),kk=dpi/25.4,CW=Math.round(
   x.fillStyle=pg.bg;x.fillRect(0,0,CW,CH);
   const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const b=ORIG.get(ph.name+'|'+ph.size)||await getBlob(ph.id+'f');if(!b)continue;
     const bmp=await createImageBitmap(b),r=rs[i],rx=r[0]/100*CW,ry=r[1]/100*CH,rw=r[2]/100*CW,rh=r[3]/100*CH,bx=box(r,ph,s);
-    x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(bmp.close)bmp.close()}
+    x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();if(s.fx&&canFilter)x.filter=FX[s.fx][1];x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(s.fx&&!canFilter)fxPixels(x,rx,ry,rw,rh,s.fx);if(bmp.close)bmp.close()}
   for(const t of pg.texts){if(t.deco){await drawDeco(x,t,CW,CH);continue}if(!t.text.trim())continue;const fp=t.size*.3528*kk,lh=fp*1.25,f=`${fp}px "${t.font}"`;try{await document.fonts.load(f,t.text)}catch(e){}
-    x.font=f;x.fillStyle=t.color;x.textBaseline='middle';x.textAlign=t.align;const tx=t.x/100*CW,ty=t.y/100*CH,tw=t.w/100*CW,ax=t.align==='center'?tx+tw/2:t.align==='right'?tx+tw:tx;
+    x.font=f;x.fillStyle=t.color;x.textBaseline='middle';x.textAlign=t.align;if(t.sh){x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=2.2*kk;x.shadowOffsetY=.5*kk}else{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0}const tx=t.x/100*CW,ty=t.y/100*CH,tw=t.w/100*CW,ax=t.align==='center'?tx+tw/2:t.align==='right'?tx+tw:tx;
     wrap(x,t.text,tw).forEach((ln,j)=>x.fillText(ln,ax,ty+lh*(j+.5)))}
   return c}
 function loadLib(ok,src){return ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('bibliothèque non chargée'));document.head.appendChild(s)})}
@@ -767,7 +776,7 @@ async function backup(){if(busy)return;busy=true;const bar=$('#mprog'),msg=$('#m
     for(let i=0;i<ps.length;i++){if(i%10===0){sp.textContent=`Photos ${i} / ${ps.length}…`;bi.style.width=(i/ps.length*90)+'%';await new Promise(r=>setTimeout(r,0))}
       for(const k of['t','f']){const b=await getBlob(ps[i].id+k);if(b)z.file('img/'+ps[i].id+k,b)}}
     sp.textContent='Assemblage du fichier…';const blob=await z.generateAsync({type:'blob',compression:'STORE'}),d=new Date();
-    bi.style.width='100%';sp.textContent='Fichier prêt.';msg.textContent=await saveOut(blob,`Voyages sauvegarde ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`)+' Garde-le dans iCloud Drive.'}
+    S.lastBackup=Date.now();save();bi.style.width='100%';sp.textContent='Fichier prêt.';msg.textContent=await saveOut(blob,`Voyages sauvegarde ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`)+' Garde-le dans iCloud Drive.'}
   catch(e){msg.textContent='La sauvegarde a échoué : '+(e&&e.message||e)}busy=false}
 let rstZip=null;
 async function restorePick(f){const msg=$('#mmsg');if(CL){msg.textContent='Restaure la sauvegarde sur la version GitHub du site.';return}
@@ -830,6 +839,33 @@ const tEnd=()=>{if(!tdrag)return;const d=tdrag;tdrag=null;clearTimeout(d.tm);if(
   if(d.cx==null)return;let t=dropIdx({clientX:d.cx,clientY:d.cy});if(t>d.i)t--;if(t===d.i)return;const P=AL().pages,[m]=P.splice(d.i,1);P.splice(t,0,m);pi=t;sel=null;renderPages();renderCtx();renderStage();changed();toast(`Page déplacée en position ${t+1}.`)};
 $('#pages').addEventListener('touchend',tEnd);$('#pages').addEventListener('touchcancel',tEnd);
 
+/* ---------- filtres photo ---------- */
+const FX={'':['Aucun','none'],nb:['Noir et blanc','grayscale(1)'],sepia:['Sépia','sepia(.75)'],chaud:['Chaud','sepia(.22) saturate(1.2) hue-rotate(-8deg)'],lum:['Lumineux','brightness(1.12) contrast(1.05)'],doux:['Doux','contrast(.9) brightness(1.05) saturate(.85)'],vif:['Vif','saturate(1.35) contrast(1.06)']};
+const canFilter=(()=>{try{const x=document.createElement('canvas').getContext('2d');return 'filter' in x&&x.filter==='none'}catch(e){return false}})();
+function fxPixels(x,rx,ry,rw,rh,fx){if(fx!=='nb'&&fx!=='sepia')return;const X=Math.max(0,Math.floor(rx)),Y=Math.max(0,Math.floor(ry)),w=Math.min(x.canvas.width-X,Math.ceil(rw)),h=Math.min(x.canvas.height-Y,Math.ceil(rh));if(w<=0||h<=0)return;
+  const d=x.getImageData(X,Y,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2];if(fx==='nb'){const l=.299*r+.587*g+.114*b;a[i]=a[i+1]=a[i+2]=l}else{a[i]=Math.min(255,.393*r+.769*g+.189*b)*.75+r*.25;a[i+1]=Math.min(255,.349*r+.686*g+.168*b)*.75+g*.25;a[i+2]=Math.min(255,.272*r+.534*g+.131*b)*.75+b*.25}}x.putImageData(d,X,Y)}
+
+/* ---------- le voyage en chiffres ---------- */
+function statsPage(){const al=AL(),used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
+  if(!used.length)return toast('Ajoute d\'abord des photos à l\'album.');const from=Math.min(...used.map(p=>p.date)),to=Math.max(...used.map(p=>p.date));
+  const all=S.photos.filter(p=>p.date>=from-432e5&&p.date<=to+432e5),gps=all.filter(p=>p.lat!=null).sort((a,b)=>a.date-b.date);
+  const d0=new Date(from),d1=new Date(to),days=Math.round((Date.UTC(d1.getFullYear(),d1.getMonth(),d1.getDate())-Date.UTC(d0.getFullYear(),d0.getMonth(),d0.getDate()))/864e5)+1;
+  let km=0;for(let i=1;i<gps.length;i++){const a=gps[i-1],b=gps[i];km+=Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57)}
+  const cities=[...new Set(gps.map(p=>cityOf(p)).filter(Boolean))],favs=all.filter(p=>p.fav).length,n=x=>x.toLocaleString('fr-FR');
+  const rows=[[n(days),days>1?'jours ensemble':'jour ensemble','일'],[n(cities.length),cities.length>1?'villes : '+cities.join(', '):'ville : '+(cities[0]||''),'도시'],[n(Math.round(km/10)*10)+' km','parcourus (à vol d\'oiseau)','킬로미터'],[n(all.length),'photos prises','사진'],[n(favs),'coups de cœur','하트']];
+  const pg=newPage('text');pg.texts=[{id:uid(),x:10,y:7,w:80,size:32,font:'Caveat',align:'center',color:'#1b1a1f',text:'Le voyage en chiffres'},{id:uid(),x:10,y:14,w:80,size:16,font:'Gaegu',align:'center',color:'#5b5866',text:'숫자로 보는 여행',ko:1}];
+  rows.forEach((r,i)=>{const y=26+i*14;pg.texts.push({id:uid(),x:8,y,w:36,size:30,font:'Caveat',align:'right',color:'#c8463d',text:r[0]},{id:uid(),x:48,y:y+1.2,w:46,size:15,font:'Caveat',align:'left',color:'#1b1a1f',text:r[1]})});
+  const P=al.pages;let at=P.findIndex(p=>p.texts.some(t=>t.letter));if(at<0)at=P.findIndex(p=>p.back);if(at<0)at=P.length;P.splice(at,0,pg);pi=at;sel=null;renderAlbum();changed();toast(`Page « Le voyage en chiffres » ajoutée en page ${at+1}. Tu peux modifier chaque ligne.`)}
+
+/* ---------- aide ---------- */
+function openHelp(){$('#help').hidden=false}
+$('#help').addEventListener('click',e=>{if(e.target.id==='help'||e.target.id==='helpx')$('#help').hidden=true});
+
+/* ---------- rappel de sauvegarde ---------- */
+function backupNudge(){if(CL||!S.photos.length)return;const last=S.lastBackup||0,days=(Date.now()-last)/864e5;let shown=0;try{shown=+sessionStorage.getItem('voy-nudge')||0}catch(e){}
+  if(days>7&&!shown){try{sessionStorage.setItem('voy-nudge','1')}catch(e){}setTimeout(()=>toast(last?`Ta dernière sauvegarde date de ${Math.floor(days)} jours : pense à en refaire une (Exporter → Sauvegarder le projet).`:'Pense à sauvegarder le projet : Exporter → Sauvegarder le projet. Tout est pour l\'instant seulement dans ce navigateur.'),2500)}}
+const BGS=[['#ffffff','Blanc'],['#f7f2e8','Crème'],['#efe6d6','Papier'],['#d9c4a0','Kraft'],['#1b1a1f','Noir']];
+
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
@@ -888,7 +924,7 @@ const pgEnd=e=>{if(!pdrag)return;const d=pdrag;pdrag=null;if(!d.on)return;docume
 pgs.addEventListener('pointerup',pgEnd);pgs.addEventListener('pointercancel',pgEnd);
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
-document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
+document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
   if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&AL().pages.length){e.preventDefault();const n=AL().pages.length,k=e.key;
     const j=k==='Home'?0:k==='End'?n-1:Math.max(0,Math.min(n-1,pi+(/Right|Down|PageDown/.test(k)?1:-1)));if(j===pi)return;pi=j;sel=null;renderPages();renderCtx();renderStage();const c=$(`#pages .pcard[data-p="${j}"]`);if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
@@ -909,6 +945,9 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   switch(a.dataset.a){
     case'kbko':kbOpen=!kbOpen;renderKb();return renderCtx();
     case'decos':decoOpen=!decoOpen;return renderCtx();
+    case'tsh':{const pg=curPage(),tx=pg&&sel&&pg.texts.find(x=>x.id===sel.id);if(!tx)return;tx.sh=!tx.sh;renderStage();renderCtx();return changed()}
+    case'stats':return statsPage();
+    case'bgp':{const pg=curPage();if(!pg)return;pg.bg=a.dataset.c;renderStage();renderCtx();return changed()}
     case'sugg':{const pg=curPage(),tx=pg&&sel&&pg.texts.find(x=>x.id===sel.id);if(!tx)return;tx.text=a.dataset.s;renderStage();renderCtx();changed();const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s2=getSelection();s2.removeAllRanges();s2.addRange(r)}return}
     case'mappage':return makeMapPage();
     case'auto':return autofill();
@@ -941,6 +980,7 @@ $('#v-alb').addEventListener('input',e=>{const t=e.target;
   if(tx&&t.id==='size'){const v=clamp(+t.value||12,6,120);tx.size=v;el.style.fontSize=v*.3528*stageK+'px';return save()}
   if(tx&&t.id==='tcol'){tx.color=t.value;if(tx.deco)redrawDeco(tx);else el.style.color=t.value;return save()}
   if(tx&&t.id==='dtext'){tx.text=t.value;redrawDeco(tx);return save()}
+  if(t.id==='fxsel'&&sel&&sel.type==='slot'){const s=pg.slots[sel.i];if(s){s.fx=t.value||undefined;const im=$(`#stage .slot[data-i="${sel.i}"] img`);if(im)im.className=s.fx?'fx-'+s.fx:'';changed()}return}
   const te=t.closest('.tx');if(te){kb.seq=[];kb.base=null;const w=te.closest('.txw'),x=pg.texts.find(y=>y.id===w.dataset.t);if(x){x.text=te.innerText.replace(/\n$/,'');save()}}});
 $('#v-alb').addEventListener('submit',e=>{if(e.target.id!=='custalb')return;e.preventDefault();const f=e.target,v=k=>f.elements[k].value;
   const pd=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d).getTime()};let from=pd(v('a')),to=pd(v('b'))+864e5;if(to<=from)[from,to]=[pd(v('b')),pd(v('a'))+864e5];
@@ -982,7 +1022,7 @@ $('#exp').onclick=()=>{const emp=!AL().pages.length;$('#mgo').disabled=emp;
   const[W,H,n]=dims();$('#minfo').textContent=emp?'L\'album n\'a encore aucune page : tu peux seulement sauvegarder ou restaurer le projet ici.':`${AL().pages.length} pages, format ${n}. Chaque page est exportée au format exact.`+(AL().pages.length%2?' Nombre de pages impair : la plupart des livres demandent un nombre pair.':'');
   $('#mmsg').textContent='';$('#mprog').hidden=true;$('#modal').hidden=false;$('#mgo').focus()};
 $('#mclose').onclick=()=>{$('#modal').hidden=true};
-$('#bookb').onclick=bkOpen;$('#chkb').onclick=openCheck;$('#bak').onclick=backup;$('#rst').onclick=()=>$('#rstf').click();$('#rstf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restorePick(f)};$('#mgo').onclick=exportPdf;
+$('#bookb').onclick=bkOpen;$('#helpb').onclick=openHelp;$('#chkb').onclick=openCheck;$('#bak').onclick=backup;$('#rst').onclick=()=>$('#rstf').click();$('#rstf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restorePick(f)};$('#mgo').onclick=exportPdf;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!busy)$('#modal').hidden=true});
 
 (async()=>{try{if(window.claude&&window.claude.use)DL=await window.claude.use('downloads')}catch(e){DL=null}})();
@@ -990,7 +1030,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!busy)$('#mod
     if(db&&as)return startCloud(db,as);setStat('')}
   idb=await idbOpen();const st=await idbGet('kv','state');if(st){try{const o=JSON.parse(st);if(o&&o.photos&&o.album&&!o.albums){o.albums=[{id:'a1',name:'Album 1',format:o.album.format||'square',pages:o.album.pages||[]}];o.cur='a1';delete o.album}if(o&&o.photos&&o.albums&&o.albums.length)S=o}catch(e){}}
   if(S.photos.some(p=>p.st==='new'))tri.filter='new';else if(S.photos.length)tri.filter='keep';
-  renderAll();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter'})();
+  renderAll();backupNudge();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter'})();
 }
 </script>
 </body>
