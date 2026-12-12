@@ -591,6 +591,7 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
       const capt=(c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id)}
     pages.push(pg)}
+  if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''}. Ajuste-les à ta guise.`)}
 
 /* ---------- export ---------- */
@@ -705,7 +706,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
     case'auto':return autofill();
     case'redo':{const P0=AL().pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&p.texts.some(x=>x.text.trim()));
       if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
-      const old=JSON.parse(JSON.stringify(P0));AL().pages=P0[0]&&P0[0].layout==='full'?[P0[0]]:[];autofill();
+      const old=JSON.parse(JSON.stringify(P0)),lets=P0.filter(p=>p.texts.some(t=>t.letter));AL().pages=P0[0]&&P0[0].layout==='full'?[P0[0]]:[];autofill();if(lets.length){const N=AL().pages.filter(p=>!p.texts.some(t=>t.letter));AL().pages=N.concat(lets);renderAlbum();changed()}
       toast('Mise en page refaite, avec des photos plus variées sur chaque page.','Annuler',()=>{AL().pages=old;pi=0;sel=null;renderAlbum();changed()});return}
     case'custno':custOpen=false;return renderAbar();
     case'delalb':{if(S.albums.length<2)return toast('C\'est le seul album : vide-le plutôt page par page.');const i=S.albums.indexOf(AL()),d=S.albums.splice(i,1)[0];S.cur=S.albums[0].id;pi=0;sel=null;renderAlbum();changed();toast(`Album « ${d.name} » supprimé.`,'Annuler',()=>{S.albums.splice(i,0,d);S.cur=d.id;renderAlbum();changed()});return}
