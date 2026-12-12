@@ -134,7 +134,8 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 #v-alb{display:grid;grid-template-columns:170px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
 #pages{grid-column:1;grid-row:1/5;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:12px}
 .pcard{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);padding:6px;border-radius:10px;border:2px solid transparent}
-.pcard.cur{border-color:var(--acc);color:var(--ink)}.pcard .pg{pointer-events:none}
+.pcard.cur{border-color:var(--acc);color:var(--ink)}
+.pcard{cursor:grab}#stage.swapping,#stage.swapping *{cursor:copy!important}.pcard.dragging{opacity:.35}body.pgdrag,body.pgdrag *{cursor:grabbing!important}.pcard .pg{pointer-events:none}
 #abar,#ctx{grid-column:2;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
 .grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.lbl{font-size:13px;color:var(--mute)}
 #ctx button{min-height:36px;padding:0 10px}#ctx select,#abar select,#albsel,#newalb,#tplc,#ctx input[type=number]{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;font-size:15px}
@@ -510,7 +511,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
   <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button></div>
   <span class="mute">Le remplissage automatique place tes coups de cœur (1 à 4 par page) et ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
 function renderPages(){const[W,H]=dims(),k=118/Math.max(W,H);const el=$('#pages');
-  el.innerHTML=AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':'Page '+(i+1)}</span></button>`).join('')||'<p class="mute">Aucune page pour l\'instant.</p>';
+  el.innerHTML=AL().pages.length?'<p class="mute" style="font-size:12px;margin:0;text-align:center">Glisse une page pour la déplacer</p>'+AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':'Page '+(i+1)}</span></button>`).join(''):'<p class="mute">Aucune page pour l\'instant.</p>';
   hydrate(el)}
 function renderStage(){const st=$('#stage'),pg=curPage();
   if(!pg){st.innerHTML=`<div class="blank"><h2>L'album est vide</h2><p class="mute">${S.photos.some(p=>p.st==='keep')?'Laisse-moi poser les photos gardées, puis ajuste chaque page.':'Commence par trier tes photos dans l\'onglet 1.'}</p><div><button class="pri" data-a="auto">Remplir automatiquement</button> <button data-a="add">Page vide</button></div></div>`;return}
@@ -574,7 +575,8 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
   if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:'Gaegu',align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
-  const CC={};ps.forEach(p=>{const v=cityOf(p);if(v)CC[v]=(CC[v]||0)+1});const cty=p=>{const v=cityOf(p);return v&&CC[v]>=2?v:''};
+  const GP=S.photos.filter(p=>cityOf(p)).sort((a,b)=>a.date-b.date),near=p=>{let lo=0,hi=GP.length-1;if(hi<0)return null;while(lo<hi){const m=(lo+hi)>>1;if(GP[m].date<p.date)lo=m+1;else hi=m}const a=GP[lo],b=GP[lo-1];return b&&Math.abs(b.date-p.date)<Math.abs(a.date-p.date)?b:a};
+  const effC=p=>cityOf(p)||((near(p)||{}).pl||'').replace(/^Près de /,''),CC={};ps.forEach(p=>{const v=effC(p);if(v)CC[v]=(CC[v]||0)+1});const cty=p=>{const v=effC(p);return v&&CC[v]>=2?v:''};
   const M=new Map();{let m=0;ps.forEach((p,k)=>{const q=ps[k-1];if(q&&(p.date-q.date>12e5||(p.lat!=null&&q.lat!=null&&Math.hypot((p.lat-q.lat)*111,(p.lon-q.lon)*88)>.4)))m++;M.set(p,m)})}
   const RS=ps.slice();let lastCo=null,lastPl=null;
   while(RS.length){let pg;const co=RS[0].co||lastCo||(RS.find(q=>q.co)||{}).co||'',pl=cty(RS[0])||lastPl||cty(RS.find(q=>cty(q))||{});
@@ -668,6 +670,19 @@ $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const tile=t.closest('.tile');if(tile&&tile.dataset.ovf)tri.filter=tile.dataset.ovf;if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
     if(q){mark(p,q.dataset.q);save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
 let resetArm=0,redoArm=0;
+let pdrag=null,pgJust=false;const pgs=$('#pages');
+const pgRow=()=>getComputedStyle(pgs).flexDirection==='row';
+function dropIdx(e){const cs=[...pgs.querySelectorAll('.pcard')],row=pgRow();for(const c of cs){const r=c.getBoundingClientRect();if(row?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2)return +c.dataset.p}return cs.length}
+function dropMark(t){const cs=[...pgs.querySelectorAll('.pcard')],row=pgRow(),a='0 0 0 0 transparent';cs.forEach(c=>c.style.boxShadow='');
+  const c=cs[Math.min(t,cs.length-1)];if(!c)return;const after=t>=cs.length;c.style.boxShadow=row?`${after?4:-4}px 0 0 0 var(--acc)`:`0 ${after?4:-4}px 0 0 var(--acc)`}
+pgs.addEventListener('pointerdown',e=>{const c=e.target.closest('.pcard');if(!c||e.button>0||e.pointerType==='touch')return;pdrag={i:+c.dataset.p,x:e.clientX,y:e.clientY,on:false,el:c,id:e.pointerId}});
+pgs.addEventListener('pointermove',e=>{if(!pdrag)return;if(!pdrag.on){if(Math.hypot(e.clientX-pdrag.x,e.clientY-pdrag.y)<8)return;pdrag.on=true;try{pgs.setPointerCapture(pdrag.id)}catch(_){}pdrag.el.classList.add('dragging');document.body.classList.add('pgdrag')}
+  e.preventDefault();const r=pgs.getBoundingClientRect(),row=pgRow(),p=row?e.clientX:e.clientY,lo=row?r.left:r.top,hi=row?r.right:r.bottom;
+  if(p<lo+40)pgs[row?'scrollLeft':'scrollTop']-=14;else if(p>hi-40)pgs[row?'scrollLeft':'scrollTop']+=14;dropMark(dropIdx(e))});
+const pgEnd=e=>{if(!pdrag)return;const d=pdrag;pdrag=null;if(!d.on)return;document.body.classList.remove('pgdrag');d.el.classList.remove('dragging');pgs.querySelectorAll('.pcard').forEach(c=>c.style.boxShadow='');
+  pgJust=true;setTimeout(()=>pgJust=false,0);if(e.type==='pointercancel')return;let t=dropIdx(e);if(t>d.i)t--;if(t===d.i)return;
+  const P=AL().pages,[m]=P.splice(d.i,1);P.splice(t,0,m);pi=t;sel=null;renderPages();renderCtx();renderStage();changed();toast(`Page déplacée en position ${t+1}.`)};
+pgs.addEventListener('pointerup',pgEnd);pgs.addEventListener('pointercancel',pgEnd);
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -678,7 +693,7 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.clas
 document.addEventListener('drop',e=>{document.body.classList.remove('dropping');if(e.dataTransfer.files.length){e.preventDefault();if(tab!=='tri')setTab('tri');importFiles(e.dataTransfer.files)}});
 
 $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
-  const pc=t.closest('[data-p]');if(pc){pi=+pc.dataset.p;sel=null;renderPages();renderCtx();renderStage();return}
+  const pc=t.closest('[data-p]');if(pc&&pgJust)return;if(pc){pi=+pc.dataset.p;sel=null;renderPages();renderCtx();renderStage();return}
   const ly=t.closest('[data-lay]');if(ly)return setLayout(ly.dataset.lay);
   const ta=t.closest('[data-tall]');if(ta){tAll=!tAll;return renderTray()}
   const tf=t.closest('[data-tf]');if(tf){tfilt=tf.dataset.tf;return renderTray()}
@@ -732,13 +747,16 @@ stg.addEventListener('pointerdown',e=>{const pg=curPage();if(!pg)return;const pg
     if(g||r){e.preventDefault();drag={k:g?'move':'size',t,el:txw,sx:e.clientX,sy:e.clientY,x0:t.x,y0:t.y,w0:t.w,R:pgEl.getBoundingClientRect()};stg.setPointerCapture(e.pointerId)}return}
   const sl=e.target.closest('.slot');
   if(sl){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();const i=+sl.dataset.i;if(!sel||sel.type!=='slot'||sel.i!==i)setSel({type:'slot',i});const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);
-    if(ph){e.preventDefault();const b=box(L[pg.layout].r[i],ph,s);drag={k:'pan',s,ph,r:L[pg.layout].r[i],img:sl.querySelector('img'),sx:e.clientX,sy:e.clientY,ox:s.ox,oy:s.oy,R:sl.getBoundingClientRect(),bw:b.w/100,bh:b.h/100};stg.setPointerCapture(e.pointerId)}return}
+    if(ph){e.preventDefault();const b=box(L[pg.layout].r[i],ph,s);drag={k:'pan',i,s,ph,r:L[pg.layout].r[i],img:sl.querySelector('img'),sx:e.clientX,sy:e.clientY,ox:s.ox,oy:s.oy,R:sl.getBoundingClientRect(),bw:b.w/100,bh:b.h/100};stg.setPointerCapture(e.pointerId)}return}
   if(sel)setSel(null)});
 stg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy,d=drag;
-  if(d.k==='pan'){if(d.bw>1)d.s.ox=clamp(d.ox-dx/(d.R.width*(d.bw-1)),0,1);if(d.bh>1)d.s.oy=clamp(d.oy-dy/(d.R.height*(d.bh-1)),0,1);d.img.setAttribute('style',imgStyle(box(d.r,d.ph,d.s)))}
+  if(d.k==='pan'){const ov=document.elementFromPoint(e.clientX,e.clientY),os=ov&&ov.closest('#stage .slot');stg.querySelectorAll('.slot.over').forEach(x=>x!==os&&x.classList.remove('over'));
+    if(os&&+os.dataset.i!==d.i){os.classList.add('over');d.to=+os.dataset.i;d.s.ox=d.ox;d.s.oy=d.oy;d.img.setAttribute('style',imgStyle(box(d.r,d.ph,d.s)));stg.classList.add('swapping');return}d.to=null;stg.classList.remove('swapping');if(d.bw>1)d.s.ox=clamp(d.ox-dx/(d.R.width*(d.bw-1)),0,1);if(d.bh>1)d.s.oy=clamp(d.oy-dy/(d.R.height*(d.bh-1)),0,1);d.img.setAttribute('style',imgStyle(box(d.r,d.ph,d.s)))}
   else if(d.k==='move'){d.t.x=clamp(d.x0+dx/d.R.width*100,-20,100);d.t.y=clamp(d.y0+dy/d.R.height*100,-5,100);d.el.style.left=d.t.x+'%';d.el.style.top=d.t.y+'%'}
   else{d.t.w=clamp(d.w0+dx/d.R.width*100,8,110);d.el.style.width=d.t.w+'%'}});
-const endDrag=()=>{if(drag){drag=null;save();renderPages()}};
+const endDrag=()=>{if(drag){const d=drag;drag=null;stg.classList.remove('swapping');stg.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'));
+  if(d.k==='pan'&&d.to!=null){const pg=curPage(),a=pg.slots[d.i],b=pg.slots[d.to];[a.pid,b.pid]=[b.pid,a.pid];a.ox=a.oy=b.ox=b.oy=.5;a.z=b.z=1;sel={type:'slot',i:d.to};renderStage();renderCtx();changed();renderPages();return}
+  save();renderPages()}};
 stg.addEventListener('pointerup',endDrag);stg.addEventListener('pointercancel',endDrag);
 stg.addEventListener('wheel',e=>{const sl=e.target.closest('.slot.sel'),pg=curPage();if(!sl||!pg)return;const i=+sl.dataset.i,s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)return;e.preventDefault();
   s.z=clamp(s.z*(1-e.deltaY*.0015),1,3);sl.querySelector('img').setAttribute('style',imgStyle(box(L[pg.layout].r[i],ph,s)));const z=$('#zoom');if(z)z.value=s.z;save()},{passive:false});
