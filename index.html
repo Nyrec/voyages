@@ -184,6 +184,12 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 .card{background:var(--panel);border-radius:16px;padding:24px;max-width:460px;width:100%;display:grid;gap:14px}
 .card h2{margin:0;font:600 34px/1.05 Caveat,cursive}.card label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .card .row{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#kbko{position:fixed;right:14px;bottom:14px;z-index:29;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 10px 30px #0006;user-select:none;-webkit-user-select:none}
+#kbko .r{display:flex;gap:5px;justify-content:center;margin:5px 0}
+#kbko button{min-width:40px;min-height:42px;padding:0 6px;font-size:19px;border-radius:8px;font-family:'Gaegu',system-ui}
+#kbko button.w{min-width:64px;font-size:14px;font-family:inherit}#kbko button.sp{min-width:220px}
+#kbko .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.75;gap:12px}
+#kbko button.on{background:var(--ink);color:var(--bg)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:30;max-width:92vw;font-size:15px}
 #toast button{min-height:30px;background:transparent;color:inherit;border-color:currentColor}
 </style>
@@ -209,6 +215,7 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 </div>
 <div id="toast" hidden></div>
 
+<div id="kbko" hidden></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -313,7 +320,7 @@ async function exifInfo(f){const out={};try{const v=new DataView(await f.slice(0
         if(la!=null&&lo!=null&&isFinite(la)&&isFinite(lo)&&(la||lo)){out.lat=lr==='S'?-la:la;out.lon=lor==='W'?-lo:lo}}
       return out}
     o+=2+len}}catch(e){}return out}
-const CITIES=`Séoul,Corée du Sud,37.566,126.978;Incheon,Corée du Sud,37.456,126.705;Suwon,Corée du Sud,37.263,127.029;Daejeon,Corée du Sud,36.351,127.385;Busan,Corée du Sud,35.180,129.076;Jeju,Corée du Sud,33.40,126.55;Gyeongju,Corée du Sud,35.856,129.225;Jeonju,Corée du Sud,35.824,127.148;Sokcho,Corée du Sud,38.207,128.592;Gangneung,Corée du Sud,37.752,128.876;Daegu,Corée du Sud,35.871,128.601;Gwangju,Corée du Sud,35.160,126.851;Andong,Corée du Sud,36.568,128.729;Yeosu,Corée du Sud,34.760,127.662;Tongyeong,Corée du Sud,34.854,128.433;Chuncheon,Corée du Sud,37.881,127.730;Tokyo,Japon,35.682,139.759;Yokohama,Japon,35.444,139.638;Kamakura,Japon,35.319,139.547;Hakone,Japon,35.232,139.107;Mont Fuji,Japon,35.50,138.76;Nikko,Japon,36.750,139.599;Osaka,Japon,34.694,135.502;Kyoto,Japon,35.012,135.768;Nara,Japon,34.685,135.805;Kobe,Japon,34.690,135.196;Himeji,Japon,34.815,134.685;Hiroshima,Japon,34.385,132.455;Miyajima,Japon,34.296,132.320;Kanazawa,Japon,36.561,136.656;Takayama,Japon,36.146,137.252;Nagoya,Japon,35.181,136.906;Sapporo,Japon,43.062,141.354;Fukuoka,Japon,33.590,130.402;Naha,Japon,26.212,127.681;Lyon,France,45.764,4.836;Paris,France,48.857,2.352;Marseille,France,43.296,5.370;Nice,France,43.710,7.262;Annecy,France,45.899,6.129;Chamonix,France,45.924,6.869;Grenoble,France,45.188,5.724;Perpignan,France,42.699,2.895;Collioure,France,42.525,3.083;Montpellier,France,43.611,3.877;Toulouse,France,43.605,1.444;Bordeaux,France,44.838,-0.579;Nantes,France,47.218,-1.554;Strasbourg,France,48.573,7.752;Lille,France,50.629,3.057;Biarritz,France,43.483,-1.559;Ajaccio,France,41.919,8.738;Bastia,France,42.697,9.450;Barcelone,Espagne,41.385,2.173;Madrid,Espagne,40.417,-3.704;Séville,Espagne,37.389,-5.984;Londres,Royaume-Uni,51.507,-0.128;Rome,Italie,41.903,12.496;Florence,Italie,43.770,11.256;Venise,Italie,45.440,12.316;Milan,Italie,45.464,9.190;Naples,Italie,40.852,14.268;Lisbonne,Portugal,38.722,-9.139;Porto,Portugal,41.158,-8.629;Amsterdam,Pays-Bas,52.367,4.904;Bruxelles,Belgique,50.850,4.352;Berlin,Allemagne,52.520,13.405;Genève,Suisse,46.204,6.143;Athènes,Grèce,37.984,23.728;New York,États-Unis,40.713,-74.006;Hong Kong,Chine,22.320,114.169;Taipei,Taïwan,25.033,121.565;Bangkok,Thaïlande,13.756,100.502`.split(';').map(x=>{const a=x.split(',');return{n:a[0],c:a[1],la:+a[2],lo:+a[3]}});
+const CITIES=`Séoul,Corée du Sud,37.566,126.978;Séoul,Corée du Sud,37.558,126.81;Incheon,Corée du Sud,37.456,126.705;Suwon,Corée du Sud,37.263,127.029;Daejeon,Corée du Sud,36.351,127.385;Busan,Corée du Sud,35.180,129.076;Jeju,Corée du Sud,33.40,126.55;Gyeongju,Corée du Sud,35.856,129.225;Jeonju,Corée du Sud,35.824,127.148;Sokcho,Corée du Sud,38.207,128.592;Gangneung,Corée du Sud,37.752,128.876;Daegu,Corée du Sud,35.871,128.601;Gwangju,Corée du Sud,35.160,126.851;Andong,Corée du Sud,36.568,128.729;Yeosu,Corée du Sud,34.760,127.662;Tongyeong,Corée du Sud,34.854,128.433;Chuncheon,Corée du Sud,37.881,127.730;Tokyo,Japon,35.682,139.759;Yokohama,Japon,35.444,139.638;Kamakura,Japon,35.319,139.547;Hakone,Japon,35.232,139.107;Mont Fuji,Japon,35.50,138.76;Nikko,Japon,36.750,139.599;Osaka,Japon,34.694,135.502;Kyoto,Japon,35.012,135.768;Nara,Japon,34.685,135.805;Kobe,Japon,34.690,135.196;Himeji,Japon,34.815,134.685;Hiroshima,Japon,34.385,132.455;Miyajima,Japon,34.296,132.320;Kanazawa,Japon,36.561,136.656;Takayama,Japon,36.146,137.252;Nagoya,Japon,35.181,136.906;Sapporo,Japon,43.062,141.354;Fukuoka,Japon,33.590,130.402;Naha,Japon,26.212,127.681;Lyon,France,45.764,4.836;Paris,France,48.857,2.352;Marseille,France,43.296,5.370;Nice,France,43.710,7.262;Annecy,France,45.899,6.129;Chamonix,France,45.924,6.869;Grenoble,France,45.188,5.724;Perpignan,France,42.699,2.895;Collioure,France,42.525,3.083;Montpellier,France,43.611,3.877;Toulouse,France,43.605,1.444;Bordeaux,France,44.838,-0.579;Nantes,France,47.218,-1.554;Strasbourg,France,48.573,7.752;Lille,France,50.629,3.057;Biarritz,France,43.483,-1.559;Ajaccio,France,41.919,8.738;Bastia,France,42.697,9.450;Barcelone,Espagne,41.385,2.173;Madrid,Espagne,40.417,-3.704;Séville,Espagne,37.389,-5.984;Londres,Royaume-Uni,51.507,-0.128;Rome,Italie,41.903,12.496;Florence,Italie,43.770,11.256;Venise,Italie,45.440,12.316;Milan,Italie,45.464,9.190;Naples,Italie,40.852,14.268;Lisbonne,Portugal,38.722,-9.139;Porto,Portugal,41.158,-8.629;Amsterdam,Pays-Bas,52.367,4.904;Bruxelles,Belgique,50.850,4.352;Berlin,Allemagne,52.520,13.405;Genève,Suisse,46.204,6.143;Athènes,Grèce,37.984,23.728;New York,États-Unis,40.713,-74.006;Hong Kong,Chine,22.320,114.169;Taipei,Taïwan,25.033,121.565;Bangkok,Thaïlande,13.756,100.502`.split(';').map(x=>{const a=x.split(',');return{n:a[0],c:a[1],la:+a[2],lo:+a[3]}});
 function whereIs(la,lo){let best=null,bd=1e9;for(const c of CITIES){const dx=(lo-c.lo)*Math.cos(la*Math.PI/180)*111,dy=(la-c.la)*111,d=Math.hypot(dx,dy);if(d<bd){bd=d;best=c}}
   if(bd<45)return{pl:best.n,co:best.c};if(bd<160)return{pl:'Près de '+best.n,co:best.c};return{pl:`Autre lieu (${la.toFixed(1)}, ${lo.toFixed(1)})`,co:''}}
 const plOf=p=>p.pl||'Lieu inconnu';
@@ -511,7 +518,7 @@ function renderStage(){const st=$('#stage'),pg=curPage();
   st.innerHTML=pageHTML(pg,stageK,true);hydrate(st)}
 function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hidden=true;return}c.hidden=false;const n=AL().pages.length;
   let h=`<div class="grp"><span class="lbl">Mise en page</span>${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
-  <div class="grp"><button data-a="addtext">+ Texte</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label></div>
+  <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label></div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
   if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
   if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color)}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
@@ -523,7 +530,31 @@ function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=
   if(tfilt!=='all')list=list.filter(p=>p.fav);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));if(tfilt==='other'){const o=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&o.add(q.pid)))});list=list.filter(p=>!o.has(p.id))}
   const tr=$('#tray');tr.innerHTML=list.map(p=>`<div class="ti${used.has(p.id)?' used':''}" draggable="true" data-id="${p.id}" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="">${p.fav?'<b class="hf">♥</b>':''}${used.has(p.id)?'<i class="us">placée</i>':''}</div>`).join('')||'<p class="mute">Aucune photo ici. Garde des photos dans l\'onglet 1.</p>';hydrate(tr)}
 function markSel(){const st=$('#stage');st.querySelectorAll('.slot').forEach(e=>e.classList.toggle('sel',!!sel&&sel.type==='slot'&&+e.dataset.i===sel.i));st.querySelectorAll('.txw').forEach(e=>e.classList.toggle('sel',!!sel&&sel.id===e.dataset.t))}
-function setSel(v){sel=v;markSel();renderCtx()}
+function setSel(v){sel=v;markSel();renderCtx();kb.seq=[];kb.base=null}
+/* ---------- clavier coréen ---------- */
+const HL='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',HT=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const CV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'},CT={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+const ST=Object.fromEntries(Object.entries(CT).map(([k,v])=>[v,k]));
+function hangul(seq){let out='',c={};const flush=()=>{if(c.L&&c.V)out+=String.fromCharCode(0xAC00+(HL.indexOf(c.L)*21+HV.indexOf(c.V))*28+HT.indexOf(c.T||''));else out+=(c.L||'')+(c.V||'');c={}};
+  for(const j of seq){const isV=HV.includes(j);
+    if(!isV){if(c.L&&c.V&&!c.T){if(HT.includes(j))c.T=j;else{flush();c.L=j}}else if(c.T){const k=CT[c.T+j];if(k)c.T=k;else{flush();c.L=j}}else{flush();c.L=j}}
+    else{if(c.T){let t=c.T,n;if(ST[t]){c.T=ST[t][0];n=ST[t][1]}else{c.T='';n=t}flush();c.L=n;c.V=j}
+      else if(c.V){const k=CV[c.V+j];if(k)c.V=k;else{flush();c.V=j}}else c.V=j}}
+  flush();return out}
+const kb={seq:[],base:null,shift:false};let kbOpen=false;
+const KROWS=[['ㅂ','ㅈ','ㄷ','ㄱ','ㅅ','ㅛ','ㅕ','ㅑ','ㅐ','ㅔ'],['ㅁ','ㄴ','ㅇ','ㄹ','ㅎ','ㅗ','ㅓ','ㅏ','ㅣ'],['ㅋ','ㅌ','ㅊ','ㅍ','ㅠ','ㅜ','ㅡ']],KSH={'ㅂ':'ㅃ','ㅈ':'ㅉ','ㄷ':'ㄸ','ㄱ':'ㄲ','ㅅ':'ㅆ','ㅐ':'ㅒ','ㅔ':'ㅖ'};
+function renderKb(){const k=$('#kbko');k.hidden=!kbOpen;if(!kbOpen)return;const sh=kb.shift;
+  k.innerHTML=`<div class="hd"><span>Clique sur une zone de texte, puis tape. Le texte s'ajoute à la fin.</span><button class="w" data-k="close">Fermer</button></div>`+
+  KROWS.map((r,i)=>`<div class="r">${i===2?`<button class="w${sh?' on':''}" data-k="shift">⇧</button>`:''}${r.map(j=>{const v=sh&&KSH[j]?KSH[j]:j;return`<button data-k="${v}">${v}</button>`}).join('')}${i===2?'<button class="w" data-k="back">⌫</button>':''}</div>`).join('')+
+  `<div class="r"><button class="w" data-k="dot">.</button><button class="w sp" data-k="space">espace</button><button class="w" data-k="enter">↵</button></div>`}
+function kbKey(k){if(k==='close'){kbOpen=false;renderKb();return renderCtx()}if(k==='shift'){kb.shift=!kb.shift;return renderKb()}
+  const pg=curPage(),tx=pg&&sel&&sel.type==='text'&&pg.texts.find(x=>x.id===sel.id);if(!tx)return toast('Clique d\'abord sur une zone de texte de la page (ou « + Texte »).');
+  if(kb.base===null||kb.tid!==tx.id){kb.base=tx.text;kb.seq=[];kb.tid=tx.id}
+  if(k==='back'){if(kb.seq.length)kb.seq.pop();else{kb.base=[...kb.base].slice(0,-1).join('')}}
+  else if(k==='space'||k==='enter'||k==='dot'){kb.base+=hangul(kb.seq)+(k==='space'?' ':k==='dot'?'.':'\n');kb.seq=[]}
+  else{kb.seq.push(k);if(kb.shift){kb.shift=false;renderKb()}}
+  tx.text=kb.base+hangul(kb.seq);const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el)el.innerText=tx.text;save()}
+$('#kbko').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');e.preventDefault();if(b)kbKey(b.dataset.k)});
 function changed(){save();renderPages();renderTray();renderHead()}
 function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=0}const pg=curPage();
   if(i==null)i=sel&&sel.type==='slot'?sel.i:pg.slots.findIndex(s=>!s.pid);
@@ -543,13 +574,14 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
   if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:'Gaegu',align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
+  const CC={};ps.forEach(p=>{const v=cityOf(p);if(v)CC[v]=(CC[v]||0)+1});const cty=p=>{const v=cityOf(p);return v&&CC[v]>=2?v:''};
   const M=new Map();{let m=0;ps.forEach((p,k)=>{const q=ps[k-1];if(q&&(p.date-q.date>12e5||(p.lat!=null&&q.lat!=null&&Math.hypot((p.lat-q.lat)*111,(p.lon-q.lon)*88)>.4)))m++;M.set(p,m)})}
   const RS=ps.slice();let lastCo=null,lastPl=null;
-  while(RS.length){let pg;const co=RS[0].co||lastCo||(RS.find(q=>q.co)||{}).co||'',pl=cityOf(RS[0])||lastPl||cityOf(RS.find(q=>cityOf(q))||{});
+  while(RS.length){let pg;const co=RS[0].co||lastCo||(RS.find(q=>q.co)||{}).co||'',pl=cty(RS[0])||lastPl||cty(RS.find(q=>cty(q))||{});
     if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(RS[0].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(RS[0].date),ko:1});pages.push(tp)}
     else if(pl&&lastPl&&pl!==lastPl){const tp=newPage('text');tp.texts[0].text=pl;tp.texts[0].size=40;tp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:'Gaegu',align:'center',color:'#5b5866',text:KOC[pl]||'',ko:1});if(!KOC[pl])tp.texts.pop();pages.push(tp)}
     lastCo=co;lastPl=pl;
-    {const want=cyc[c++%cyc.length],grp=[RS.shift()],ok=q=>(q.co||co)===co&&(!cityOf(q)||!pl||cityOf(q)===pl);
+    {const want=cyc[c++%cyc.length],grp=[RS.shift()],ok=q=>(q.co||co)===co&&(!cty(q)||!pl||cty(q)===pl);
       const pick=f=>{for(let j=0;j<Math.min(RS.length,14);j++){const q=RS[j];if(!ok(q))return -1;if(f(q))return j}return -1};
       while(grp.length<want){let k=pick(q=>!grp.some(g=>M.get(g)===M.get(q)));if(k<0)k=pick(q=>grp.every(g=>Math.abs(g.date-q.date)>18e4));if(k<0)break;grp.push(RS.splice(k,1)[0])}
       grp.sort((a,b)=>a.date-b.date);
@@ -598,7 +630,7 @@ async function exportPdf(){if(busy)return;const pages=AL().pages;if(!pages.lengt
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
-function setTab(t){tab=t;$('#t-tri').classList.toggle('on',t==='tri');$('#t-alb').classList.toggle('on',t==='alb');$('#v-tri').hidden=t!=='tri';$('#v-alb').hidden=t!=='alb';renderAll()}
+function setTab(t){tab=t;if(t!=='alb'&&kbOpen){kbOpen=false;renderKb()}$('#t-tri').classList.toggle('on',t==='tri');$('#t-alb').classList.toggle('on',t==='alb');$('#v-tri').hidden=t!=='tri';$('#v-alb').hidden=t!=='alb';renderAll()}
 function renderAll(){renderHead();if(tab==='tri')renderTri();else renderAlbum()}
 document.querySelector('header .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 $('#addf').onclick=()=>$('#fi').click();$('#addd').onclick=()=>$('#fd').click();
@@ -654,6 +686,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   const ti=t.closest('.ti');if(ti)return place(ti.dataset.id);
   const a=t.closest('[data-a]');if(!a)return;const P=AL().pages;
   switch(a.dataset.a){
+    case'kbko':kbOpen=!kbOpen;renderKb();return renderCtx();
     case'auto':return autofill();
     case'redo':{const P0=AL().pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&p.texts.some(x=>x.text.trim()));
       if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
@@ -683,7 +716,7 @@ $('#v-alb').addEventListener('input',e=>{const t=e.target;
   if(tx&&t.id==='font'){tx.font=t.value;el.style.fontFamily=`'${t.value}'`;return changed()}
   if(tx&&t.id==='size'){const v=clamp(+t.value||12,6,120);tx.size=v;el.style.fontSize=v*.3528*stageK+'px';return save()}
   if(tx&&t.id==='tcol'){tx.color=t.value;el.style.color=t.value;return save()}
-  const te=t.closest('.tx');if(te){const w=te.closest('.txw'),x=pg.texts.find(y=>y.id===w.dataset.t);if(x){x.text=te.innerText.replace(/\n$/,'');save()}}});
+  const te=t.closest('.tx');if(te){kb.seq=[];kb.base=null;const w=te.closest('.txw'),x=pg.texts.find(y=>y.id===w.dataset.t);if(x){x.text=te.innerText.replace(/\n$/,'');save()}}});
 $('#v-alb').addEventListener('submit',e=>{if(e.target.id!=='custalb')return;e.preventDefault();const f=e.target,v=k=>f.elements[k].value;
   const pd=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d).getTime()};let from=pd(v('a')),to=pd(v('b'))+864e5;if(to<=from)[from,to]=[pd(v('b')),pd(v('a'))+864e5];
   const a={id:uid(),name:v('n').trim()||'Nouvel album',format:AL().format,pages:[],ord:Date.now(),trip:{from,to},dedic:v('d').trim()};S.albums.push(a);S.cur=a.id;pi=0;sel=null;tAll=false;custOpen=false;
