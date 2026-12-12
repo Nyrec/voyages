@@ -224,6 +224,10 @@ const L={
   two_h:{n:'Deux l\'une sur l\'autre',r:[[8,5,84,43.5],[8,51.5,84,43.5]]},
   three:{n:'Une grande et deux petites',r:[[6,6,57,88],[66,6,28,42.5],[66,51.5,28,42.5]]},
   four:{n:'Quatre',r:[[6,6,42.5,42.5],[51.5,6,42.5,42.5],[6,51.5,42.5,42.5],[51.5,51.5,42.5,42.5]]},
+  two_v_t:{n:'Deux côte à côte et une légende',r:[[6,7,42.5,72],[51.5,7,42.5,72]],t:{x:8,y:84,w:84,size:18,font:'Caveat',align:'center'}},
+  two_h_t:{n:'Deux l\'une sur l\'autre et une légende',r:[[10,4,80,40],[10,46.5,80,40]],t:{x:8,y:89,w:84,size:18,font:'Caveat',align:'center'}},
+  three_t:{n:'Une grande, deux petites et une légende',r:[[6,6,57,77],[66,6,28,37],[66,46,28,37]],t:{x:8,y:87,w:84,size:18,font:'Caveat',align:'center'}},
+  four_t:{n:'Quatre et une légende',r:[[10,5,39,37.5],[51,5,39,37.5],[10,45,39,37.5],[51,45,39,37.5]],t:{x:8,y:87,w:84,size:18,font:'Caveat',align:'center'}},
   six:{n:'Six',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),6,g3,42.5],[5+c*(g3+2.5),51.5,g3,42.5]])},
   text:{n:'Page de texte',r:[],t:{x:12,y:40,w:76,size:32,font:'Caveat',align:'center'}}
 };
@@ -526,6 +530,7 @@ function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=
   if(i==null||i<0||!pg.slots[i]){toast('Plus de place sur cette page : choisis un emplacement, change la mise en page ou ajoute une page.');return}
   pg.slots[i]={pid,z:1,ox:.5,oy:.5};sel={type:'slot',i};renderStage();renderCtx();changed()}
 function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
+  if(!l.t)pg.texts=pg.texts.filter(t=>t.text.trim());
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
   if(old.length>l.r.length)toast(`${old.length-l.r.length} photo(s) retirée(s) de cette page.`);sel=null;renderStage();renderCtx();changed()}
 const KO={'Corée du Sud':'대한민국','Corée du Nord':'북한','Japon':'일본','Chine':'중국','Taïwan':'대만','France':'프랑스','Espagne':'스페인','Italie':'이탈리아','Portugal':'포르투갈','Royaume-Uni':'영국','Allemagne':'독일','Suisse':'스위스','Belgique':'벨기에','Pays-Bas':'네덜란드','Grèce':'그리스','États-Unis':'미국','Thaïlande':'태국','Vietnam':'베트남'};
@@ -547,7 +552,7 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
       if(grp.length===5){grp.pop();i--}
       const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
-      pg=newPage(lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id)}
+      const capt=(c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id)}
     pages.push(pg)}
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''}. Ajuste-les à ta guise.`)}
 
