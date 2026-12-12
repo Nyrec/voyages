@@ -500,7 +500,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
     <input name="d" placeholder="Dédicace en couverture (vide si c'est pour toi)" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;width:300px;font-size:15px;background:var(--panel)">
     <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><span class="lbl">Format</span><select id="fmt">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
-  <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="add">+ Ajouter une page</button></div>
+  <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button></div>
   <span class="mute">Le remplissage automatique place tes coups de cœur (1 à 4 par page) et ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
 function renderPages(){const[W,H]=dims(),k=118/Math.max(W,H);const el=$('#pages');
   el.innerHTML=AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':'Page '+(i+1)}</span></button>`).join('')||'<p class="mute">Aucune page pour l\'instant.</p>';
@@ -538,18 +538,21 @@ const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀
 const cityOf=p=>{const v=(p.pl||'').replace(/^Près de /,'');return v&&!/^Autre lieu|inconnu/i.test(v)?v:''};
 const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
 const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
-function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&p.fav&&!used.has(p.id)&&inTrip(p,al.trip));
+function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&p.fav&&!used.has(p.id)&&inTrip(p,al.trip)).sort((a,b)=>a.date-b.date);
   if(!ps.length)return toast(S.photos.some(p=>p.st==='keep'&&p.fav&&inTrip(p,al.trip))?'Tous tes coups de cœur sont déjà placés dans cet album.':'Marque d\'abord tes coups de cœur (↑) dans l\'onglet 1 : ce sont eux qui vont dans l\'album.');
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
   if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:'Gaegu',align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
-  let lastCo=null,lastPl=null;
-  while(i<ps.length){let pg;const co=ps[i].co||lastCo||(ps.slice(i).find(q=>q.co)||{}).co||'',pl=cityOf(ps[i])||lastPl||cityOf(ps.slice(i).find(q=>cityOf(q))||{});
-    if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(ps[i].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(ps[i].date),ko:1});pages.push(tp)}
+  const M=new Map();{let m=0;ps.forEach((p,k)=>{const q=ps[k-1];if(q&&(p.date-q.date>12e5||(p.lat!=null&&q.lat!=null&&Math.hypot((p.lat-q.lat)*111,(p.lon-q.lon)*88)>.4)))m++;M.set(p,m)})}
+  const RS=ps.slice();let lastCo=null,lastPl=null;
+  while(RS.length){let pg;const co=RS[0].co||lastCo||(RS.find(q=>q.co)||{}).co||'',pl=cityOf(RS[0])||lastPl||cityOf(RS.find(q=>cityOf(q))||{});
+    if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(RS[0].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(RS[0].date),ko:1});pages.push(tp)}
     else if(pl&&lastPl&&pl!==lastPl){const tp=newPage('text');tp.texts[0].text=pl;tp.texts[0].size=40;tp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:'Gaegu',align:'center',color:'#5b5866',text:KOC[pl]||'',ko:1});if(!KOC[pl])tp.texts.pop();pages.push(tp)}
     lastCo=co;lastPl=pl;
-    {const want=cyc[c++%cyc.length],grp=[];while(grp.length<want&&i<ps.length&&(ps[i].co||co)===co&&(!cityOf(ps[i])||!pl||cityOf(ps[i])===pl))grp.push(ps[i++]);
-      if(grp.length===5){grp.pop();i--}
+    {const want=cyc[c++%cyc.length],grp=[RS.shift()],ok=q=>(q.co||co)===co&&(!cityOf(q)||!pl||cityOf(q)===pl);
+      const pick=f=>{for(let j=0;j<Math.min(RS.length,14);j++){const q=RS[j];if(!ok(q))return -1;if(f(q))return j}return -1};
+      while(grp.length<want){let k=pick(q=>!grp.some(g=>M.get(g)===M.get(q)));if(k<0)k=pick(q=>grp.every(g=>Math.abs(g.date-q.date)>18e4));if(k<0)break;grp.push(RS.splice(k,1)[0])}
+      grp.sort((a,b)=>a.date-b.date);
       const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
       const capt=(c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id)}
@@ -632,7 +635,7 @@ $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const og=t.closest('[data-ovgo]');if(og){tri.filter=og.dataset.ovgo;tri.mode='grid';tri.cur=null;tri.end=false;return renderTri()}
   const tile=t.closest('.tile');if(tile&&tile.dataset.ovf)tri.filter=tile.dataset.ovf;if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
     if(q){mark(p,q.dataset.q);save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
-let resetArm=0;
+let resetArm=0,redoArm=0;
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -652,6 +655,10 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   const a=t.closest('[data-a]');if(!a)return;const P=AL().pages;
   switch(a.dataset.a){
     case'auto':return autofill();
+    case'redo':{const P0=AL().pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&p.texts.some(x=>x.text.trim()));
+      if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
+      const old=JSON.parse(JSON.stringify(P0));AL().pages=P0[0]&&P0[0].layout==='full'?[P0[0]]:[];autofill();
+      toast('Mise en page refaite, avec des photos plus variées sur chaque page.','Annuler',()=>{AL().pages=old;pi=0;sel=null;renderAlbum();changed()});return}
     case'custno':custOpen=false;return renderAbar();
     case'delalb':{if(S.albums.length<2)return toast('C\'est le seul album : vide-le plutôt page par page.');const i=S.albums.indexOf(AL()),d=S.albums.splice(i,1)[0];S.cur=S.albums[0].id;pi=0;sel=null;renderAlbum();changed();toast(`Album « ${d.name} » supprimé.`,'Annuler',()=>{S.albums.splice(i,0,d);S.cur=d.id;renderAlbum();changed()});return}
     case'add':P.splice(pi+1,0,newPage('one'));pi=P.length===1?0:pi+1;sel=null;renderAlbum();return changed();
