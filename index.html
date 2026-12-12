@@ -847,8 +847,9 @@ function fxPixels(x,rx,ry,rw,rh,fx){if(fx!=='nb'&&fx!=='sepia')return;const X=Ma
 
 /* ---------- le voyage en chiffres ---------- */
 function statsPage(){const al=AL(),used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
-  if(!used.length)return toast('Ajoute d\'abord des photos à l\'album.');const from=Math.min(...used.map(p=>p.date)),to=Math.max(...used.map(p=>p.date));
-  const all=S.photos.filter(p=>p.date>=from-432e5&&p.date<=to+432e5),gps=all.filter(p=>p.lat!=null).sort((a,b)=>a.date-b.date);
+  if(!used.length)return toast('Ajoute d\'abord des photos à l\'album.');let from=Math.min(...used.map(p=>p.date)),to=Math.max(...used.map(p=>p.date));
+  {const ds=S.photos.filter(p=>p.date).map(p=>p.date).sort((a,b)=>a-b);let i=ds.findIndex(d=>d>=from),j=ds.length-1-[...ds].reverse().findIndex(d=>d<=to);while(i>0&&ds[i]-ds[i-1]<216e6)i--;while(j<ds.length-1&&ds[j+1]-ds[j]<216e6)j++;if(i>=0&&j>=0){from=Math.min(from,ds[i]);to=Math.max(to,ds[j])}if(al.trip&&al.trip.from){const f=+new Date(al.trip.from),t=+new Date(al.trip.to);if(f&&t){from=f;to=t}}}
+  const all=S.photos.filter(p=>p.date>=from&&p.date<=to),gps=all.filter(p=>p.lat!=null).sort((a,b)=>a.date-b.date);
   const d0=new Date(from),d1=new Date(to),days=Math.round((Date.UTC(d1.getFullYear(),d1.getMonth(),d1.getDate())-Date.UTC(d0.getFullYear(),d0.getMonth(),d0.getDate()))/864e5)+1;
   let km=0;for(let i=1;i<gps.length;i++){const a=gps[i-1],b=gps[i];km+=Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57)}
   const cities=[...new Set(gps.map(p=>cityOf(p)).filter(Boolean))],favs=all.filter(p=>p.fav).length,n=x=>x.toLocaleString('fr-FR');
