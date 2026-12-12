@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8492f'/%3E%3Crect x='14' y='16' width='36' height='32' rx='3' fill='%23fff'/%3E%3Ccircle cx='26' cy='28' r='4' fill='%23e8492f'/%3E%3Cpath d='M16 46l12-12 8 8 6-6 8 8z' fill='%231b1a1f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Homemade+Apple&family=Playfair+Display:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Gaegu:wght@400;700&family=Homemade+Apple&family=Playfair+Display:ital@0;1&display=swap" rel="stylesheet">
 <style>
 /* VOICE: tendre et calme, un outil qui s'efface devant les photos
    IDEA: la table lumineuse du labo photo, puis la page d'album posée sur le bureau
@@ -227,7 +227,7 @@ const L={
   six:{n:'Six',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),6,g3,42.5],[5+c*(g3+2.5),51.5,g3,42.5]])},
   text:{n:'Page de texte',r:[],t:{x:12,y:40,w:76,size:32,font:'Caveat',align:'center'}}
 };
-const FONTS=[['Caveat','Manuscrite'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
+const FONTS=[['Caveat','Manuscrite'],['Gaegu','Coréen manuscrit'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
 
 const freshS=()=>({photos:[],albums:[{id:'a1',name:'Mon album',format:'square',pages:[]}],cur:'a1'});
 let S=freshS();
@@ -528,14 +528,17 @@ function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=
 function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
   if(old.length>l.r.length)toast(`${old.length-l.r.length} photo(s) retirée(s) de cette page.`);sel=null;renderStage();renderCtx();changed()}
+const KO={'Corée du Sud':'대한민국','Corée du Nord':'북한','Japon':'일본','Chine':'중국','Taïwan':'대만','France':'프랑스','Espagne':'스페인','Italie':'이탈리아','Portugal':'포르투갈','Royaume-Uni':'영국','Allemagne':'독일','Suisse':'스위스','Belgique':'벨기에','Pays-Bas':'네덜란드','Grèce':'그리스','États-Unis':'미국','Thaïlande':'태국','Vietnam':'베트남'};
+const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
+const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
 function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&p.fav&&!used.has(p.id)&&inTrip(p,al.trip));
   if(!ps.length)return toast(S.photos.some(p=>p.st==='keep'&&p.fav&&inTrip(p,al.trip))?'Tous tes coups de cœur sont déjà placés dans cet album.':'Marque d\'abord tes coups de cœur (↑) dans l\'onglet 1 : ce sont eux qui vont dans l\'album.');
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
-  if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});if(al.trip)pg.texts.push({id:uid(),x:8,y:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
+  if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:'Gaegu',align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
   let lastCo=null;
   while(i<ps.length){let pg;const co=ps[i].co||'';
-    if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(ps[i].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;pages.push(tp)}
+    if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(ps[i].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(ps[i].date),ko:1});pages.push(tp)}
     lastCo=co;
     {const want=cyc[c++%cyc.length],grp=[];while(grp.length<want&&i<ps.length&&(ps[i].co||'')===co)grp.push(ps[i++]);
       if(grp.length===5){grp.pop();i--}
