@@ -306,7 +306,11 @@ async function getBlob(k){if(CL){const p=byId(k.slice(0,-1)),kind=k.slice(-1);if
 async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);const b=await getBlob(id+k);if(!b)return'';const u=URL.createObjectURL(b);m.set(id,u);return u}
 function hydrate(root){root.querySelectorAll('img[data-id]:not([src])').forEach(im=>{const id=im.dataset.id;url(id,'t').then(u=>{if(u&&!im.src)im.src=u;if(im.dataset.k==='f')url(id,'f').then(f=>{if(f)im.src=f})})})}
 let saveT;
-function save(){if(CL){try{localStorage.setItem('voy-cur',S.cur)}catch(e){}if(cloudReady)queueFlush();return}clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(async()=>{const ok=idb&&await idbPut('kv','state',JSON.stringify(S));$('#saved').textContent=ok?'Enregistré dans ce navigateur':'Non enregistré : stockage indisponible';renderHead()},500)}
+let chan=null;try{chan=new BroadcastChannel('voyages')}catch(e){}
+async function pullIfNewer(){if(CL||!idb||drag||pdrag)return false;const st=await idbGet('kv','state');if(!st)return false;let o;try{o=JSON.parse(st)}catch(e){return false}
+  if((o.rev||0)>(S.rev||0)){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#stage .tx'))return false;S=o;sel=null;if(!S.albums.some(a=>a.id===S.cur))S.cur=S.albums[0].id;if(pi>=AL().pages.length)pi=0;renderAll();return true}return false}
+if(chan)chan.onmessage=()=>pullIfNewer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIfNewer()});window.addEventListener('focus',()=>pullIfNewer());
+function save(){if(CL){try{localStorage.setItem('voy-cur',S.cur)}catch(e){}if(cloudReady)queueFlush();return}clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(async()=>{if(await pullIfNewer()){toast('L\'album avait été modifié dans un autre onglet : je l\'ai rechargé. Refais ta dernière modification si elle n\'apparaît pas.');return}S.rev=(S.rev||0)+1;const ok=idb&&await idbPut('kv','state',JSON.stringify(S));if(ok&&chan)try{chan.postMessage(S.rev)}catch(e){}$('#saved').textContent=ok?'Enregistré dans ce navigateur':'Non enregistré : stockage indisponible';renderHead()},500)}
 
 /* ---------- import ---------- */
 async function exifInfo(f){const out={};try{const v=new DataView(await f.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return out;let o=2;
