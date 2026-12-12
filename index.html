@@ -723,12 +723,12 @@ async function makeMapPage(){if(CL)return toast('La page carte se crée sur la v
   const km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57),spots=[];pts.forEach(p=>{if(!spots.some(s=>km(s,p)<1.2))spots.push({lat:p.lat,lon:p.lon})});
   const seq=[];pts.forEach(p=>{const k=cityOf(p)||'';if(!k)return;const l=seq[seq.length-1];if(l&&l.k===k){l.n++;l.lat+=p.lat;l.lon+=p.lon}else seq.push({k,n:1,lat:p.lat,lon:p.lon})});seq.forEach(s=>{s.lat/=s.n;s.lon/=s.n});
   const all=spots.concat(seq);let la0=Math.min(...all.map(p=>p.lat)),la1=Math.max(...all.map(p=>p.lat)),lo0=Math.min(...all.map(p=>p.lon)),lo1=Math.max(...all.map(p=>p.lon));
-  const top=CH*.17,bot=CH*.06,side=CW*.12;let z=13;for(;z>3;z--){const a=merc(la1,lo0,z),b=merc(la0,lo1,z);if(b[0]-a[0]<=CW-2*side&&b[1]-a[1]<=CH-top-bot)break}
+  const top=CH*.17,bot=CH*.06,side=CW*.12;let z=12;for(;z>3;z--){const a=merc(la1,lo0,z),b=merc(la0,lo1,z);if(b[0]-a[0]<=CW-2*side&&b[1]-a[1]<=CH-top-bot)break}
   const A=merc(la1,lo0,z),B=merc(la0,lo1,z),ox=(A[0]+B[0])/2-CW/2,oy=(A[1]+B[1])/2-(top+(CH-bot))/2,P=(lat,lon)=>{const m=merc(lat,lon,z);return[m[0]-ox,m[1]-oy]};
   x.fillStyle='#e9eef0';x.fillRect(0,0,CW,CH);
-  const tiles=[];for(let tx=Math.floor(ox/512);tx<=Math.floor((ox+CW)/512);tx++)for(let ty=Math.floor(oy/512);ty<=Math.floor((oy+CH)/512);ty++)tiles.push([tx,ty]);
-  const load=([tx,ty],i)=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>res(null),12000);im.onload=()=>{clearTimeout(t);res([im,tx,ty])};im.onerror=()=>{clearTimeout(t);res(null)};im.src=`https://${'abcd'[i%4]}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/${z}/${tx}/${ty}@2x.png`});
-  const got=(await Promise.all(tiles.map(load))).filter(Boolean);got.forEach(([im,tx,ty])=>x.drawImage(im,tx*512-ox,ty*512-oy,512,512));
+  const TS=256,zt=z+1,tiles=[];for(let tx=Math.floor(ox/TS);tx<=Math.floor((ox+CW)/TS);tx++)for(let ty=Math.floor(oy/TS);ty<=Math.floor((oy+CH)/TS);ty++)tiles.push([tx,ty]);
+  const load=([tx,ty],i)=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>res(null),12000);im.onload=()=>{clearTimeout(t);res([im,tx,ty])};im.onerror=()=>{clearTimeout(t);res(null)};im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${zt}/${ty}/${tx}`});
+  const got=(await Promise.all(tiles.map(load))).filter(Boolean);got.forEach(([im,tx,ty])=>x.drawImage(im,tx*TS-ox,ty*TS-oy,TS,TS));
   let tainted=false;try{x.getImageData(0,0,1,1)}catch(e){tainted=true}
   if(tainted){x.fillStyle='#e9eef0';x.fillRect(0,0,CW,CH)}
   const g=x.createLinearGradient(0,0,0,top*1.2);g.addColorStop(0,'rgba(255,255,255,.92)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,CW,top*1.2);
@@ -740,7 +740,7 @@ async function makeMapPage(){if(CL)return toast('La page carte se crée sur la v
     if(done.has(s.k))return;done.add(s.k);const right=a<CW*.72,lx=a+(right?16:-16)*u;x.textAlign=right?'left':'right';x.textBaseline='alphabetic';
     x.font=`700 ${42*u}px "Caveat"`;x.lineWidth=7*u;x.strokeStyle='rgba(255,255,255,.95)';x.strokeText(s.k,lx,b+4*u);x.fillStyle='#1b1a1f';x.fillText(s.k,lx,b+4*u);
     if(KOC[s.k]){x.font=`${26*u}px "Gaegu"`;x.strokeText(KOC[s.k],lx,b+32*u);x.fillStyle='#5b5866';x.fillText(KOC[s.k],lx,b+32*u)}});
-  x.font=`${13*u}px system-ui,sans-serif`;x.textAlign='right';x.textBaseline='bottom';x.fillStyle='rgba(60,60,70,.75)';x.fillText(tainted?'':'© OpenStreetMap · © CARTO',CW-10*u,CH-8*u);
+  x.font=`${13*u}px system-ui,sans-serif`;x.textAlign='right';x.textBaseline='bottom';x.fillStyle='rgba(60,60,70,.75)';x.fillText(tainted?'':'Fond de carte © Esri',CW-10*u,CH-8*u);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!blob)return toast('La carte n\'a pas pu être créée.');
   const id=uid(),ph={id,name:'carte-'+id+'.jpg',size:blob.size,date:from,w:CW,h:CH,map:1};await putBlob(id+'f',blob);await putBlob(id+'t',await scaleTo(await createImageBitmap(blob),500,.85));
   S.extra=(S.extra||[]).concat(ph);const pg=newPage('full');pg.slots[0].pid=id;
