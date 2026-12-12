@@ -529,6 +529,8 @@ function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
   if(old.length>l.r.length)toast(`${old.length-l.r.length} photo(s) retirée(s) de cette page.`);sel=null;renderStage();renderCtx();changed()}
 const KO={'Corée du Sud':'대한민국','Corée du Nord':'북한','Japon':'일본','Chine':'중국','Taïwan':'대만','France':'프랑스','Espagne':'스페인','Italie':'이탈리아','Portugal':'포르투갈','Royaume-Uni':'영국','Allemagne':'독일','Suisse':'스위스','Belgique':'벨기에','Pays-Bas':'네덜란드','Grèce':'그리스','États-Unis':'미국','Thaïlande':'태국','Vietnam':'베트남'};
+const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀포','Incheon':'인천','Daejeon':'대전','Daegu':'대구','Gwangju':'광주','Ulsan':'울산','Suwon':'수원','Gyeongju':'경주','Jeonju':'전주','Sokcho':'속초','Gangneung':'강릉','Andong':'안동','Yeosu':'여수','Tongyeong':'통영','Pohang':'포항','Chuncheon':'춘천','Tokyo':'도쿄','Kyoto':'교토','Osaka':'오사카','Nara':'나라','Hiroshima':'히로시마','Fukuoka':'후쿠오카','Sapporo':'삿포로','Paris':'파리','Lyon':'리옹','Barcelone':'바르셀로나','Taipei':'타이베이'};
+const cityOf=p=>{const v=(p.pl||'').replace(/^Près de /,'');return v&&!/^Autre lieu|inconnu/i.test(v)?v:''};
 const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
 const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
 function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&p.fav&&!used.has(p.id)&&inTrip(p,al.trip));
@@ -536,11 +538,12 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
   if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:'Gaegu',align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:'Caveat',align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
-  let lastCo=null;
-  while(i<ps.length){let pg;const co=ps[i].co||'';
+  let lastCo=null,lastPl=null;
+  while(i<ps.length){let pg;const co=ps[i].co||lastCo||(ps.slice(i).find(q=>q.co)||{}).co||'',pl=cityOf(ps[i])||lastPl||cityOf(ps.slice(i).find(q=>cityOf(q))||{});
     if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(ps[i].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(ps[i].date),ko:1});pages.push(tp)}
-    lastCo=co;
-    {const want=cyc[c++%cyc.length],grp=[];while(grp.length<want&&i<ps.length&&(ps[i].co||'')===co)grp.push(ps[i++]);
+    else if(pl&&lastPl&&pl!==lastPl){const tp=newPage('text');tp.texts[0].text=pl;tp.texts[0].size=40;tp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:'Gaegu',align:'center',color:'#5b5866',text:KOC[pl]||'',ko:1});if(!KOC[pl])tp.texts.pop();pages.push(tp)}
+    lastCo=co;lastPl=pl;
+    {const want=cyc[c++%cyc.length],grp=[];while(grp.length<want&&i<ps.length&&(ps[i].co||co)===co&&(!cityOf(ps[i])||!pl||cityOf(ps[i])===pl))grp.push(ps[i++]);
       if(grp.length===5){grp.pop();i--}
       const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
