@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Préparer le site
-        run: mkdir -p _site && cp index.html _site/
+        run: mkdir -p _site && cp index.html *.png _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
