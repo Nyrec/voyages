@@ -935,7 +935,7 @@ const hdist=(a,b)=>{let n=0;for(let i=0;i<64;i++)if(a.bits[i]!==b.bits[i])n++;le
 async function findDups(scope){const al=AL(),where=new Map();al.pages.forEach((p,i)=>p.slots.forEach(s=>{if(s.pid&&!byId(s.pid)?.map){if(!where.has(s.pid))where.set(s.pid,[]);where.get(s.pid).push(i)}}));
   const ids=scope==='album'?[...where.keys()]:S.photos.filter(p=>p.st==='keep').map(p=>p.id);const hs=[];for(let i=0;i<ids.length;i++){if(i%15===0){toast(`Je compare les photos… ${i}/${ids.length}`);await new Promise(r=>setTimeout(r,0))}const h=await dhash(ids[i]);if(h)hs.push([ids[i],h])}
   const par=new Map(),find=a=>{while(par.get(a)!==a){par.set(a,par.get(par.get(a)));a=par.get(a)}return a};hs.forEach(([i])=>par.set(i,i));const pairs=[];
-  for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const d=hdist(hs[i][1],hs[j][1]);if(d.n<=10&&d.cd<38){pairs.push([hs[i][0],hs[j][0],d.n]);par.set(find(hs[i][0]),find(hs[j][0]))}}
+  for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const d=hdist(hs[i][1],hs[j][1]);if(d.n<=28&&d.cd<=38){pairs.push([hs[i][0],hs[j][0],d.n]);par.set(find(hs[i][0]),find(hs[j][0]))}}
   const groups=new Map();pairs.forEach(([a,b])=>{const r=find(a);if(!groups.has(r))groups.set(r,new Set());groups.get(r).add(a).add(b)});
   return{groups:[...groups.values()].map(g=>[...g]),where}}
 async function openDups(){const box=$('#dupl');box.innerHTML='<p class="mute">Je compare les photos de l\'album…</p>';$('#dups').hidden=false;const{groups,where}=await findDups('album');
