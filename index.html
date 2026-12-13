@@ -167,6 +167,7 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;min-height:96px}
 .ti{position:relative;flex:none;width:92px;height:92px;border-radius:8px;overflow:hidden;cursor:grab;background:var(--desk)}
 .ti img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ti.cur{outline:3px solid var(--acc);outline-offset:-3px}.tact{position:absolute;inset:auto 3px 3px;display:grid;gap:3px;z-index:2}.tact button{font-size:10.5px;min-height:24px;padding:2px 4px;line-height:1.1;background:#fffffff0;color:#1b1a1f;border-radius:6px}.ti.cur .us{display:none}
 .ti .hf{position:absolute;top:3px;left:6px;color:var(--acc)}.ti.used img{opacity:.45}
 .ti .us{position:absolute;inset:auto 4px 4px;font:600 11px "DM Sans";background:#000a;color:#fff;border-radius:5px;text-align:center}
 @media(max-width:760px){body{height:auto}#v-alb{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}#pages,#abar,#ctx,#stage,#trayw{grid-column:1;grid-row:auto}#pages{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}#stage{height:70vh}#one{min-height:70vh}}
@@ -271,6 +272,7 @@ const L={
   four_t:{n:'Quatre et une légende',r:[[10,5,39,37.5],[51,5,39,37.5],[10,45,39,37.5],[51,45,39,37.5]],t:{x:8,y:87,w:84,size:18,font:DEFF,align:'center'}},
   chap:{n:'Chapitre avec carte',r:[[10,26,80,66]]},
   six:{n:'Six',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),6,g3,42.5],[5+c*(g3+2.5),51.5,g3,42.5]])},
+  six_t:{n:'Six et une légende',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),5,g3,37.5],[5+c*(g3+2.5),45,g3,37.5]]),t:{x:8,y:85.5,w:84,size:12,font:DEFF,align:'center'}},
   text:{n:'Page de texte',r:[],t:{x:12,y:40,w:76,size:32,font:DEFF,align:'center'}}
 };
 const FONTS=[['Gowun Batang','Élégante (français + coréen)'],['Gowun Dodum','Simple (français + coréen)'],['Caveat','Manuscrite (penchée)'],['Gaegu','Coréen manuscrit'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
@@ -572,7 +574,7 @@ function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=
   $('#tchips').innerHTML=tb+[['fav','Coups de cœur'],['free','Pas encore placés'],['other','Pas dans un autre album'],['all','+ Gardées (1er tri)']].map(([k,l])=>`<button data-tf="${k}" class="${tfilt===k?'on':''}">${l} <b>${cnt[k]}</b></button>`).join('');
   if(tfilt!=='all')list=list.filter(p=>p.fav);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));if(tfilt==='other'){const o=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&o.add(q.pid)))});list=list.filter(p=>!o.has(p.id))}
   const tr=$('#tray');tr.innerHTML=list.map(p=>`<div class="ti${used.has(p.id)?' used':''}" draggable="true" data-id="${p.id}" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="">${p.fav?'<b class="hf">♥</b>':''}${used.has(p.id)?'<i class="us">placée</i>':''}</div>`).join('')||'<p class="mute">Aucune photo ici. Garde des photos dans l\'onglet 1.</p>';hydrate(tr)}
-function markSel(){const st=$('#stage');st.querySelectorAll('.slot').forEach(e=>e.classList.toggle('sel',!!sel&&sel.type==='slot'&&+e.dataset.i===sel.i));st.querySelectorAll('.txw').forEach(e=>e.classList.toggle('sel',!!sel&&sel.id===e.dataset.t))}
+function markSel(){trayFocus();const st=$('#stage');st.querySelectorAll('.slot').forEach(e=>e.classList.toggle('sel',!!sel&&sel.type==='slot'&&+e.dataset.i===sel.i));st.querySelectorAll('.txw').forEach(e=>e.classList.toggle('sel',!!sel&&sel.id===e.dataset.t))}
 function setSel(v){sel=v;markSel();renderCtx();kb.seq=[];kb.base=null}
 /* ---------- clavier coréen ---------- */
 const HL='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',HT=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -904,6 +906,21 @@ async function chapterMaps(al,quiet){if(CL)return quiet||toast('Les cartes des �
     const ko=pg.texts.find(t=>t.ko);pg.chap=city;pg.layout='chap';pg.slots=[{pid:id,z:1,ox:.5,oy:.5}];Object.assign(pg.texts[0],{x:10,y:5,w:80,size:40,align:'center'});if(ko)Object.assign(ko,{x:10,y:15,w:80,size:24,align:'center'});n++}
   renderAlbum();changed();if(!quiet||n)toast(n?`${n} carte${n>1?'s':''} d'étape ajoutée${n>1?'s':''}${bad?' (fond de carte indisponible pour '+bad+' : vérifie ta connexion puis refais « Cartes des étapes »)':''}.`:'Aucune carte à créer.')}
 
+
+/* ---------- photo choisie : la retrouver en bas ---------- */
+function trayFocus(){const tr=$('#tray');if(!tr)return;tr.querySelectorAll('.ti.cur').forEach(e=>{e.classList.remove('cur');const a=e.querySelector('.tact');if(a)a.remove()});
+  const pg=curPage();if(!pg||!sel||sel.type!=='slot')return;const s=pg.slots[sel.i];if(!s||!s.pid)return;let ti=tr.querySelector(`.ti[data-id="${s.pid}"]`);
+  if(!ti){const ph=byId(s.pid);if(ph&&!ph.map&&tfilt!=='all'){tfilt=ph.fav?'fav':'all';renderTray();ti=tr.querySelector(`.ti[data-id="${s.pid}"]`)}}if(!ti)return;
+  ti.classList.add('cur');const d=document.createElement('div');d.className='tact';d.innerHTML='<button data-tact="rm" title="Enlève la photo de cette page (elle reste dans tes coups de cœur)">Retirer de la page</button>'+(byId(s.pid)&&byId(s.pid).fav?'<button data-tact="unfav" title="Ne plus la mettre dans l\'album">Enlever le ♥</button>':'');ti.append(d);
+  ti.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}
+function shrinkPage(pg){const ids=pg.slots.map(x=>x.pid).filter(Boolean),cap=/_t$/.test(pg.layout)||pg.layout==='one',n=ids.length;let lay=null;
+  if(n===0||n===L[pg.layout].r.length)return;if(n===1)lay='one';else if(n===2){const ps=ids.map(byId);lay=(ps.every(p=>p&&p.h>p.w)?'two_v':'two_h')+(cap?'_t':'')}else if(n===3)lay='three'+(cap?'_t':'');else if(n===4)lay='four'+(cap?'_t':'');
+  if(!lay)return;let order=ids;if(lay.startsWith('three')){const k=ids.findIndex(i=>{const p=byId(i);return p&&p.h>=p.w});if(k>0)order=[ids[k],...ids.filter((_,j)=>j!==k)]}
+  pg.layout=lay;pg.slots=order.map(pid=>{const o=pg.slots.find(x=>x.pid===pid)||{};return{pid,z:1,ox:.5,oy:.5,fx:o.fx}});if(L[lay].t&&!pg.texts.some(t=>!t.deco)){pg.texts.push({id:uid(),...L[lay].t,color:'#1b1a1f',text:''})}}
+function trayAct(a,pid){const al=AL(),pg=curPage();if(a==='rm'){if(!pg||!sel||sel.type!=='slot')return;const s=pg.slots[sel.i];if(!s||s.pid!==pid)return;s.pid=null;shrinkPage(pg);sel=null;renderStage();renderCtx();renderPages();renderTray();changed();return toast('Photo retirée de la page, la mise en page s\'est adaptée. Cmd+Z pour annuler.')}
+  if(a==='unfav'){const p=byId(pid);if(!p)return;p.fav=false;let n=0;al.pages.forEach(q=>{let hit=false;q.slots.forEach(x=>{if(x.pid===pid){x.pid=null;hit=true;n++}});if(hit)shrinkPage(q)});sel=null;renderStage();renderCtx();renderPages();renderTray();renderHead();changed();
+    return toast(`Plus en coup de cœur${n?' et retirée de l\'album':''}. Elle reste dans tes photos gardées. Cmd+Z pour annuler la mise en page.`)}}
+
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
@@ -977,6 +994,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   const ta=t.closest('[data-tall]');if(ta){tAll=!tAll;return renderTray()}
   const tf=t.closest('[data-tf]');if(tf){tfilt=tf.dataset.tf;return renderTray()}
   const al=t.closest('[data-al]');if(al&&sel){const tx=pg.texts.find(x=>x.id===sel.id);tx.align=al.dataset.al;renderStage();renderCtx();return changed()}
+  const tac=t.closest('[data-tact]');if(tac)return trayAct(tac.dataset.tact,tac.closest('.ti').dataset.id);
   const ti=t.closest('.ti');if(ti)return place(ti.dataset.id);
   const dk=t.closest('[data-deco]');if(dk)return addDeco(dk.dataset.deco);
   const a=t.closest('[data-a]');if(!a)return;const P=AL().pages;
