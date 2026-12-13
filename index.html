@@ -269,6 +269,7 @@ const L={
   two_h_t:{n:'Deux l\'une sur l\'autre et une légende',r:[[10,4,80,40],[10,46.5,80,40]],t:{x:8,y:89,w:84,size:18,font:'Caveat',align:'center'}},
   three_t:{n:'Une grande, deux petites et une légende',r:[[6,6,57,77],[66,6,28,37],[66,46,28,37]],t:{x:8,y:87,w:84,size:18,font:'Caveat',align:'center'}},
   four_t:{n:'Quatre et une légende',r:[[10,5,39,37.5],[51,5,39,37.5],[10,45,39,37.5],[51,45,39,37.5]],t:{x:8,y:87,w:84,size:18,font:'Caveat',align:'center'}},
+  chap:{n:'Chapitre avec carte',r:[[10,26,80,66]]},
   six:{n:'Six',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),6,g3,42.5],[5+c*(g3+2.5),51.5,g3,42.5]])},
   text:{n:'Page de texte',r:[],t:{x:12,y:40,w:76,size:32,font:'Caveat',align:'center'}}
 };
@@ -545,7 +546,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
     <input name="d" placeholder="Dédicace en couverture (vide si c'est pour toi)" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;width:300px;font-size:15px;background:var(--panel)">
     <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><span class="lbl">Format</span><select id="fmt">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
-  <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte</button><button data-a="stats" title="Jours, villes, kilomètres, photos…">+ Le voyage en chiffres</button></div>
+  <div class="grp"><button class="pri" data-a="auto">Remplir automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte</button><button data-a="stats" title="Jours, villes, kilomètres, photos…">+ Le voyage en chiffres</button><button data-a="chapmaps" title="Ajoute (ou refait) une carte zoomée sur chaque ville dans les pages de chapitre">Cartes des étapes</button></div>
   <span class="mute">Le remplissage automatique place tes coups de cœur (1 à 4 par page) et ajoute une page de titre à chaque changement de pays. Le pointillé rouge marque la zone de sécurité : garde les textes à l'intérieur, le bord peut être rogné à l'impression (il n'apparaît pas à l'export).</span>`}
 function renderPages(){const[W,H]=dims(),k=118/Math.max(W,H);const el=$('#pages');
   el.innerHTML=AL().pages.length?'<p class="mute" style="font-size:12px;margin:0;text-align:center">Glisse une page pour la déplacer</p>'+AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':pg.back?'Dos':'Page '+(i+1)}</span></button>`).join(''):'<p class="mute">Aucune page pour l\'instant.</p>';
@@ -621,8 +622,8 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
   const M=new Map();{let m=0;ps.forEach((p,k)=>{const q=ps[k-1];if(q&&(p.date-q.date>12e5||(p.lat!=null&&q.lat!=null&&Math.hypot((p.lat-q.lat)*111,(p.lon-q.lon)*88)>.4)))m++;M.set(p,m)})}
   const RS=ps.slice();let lastCo=null,lastPl=null;
   while(RS.length){let pg;const co=RS[0].co||lastCo||(RS.find(q=>q.co)||{}).co||'',pl=cty(RS[0])||lastPl||cty(RS.find(q=>cty(q))||{});
-    if(co&&co!==lastCo){const tp=newPage('text');const mo=new Date(RS[0].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(RS[0].date),ko:1});pages.push(tp)}
-    else if(pl&&lastPl&&pl!==lastPl){const tp=newPage('text');tp.texts[0].text=pl;tp.texts[0].size=40;tp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:'Gaegu',align:'center',color:'#5b5866',text:KOC[pl]||'',ko:1});if(!KOC[pl])tp.texts.pop();pages.push(tp)}
+    if(co&&co!==lastCo){const tp=newPage('text');tp.isTitle=1;const mo=new Date(RS[0].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:'Gaegu',align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(RS[0].date),ko:1});pages.push(tp);if(pl){const cp=newPage('text');cp.chap=pl;cp.texts[0].text=pl;cp.texts[0].size=40;if(KOC[pl])cp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:'Gaegu',align:'center',color:'#5b5866',text:KOC[pl],ko:1});pages.push(cp)}}
+    else if(pl&&lastPl&&pl!==lastPl){const tp=newPage('text');tp.chap=pl;tp.texts[0].text=pl;tp.texts[0].size=40;tp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:'Gaegu',align:'center',color:'#5b5866',text:KOC[pl]||'',ko:1});if(!KOC[pl])tp.texts.pop();pages.push(tp)}
     lastCo=co;lastPl=pl;
     {const want=cyc[c++%cyc.length],jj=pages.length,fp=jj>=2&&jj%2===0?pages[jj-1]:null,FM=new Set(fp?fp.slots.map(s=>s.pid&&byId(s.pid)).filter(Boolean).map(q=>M.get(q)).filter(v=>v!=null):[]);
       let k0=0;for(let j=0;j<Math.min(RS.length,10);j++){const q=RS[j];if((q.co||co)!==co||(cty(q)&&pl&&cty(q)!==pl))break;if(!FM.has(M.get(q))){k0=j;break}}
@@ -636,6 +637,7 @@ function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='k
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
    pages.push(bk0||backPage(ps))}
+  if(!CL&&pages.some(p=>p.chap&&p.layout==='text'))setTimeout(()=>chapterMaps(al,true),300);
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''}. Ajuste-les à ta guise.`)}
 
 /* ---------- export ---------- */
@@ -868,6 +870,40 @@ function backupNudge(){if(CL||!S.photos.length)return;const last=S.lastBackup||0
   if(days>7&&!shown){try{sessionStorage.setItem('voy-nudge','1')}catch(e){}setTimeout(()=>toast(last?`Ta dernière sauvegarde date de ${Math.floor(days)} jours : pense à en refaire une (Exporter → Sauvegarder le projet).`:'Pense à sauvegarder le projet : Exporter → Sauvegarder le projet. Tout est pour l\'instant seulement dans ce navigateur.'),2500)}}
 const BGS=[['#ffffff','Blanc'],['#f7f2e8','Crème'],['#efe6d6','Papier'],['#d9c4a0','Kraft'],['#1b1a1f','Noir']];
 
+/* ---------- cartes des étapes ---------- */
+const tileSrc=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${z}/${y}/${x}`;
+async function drawBase(x,CW,CH,b,pad,maxZ){let z=maxZ;for(;z>2;z--){const A=merc(b.la1,b.lo0,z),B=merc(b.la0,b.lo1,z);if(B[0]-A[0]<=CW-2*pad.s&&B[1]-A[1]<=CH-pad.t-pad.b)break}
+  const A=merc(b.la1,b.lo0,z),B=merc(b.la0,b.lo1,z),ox=(A[0]+B[0])/2-CW/2,oy=(A[1]+B[1])/2-(pad.t+(CH-pad.b))/2,P=(lat,lon)=>{const m=merc(lat,lon,z);return[m[0]-ox,m[1]-oy]};
+  x.fillStyle='#e9eef0';x.fillRect(0,0,CW,CH);const TS=256,zt=z+1,tl=[];for(let tx=Math.floor(ox/TS);tx<=Math.floor((ox+CW)/TS);tx++)for(let ty=Math.floor(oy/TS);ty<=Math.floor((oy+CH)/TS);ty++)tl.push([tx,ty]);
+  const got=(await Promise.all(tl.map(([tx,ty])=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>res(null),12000);im.onload=()=>{clearTimeout(t);res([im,tx,ty])};im.onerror=()=>{clearTimeout(t);res(null)};im.src=tileSrc(zt,tx,ty)})))).filter(Boolean);
+  got.forEach(([im,tx,ty])=>x.drawImage(im,tx*TS-ox,ty*TS-oy,TS,TS));let tainted=false;try{x.getImageData(0,0,1,1)}catch(e){tainted=true}if(tainted){x.fillStyle='#e9eef0';x.fillRect(0,0,CW,CH)}
+  return{P,z,tainted,got:got.length,ox,oy}}
+const bnds=(ps,minLa,minLo)=>{let la0=Math.min(...ps.map(p=>p.lat)),la1=Math.max(...ps.map(p=>p.lat)),lo0=Math.min(...ps.map(p=>p.lon)),lo1=Math.max(...ps.map(p=>p.lon));
+  const cl=(la0+la1)/2,co=(lo0+lo1)/2;if(la1-la0<minLa){la0=cl-minLa/2;la1=cl+minLa/2}if(lo1-lo0<minLo){lo0=co-minLo/2;lo1=co+minLo/2}return{la0,la1,lo0,lo1}};
+async function cityMapBlob(city,cpts,allPts,CW,CH){const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d'),u=CW/1000,acc='#c8463d';
+  const km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57),spots=[];cpts.forEach(p=>{if(!spots.some(s=>km(s,p)<1.2))spots.push({lat:p.lat,lon:p.lon})});
+  const m=await drawBase(x,CW,CH,bnds(spots,.16,.2),{s:CW*.08,t:CH*.08,b:CH*.08},13);x.lineJoin=x.lineCap='round';
+  if(spots.length>1){x.strokeStyle='rgba(200,70,61,.75)';x.lineWidth=2.4*u;x.setLineDash([7*u,7*u]);x.beginPath();spots.forEach((s,i)=>{const[a,b]=m.P(s.lat,s.lon);i?x.lineTo(a,b):x.moveTo(a,b)});x.stroke();x.setLineDash([])}
+  spots.forEach(s=>{const[a,b]=m.P(s.lat,s.lon);x.beginPath();x.arc(a,b,7*u,0,7);x.fillStyle=acc;x.fill();x.lineWidth=2.6*u;x.strokeStyle='#fff';x.stroke()});
+  // encart : où c'est dans le pays
+  const iw=Math.round(CW*.27),ih=Math.round(iw*1.18),ix=CW-iw-CW*.03,iy=CH-ih-CW*.03,ic=document.createElement('canvas');ic.width=iw;ic.height=ih;const y=ic.getContext('2d');
+  const bb=bnds(allPts,0,0),padLa=Math.max(1.1,(bb.la1-bb.la0)*.3),padLo=Math.max(1.3,(bb.lo1-bb.lo0)*.3);const mi=await drawBase(y,iw,ih,{la0:bb.la0-padLa,la1:bb.la1+padLa,lo0:bb.lo0-padLo,lo1:bb.lo1+padLo},{s:iw*.04,t:ih*.04,b:ih*.04},9);
+  const cc={lat:cpts.reduce((s,p)=>s+p.lat,0)/cpts.length,lon:cpts.reduce((s,p)=>s+p.lon,0)/cpts.length},[qa,qb]=mi.P(cc.lat,cc.lon);
+  y.beginPath();y.arc(qa,qb,Math.max(6,iw*.035),0,7);y.fillStyle=acc;y.fill();y.lineWidth=Math.max(2,iw*.012);y.strokeStyle='#fff';y.stroke();
+  y.beginPath();y.arc(qa,qb,Math.max(12,iw*.08),0,7);y.lineWidth=Math.max(2,iw*.01);y.strokeStyle=acc;y.stroke();
+  x.save();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=14*u;x.fillStyle='#fff';x.fillRect(ix-5*u,iy-5*u,iw+10*u,ih+10*u);x.restore();x.drawImage(ic,ix,iy);
+  x.font=`${12*u}px system-ui,sans-serif`;x.textAlign='left';x.textBaseline='bottom';x.fillStyle='rgba(60,60,70,.75)';if(!m.tainted)x.fillText('Fond de carte © Esri',10*u,CH-8*u);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return{blob,ok:!m.tainted&&m.got>0}}
+const isChap=pg=>pg&&!pg.back&&pg.texts[0]&&(pg.chap||(pg.layout==='text'&&!pg.texts.some(t=>t.letter)&&KOC[String(pg.texts[0].text).trim()]&&!String(pg.texts[0].text).includes('\n')));
+async function chapterMaps(al,quiet){if(CL)return quiet||toast('Les cartes des étapes se créent sur la version GitHub du site.');al=al||AL();const used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
+  if(!used.length)return;const[from,to]=tripRange(al,used),allPts=S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to);if(!allPts.length)return quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
+  const chaps=al.pages.filter(isChap);if(!chaps.length)return quiet||toast('Pas de page de chapitre (ville) dans cet album.');const[W,H]=dims(),r=L.chap.r[0],CW=2000,CH=Math.round(CW*(r[3]/100*H)/(r[2]/100*W));let n=0,bad=0;
+  for(const pg of chaps){const city=pg.chap||String(pg.texts[0].text).trim(),cp=allPts.filter(p=>cityOf(p)===city);if(!cp.length)continue;toast(`Carte de ${city}… (${n+1}/${chaps.length})`);
+    const{blob,ok}=await cityMapBlob(city,cp,allPts,CW,CH);if(!blob)continue;if(!ok)bad++;const id=uid();await putBlob(id+'f',blob);await putBlob(id+'t',await scaleTo(await createImageBitmap(blob),500,.85));
+    S.extra=(S.extra||[]).concat({id,name:'carte-'+id+'.jpg',size:blob.size,date:cp[0].date,w:CW,h:CH,map:1});
+    const ko=pg.texts.find(t=>t.ko);pg.chap=city;pg.layout='chap';pg.slots=[{pid:id,z:1,ox:.5,oy:.5}];Object.assign(pg.texts[0],{x:10,y:5,w:80,size:40,align:'center'});if(ko)Object.assign(ko,{x:10,y:15,w:80,size:24,align:'center'});n++}
+  renderAlbum();changed();if(!quiet||n)toast(n?`${n} carte${n>1?'s':''} d'étape ajoutée${n>1?'s':''}${bad?' (fond de carte indisponible pour '+bad+' : vérifie ta connexion puis refais « Cartes des étapes »)':''}.`:'Aucune carte à créer.')}
+
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
@@ -949,6 +985,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
     case'decos':decoOpen=!decoOpen;return renderCtx();
     case'tsh':{const pg=curPage(),tx=pg&&sel&&pg.texts.find(x=>x.id===sel.id);if(!tx)return;tx.sh=!tx.sh;renderStage();renderCtx();return changed()}
     case'stats':return statsPage();
+    case'chapmaps':return chapterMaps();
     case'bgp':{const pg=curPage();if(!pg)return;pg.bg=a.dataset.c;renderStage();renderCtx();return changed()}
     case'sugg':{const pg=curPage(),tx=pg&&sel&&pg.texts.find(x=>x.id===sel.id);if(!tx)return;tx.text=a.dataset.s;renderStage();renderCtx();changed();const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s2=getSelection();s2.removeAllRanges();s2.addRange(r)}return}
     case'mappage':return makeMapPage();
