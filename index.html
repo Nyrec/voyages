@@ -927,15 +927,15 @@ function trayAct(a,pid){const al=AL(),pg=curPage();if(a==='rm'){if(!pg||!sel||se
 /* ---------- doublons ---------- */
 const HASH=new Map();
 async function dhash(id){if(HASH.has(id))return HASH.get(id);const b=await getBlob(id+'t');if(!b){HASH.set(id,null);return null}
-  try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=9;c.height=8;const x=c.getContext('2d');x.drawImage(bm,0,0,9,8);if(bm.close)bm.close();const d=x.getImageData(0,0,9,8).data,g=[];for(let i=0;i<72;i++)g.push(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114);
-    const bits=[];for(let y=0;y<8;y++)for(let k=0;k<8;k++)bits.push(g[y*9+k]>g[y*9+k+1]?1:0);
-    const c2=document.createElement('canvas');c2.width=c2.height=4;const y2=c2.getContext('2d');const bm2=await createImageBitmap(b);y2.drawImage(bm2,0,0,4,4);if(bm2.close)bm2.close();const col=Array.from(y2.getImageData(0,0,4,4).data).filter((_,i)=>i%4!==3);
-    const h={bits,col};HASH.set(id,h);return h}catch(e){HASH.set(id,null);return null}}
-const hdist=(a,b)=>{let n=0;for(let i=0;i<64;i++)if(a.bits[i]!==b.bits[i])n++;let cd=0;for(let i=0;i<a.col.length;i++)cd+=Math.abs(a.col[i]-b.col[i]);return{n,cd:cd/a.col.length}};
-async function findDups(scope){const al=AL(),where=new Map();al.pages.forEach((p,i)=>p.slots.forEach(s=>{if(s.pid&&!byId(s.pid)?.map){if(!where.has(s.pid))where.set(s.pid,[]);where.get(s.pid).push(i)}}));
-  const ids=scope==='album'?[...where.keys()]:S.photos.filter(p=>p.st==='keep').map(p=>p.id);const hs=[];for(let i=0;i<ids.length;i++){if(i%15===0){toast(`Je compare les photos… ${i}/${ids.length}`);await new Promise(r=>setTimeout(r,0))}const h=await dhash(ids[i]);if(h)hs.push([ids[i],h])}
+  try{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(bm,0,0,16,16);if(bm.close)bm.close();
+    const v=Array.from(x.getImageData(0,0,16,16).data).filter((_,i)=>i%4!==3),m=v.reduce((s,q)=>s+q,0)/v.length,h={v:v.map(q=>q-m)};HASH.set(id,h);return h}catch(e){HASH.set(id,null);return null}}
+const hdist=(a,b)=>{let d=0;for(let i=0;i<a.v.length;i++)d+=Math.abs(a.v[i]-b.v[i]);return d/a.v.length};
+const near2=(p,q)=>{if(!p||!q)return false;if(p.lat==null||q.lat==null)return true;return Math.hypot((p.lon-q.lon)*Math.cos(p.lat*Math.PI/180)*111.32,(p.lat-q.lat)*110.57)<.3};
+async function findDups(scope){const al=AL(),where=new Map();al.pages.forEach((p,i)=>p.slots.forEach(s=>{const ph=s.pid&&byId(s.pid);if(ph&&!ph.map){if(!where.has(s.pid))where.set(s.pid,[]);where.get(s.pid).push(i)}}));
+  const ids=scope==='album'?[...where.keys()]:S.photos.filter(p=>p.st==='keep').map(p=>p.id);const hs=[];for(let i=0;i<ids.length;i++){if(i%15===0){await new Promise(r=>setTimeout(r,0))}const h=await dhash(ids[i]);if(h)hs.push([ids[i],h,byId(ids[i])])}
   const par=new Map(),find=a=>{while(par.get(a)!==a){par.set(a,par.get(par.get(a)));a=par.get(a)}return a};hs.forEach(([i])=>par.set(i,i));const pairs=[];
-  for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const d=hdist(hs[i][1],hs[j][1]);if(d.n<=28&&d.cd<=38){pairs.push([hs[i][0],hs[j][0],d.n]);par.set(find(hs[i][0]),find(hs[j][0]))}}
+  for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const d=hdist(hs[i][1],hs[j][1]),p=hs[i][2],q=hs[j][2],close=p&&q&&Math.abs((p.date||0)-(q.date||0))<=9e5&&near2(p,q);
+    if(d<=12||(close&&d<=40)){pairs.push([hs[i][0],hs[j][0],d]);par.set(find(hs[i][0]),find(hs[j][0]))}}
   const groups=new Map();pairs.forEach(([a,b])=>{const r=find(a);if(!groups.has(r))groups.set(r,new Set());groups.get(r).add(a).add(b)});
   return{groups:[...groups.values()].map(g=>[...g]),where}}
 async function openDups(){const box=$('#dupl');box.innerHTML='<p class="mute">Je compare les photos de l\'album…</p>';$('#dups').hidden=false;const{groups,where}=await findDups('album');
