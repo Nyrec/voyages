@@ -6,6 +6,7 @@
 <title>Voyages</title>
 <meta name="claude:search" content="Voyages, un atelier d'albums photo de voyage dans le navigateur : on importe ses photos, on les trie une par une au clavier (garder, écarter, coup de cœur), puis on les place sur des pages avec des mises en page prêtes et du texte manuscrit. L'album s'exporte en PDF ou en une image JPEG par page, en haute définition, prêt à imprimer. Ressemble à un logiciel de livre photo ou à une planche-contact de labo.">
 <meta name="theme-color" content="#1b1a1f">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8492f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Voyages">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E %3Cdefs%3E %3ClinearGradient id="bg" x1="0" y1="0" x2="1" y2="1"%3E%3Cstop offset="0" stop-color="#ff6a3d"/%3E%3Cstop offset="1" stop-color="#d93a24"/%3E%3C/linearGradient%3E %3ClinearGradient id="sky" x1="0" y1="0" x2="0" y2="1"%3E%3Cstop offset="0" stop-color="#7cc4f2"/%3E%3Cstop offset="1" stop-color="#cfeaf9"/%3E%3C/linearGradient%3E %3C/defs%3E %3Crect width="64" height="64" rx="15" fill="url(#bg)"/%3E %3Cg transform="rotate(-9 32 33)"%3E %3Crect x="13" y="11" width="38" height="44" rx="3" fill="#fff"/%3E %3Crect x="17" y="15" width="30" height="27" fill="url(#sky)"/%3E %3Ccircle cx="40" cy="22" r="4.2" fill="#ffc83d"/%3E %3Cpath d="M17 42 L26 29 L31 35 L36 28 L47 42 Z" fill="#2f6b4f"/%3E %3Cpath d="M26 29 L28.6 32.4 L24 33.6 Z" fill="#fff" opacity=".9"/%3E %3C/g%3E %3C/svg%3E"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Voyages"><meta name="theme-color" content="#e8492f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -363,7 +364,7 @@ function idbClear(){if(!idb)return Promise.resolve();return new Promise(res=>{tr
 let CL=null,cloudReady=false;const synced={p:new Map(),a:new Map()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
-const pickP=p=>({name:p.name,size:p.size,date:p.date,w:p.w,h:p.h,st:p.st,fav:!!p.fav,edit:!!p.edit,lat:p.lat,lon:p.lon,pl:p.pl,co:p.co,t:p.t,f:p.f});
+const pickP=p=>({name:p.name,size:p.size,date:p.date,w:p.w,h:p.h,st:p.st,fav:!!p.fav,edit:!!p.edit,lat:p.lat,lon:p.lon,pl:p.pl,co:p.co,est:p.est||0,t:p.t,f:p.f});
 const pickA=a=>({name:a.name,format:a.format,pages:a.pages,trip:a.trip||null,dedic:a.dedic,ord:a.ord||0});
 const setStat=t=>{$('#saved').textContent=t};
 async function withRetry(fn){for(let i=0;;i++){try{return await fn()}catch(e){const c=e&&e.code;if(i<4&&(c==='resource_exhausted'||c==='unavailable'||c==='rate_limited'||c==='store_unavailable')){await sleep(800*(i+1)+Math.random()*400);continue}throw e}}}
@@ -462,7 +463,7 @@ async function importFiles(fl){
       if(bmp.close)bmp.close();added++;known.add(f.name+'|'+f.size);
     }catch(e){if(e&&e.code==='quota_or_state'){full=true;break}fail++;if(/\.hei[cf]$/i.test(f.name))heic++}
     if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();save()}}
-  importing=false;
+  importing=false;{const ne=estimatePlaces();if(ne)gps+=0}
   if(full)toast('L\'espace de stockage de ton compte est plein : les photos restantes n\'ont pas été envoyées.');
   $('#prog').hidden=true;sortPhotos();save();if(CL)usage();
   if(tri.filter!=='new'&&added)tri.filter='new';
@@ -1045,18 +1046,21 @@ function renderHome(){const h=$('#v-home');
     <div class="wsteps"><div><b>1. Ajoute les photos</b>Un dossier ou une sélection : dates et lieux sont repérés tout seuls.</div><div><b>2. Trie</b>Garde, écarte ou mets en coup de cœur, une photo à la fois (flèches du clavier).</div><div><b>3. L'album se fait</b>Pages, cartes et chapitres par ville sont créés automatiquement, tu ajustes si tu veux.</div></div>
     <div><button class="pri" data-h="new" style="min-height:52px;padding:0 26px;font-size:17px">Créer mon premier voyage</button></div>
     <p class="mute" style="font-size:14px">Tes photos restent dans ce navigateur. Pense à « Exporter → Sauvegarder le projet » de temps en temps.</p></div>`;return}
-  const cards=S.albums.map(a=>{const st=albStats(a),cv=albCover(a,st.ps),[k,lab]=nextStep(st),done=st.pages&&!st.todo;
-    return`<article class="tcard${a.id===S.cur?' cur':''}" data-aid="${a.id}"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}<span class="pill ${done?'ok':st.todo?'todo':''}">${done?'Album prêt':st.todo?'À trier':st.pages?'En cours':'À composer'}</span></div>
+  const q=hq.trim().toLowerCase(),list=S.albums.map(a=>({a,r:albRange(a)})).filter(x=>!q||x.a.name.toLowerCase().includes(q)).sort((x,y)=>(y.r?y.r.from:9e15)-(x.r?x.r.from:9e15));let lastY=null;
+  const cards=list.map(({a,r})=>{const y=r?new Date(r.from).getFullYear():null,yh=S.albums.length>3&&y!==lastY?`<div class="hsec" style="grid-column:1/-1;margin:6px 0 0">${y||'Sans date'}</div>`:'';lastY=y;const st=albStats(a),cv=albCover(a,st.ps),[k,lab]=nextStep(st),done=st.pages&&!st.todo;
+    return yh+`<article class="tcard${a.id===S.cur?' cur':''}" data-aid="${a.id}"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}<span class="pill ${done?'ok':st.todo?'todo':''}">${done?'Album prêt':st.todo?'À trier':st.pages?'En cours':'À composer'}</span></div>
       <div class="tbody"><h3>${esc(a.name)}</h3><div class="mute">${esc(dRange(a,st.ps)||'Toutes les dates')}</div>
       <div class="tsteps"><span class="${st.n?'done':''}">${st.n} photo${st.n>1?'s':''}</span><span class="${st.n&&!st.todo?'done':''}">${st.todo?st.todo+' à trier':'Tri fini'}</span><span class="${st.fav?'done':''}">${st.fav} coup${st.fav>1?'s':''} de cœur</span><span class="${st.pages?'done':''}">${st.pages} page${st.pages>1?'s':''}</span></div>
       <div class="tacts"><button class="pri" data-h="${k}">${lab} →</button>${st.pages?'<button data-h="book" title="Feuilleter">Feuilleter</button>':''}${st.pages?'<button data-h="exp" title="Exporter pour l\'imprimer">Exporter</button>':''}<button data-h="ren" title="Modifier le nom, les dates ou la dédicace" aria-label="Modifier ${esc(a.name)}">✎</button><button data-h="del" class="danger" title="Supprimer ce voyage" aria-label="Supprimer ${esc(a.name)}">✕</button></div></div></article>`}).join('');
   const det=trips().filter(t=>t.n>=5&&!S.albums.some(a=>a.trip?ovl(a.trip,t):a.pages.some(pg=>pg.slots.some(x=>{const q=x.pid&&byId(x.pid);return q&&inTrip(q,t)}))));
   h.innerHTML=`<div class="hhead"><h2>Mes voyages</h2><button data-h="world">🌍 Ma carte</button><button data-h="imp">Ajouter des photos</button><button class="pri" data-h="new">+ Nouveau voyage</button></div>
+    ${S.albums.length>4?`<input id="hsearch" type="search" placeholder="Chercher un voyage…" aria-label="Chercher un voyage" value="${esc(hq)}" style="min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px;background:var(--panel);color:var(--ink);width:min(360px,100%);margin-bottom:12px">`:''}
     <p class="mute" style="margin:-6px 0 14px;font-size:14px">Astuce : glisse un dossier de photos n'importe où sur cette page pour créer un voyage d'un coup.</p>
     <div class="hgrid">${cards}<button class="tcard new" data-h="new"><b style="font-size:18px">+ Nouveau voyage</b><span class="mute">Choisis les photos d'un autre voyage : l'album se prépare tout seul.</span></button></div>
     ${det.length?`<div class="hsec">Voyages repérés dans tes photos, sans album</div><div class="hgrid">${det.map((t,i)=>{const ps=S.photos.filter(p=>inTrip(p,t)),cv=(ps.find(p=>p.fav)||ps.find(p=>p.w>=p.h)||ps[0]||{}).id;return`<article class="tcard det"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}</div><div class="tbody"><h3>${esc(t.label)}</h3><div class="mute">${t.n} photos</div><div class="tacts"><button class="pri" data-h="mk" data-ti="${i}">Créer ce voyage →</button></div></div></article>`}).join('')}</div>`:''}`;
   homeDet=det;hydrate(h)}
-let homeDet=[],pendingTrip=null;
+let homeDet=[],pendingTrip=null,hq='';
+$('#v-home').addEventListener('input',e=>{if(e.target.id!=='hsearch')return;hq=e.target.value;const pos=e.target.selectionStart;renderHome();const i=$('#hsearch');if(i){i.focus();i.setSelectionRange(pos,pos)}});
 function selectAlb(id){const a=S.albums.find(x=>x.id===id);if(!a)return;S.cur=id;pi=0;sel=null;tAll=false;U.aid=null;const v=a.trip?'T:'+a.trip.from+':'+a.trip.to:'';tri.pl=v;tri.city='';tri.ids=null;tri.cur=null;tri.end=false;
   const st=albStats(a);tri.filter=st.todo?'new':st.fav?'fav':'keep';save()}
 const dIn=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
@@ -1088,13 +1092,14 @@ function wTrips(){const al=S.albums.map(a=>({a,r:albRange(a)})).filter(x=>x.r).s
 const kmD=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57);
 function wGroups(ps,r){const g=[];[...ps].sort((a,b)=>a.date-b.date).forEach(p=>{let best=null,bd=r;for(const c of g){const d=kmD(p,c);if(d<bd){bd=d;best=c}}
   if(best){best.ps.push(p);best.lat+=(p.lat-best.lat)/best.ps.length;best.lon+=(p.lon-best.lon)/best.ps.length;best.last=p.date}else g.push({ps:[p],lat:p.lat,lon:p.lon,first:p.date,last:p.date})});return g}
-async function renderWorld(){const side=$('#wside'),T=wTrips(),all=T.flatMap(t=>t.ps),noGps=S.photos.filter(p=>p.lat==null).length;
+async function renderWorld(){const side=$('#wside'),T=wTrips(),all=T.flatMap(t=>t.ps),noGps=S.photos.filter(p=>p.lat==null).length,nEst=S.photos.filter(p=>p.est).length;
   const co=new Set(all.map(p=>p.co).filter(Boolean)),ci=new Set(all.map(cityOf).filter(Boolean));let km=0;T.forEach(t=>{if(t.id==='_')return;const g=wGroups(t.ps,3);for(let i=1;i<g.length;i++)km+=kmD(g[i-1],g[i])});
   side.innerHTML=`<div class="wstats"><div><b>${co.size}</b><span>pays</span></div><div><b>${ci.size}</b><span>villes et lieux</span></div><div><b>${T.filter(t=>t.id!=='_').length}</b><span>voyages</span></div><div><b>${Math.round(km).toLocaleString('fr-FR')}</b><span>km entre les étapes</span></div></div>
     ${co.size?`<div class="wcountries">${[...co].map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
     <div class="wleg"><h3>Voyages</h3>${T.length?T.map(t=>`<label><input type="checkbox" data-wt="${t.id}"${wOff.has(t.id)?'':' checked'}><i style="background:${t.col}"></i>${esc(t.name)}<small>${t.ps.length}</small></label>`).join(''):'<span class="mute">Aucune photo avec un lieu pour l\'instant.</span>'}
     <button data-wfit="1" style="margin-top:4px">Tout afficher</button></div>
-    <p id="wnote">Chaque point regroupe les photos prises au même endroit ; sa taille dépend du nombre de photos. Clique dessus pour les voir.${noGps?` ${noGps} photo${noGps>1?'s n\'ont':' n\'a'} pas de lieu GPS et n'apparai${noGps>1?'ssent':'t'} pas.`:''}</p>`;
+    <p id="wnote">Chaque point regroupe les photos prises au même endroit ; sa taille dépend du nombre de photos. Clique dessus pour les voir.${noGps?` ${noGps} photo${noGps>1?'s n\'ont':' n\'a'} pas de lieu GPS et n'apparai${noGps>1?'ssent':'t'} pas.`:''}${nEst?` ${nEst} photo${nEst>1?'s ont':' a'} un lieu estimé d'après l'heure de la photo voisine.`:''}</p>
+    ${noGps?`<button data-west="1" title="Donne à chaque photo sans GPS le lieu de la photo prise juste avant ou après (moins de 3 h d'écart)">Estimer le lieu des photos sans GPS</button>`:''}${nEst?'<button data-wunest="1">Retirer les lieux estimés</button>':''}`;
   try{await loadLeaflet()}catch(e){$('#wnote').textContent='La carte n\'a pas pu se charger (connexion ?).';return}
   if(!WM){WM=window.L.map('wmap',{scrollWheelZoom:true,worldCopyJump:true});WMg=window.L.layerGroup().addTo(WM);
     const tl=window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(WM);
@@ -1110,8 +1115,16 @@ async function renderWorld(){const side=$('#wside'),T=wTrips(),all=T.flatMap(t=>
   if(wFit&&pts.length){WM.fitBounds(pts,{padding:[40,40],maxZoom:9});wFit=false}}
 $('#v-world').addEventListener('change',e=>{const c=e.target.closest('[data-wt]');if(!c)return;c.checked?wOff.delete(c.dataset.wt):wOff.add(c.dataset.wt);wFit=true;renderWorld()});
 $('#v-world').addEventListener('click',e=>{if(e.target.closest('[data-wfit]')){wOff.clear();wFit=true;return renderWorld()}
+  if(e.target.closest('[data-west]')){const n=estimatePlaces();save();wFit=true;renderWorld();return toast(n?`Lieu estimé pour ${n} photo${n>1?'s':''}. Les autres ont été prises trop loin dans le temps d'une photo avec GPS.`:'Aucune photo sans GPS n\'a été prise à moins de 3 h d\'une photo avec GPS.')}
+  if(e.target.closest('[data-wunest]')){const n=unestimate();save();wFit=true;renderWorld();return toast(`${n} lieu${n>1?'x':''} estimé${n>1?'s':''} retiré${n>1?'s':''}.`)}
   const o=e.target.closest('[data-wopen]');if(o){selectAlb(o.dataset.wopen);const a=AL();return setTab(albStats(a).todo||!a.pages.length?'tri':'alb')}
   const w=e.target.closest('[data-wids]');if(w){const ids=w.dataset.wids.split(',');const a=S.albums.find(x=>x.trip&&ids.every(id=>{const p=byId(id);return p&&inTrip(p,x.trip)}));if(a)selectAlb(a.id);setTab('tri');tri.ids=new Set(ids);tri.city='';tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}});
+/* lieux estimés : une photo sans GPS prend le lieu de la photo GPS la plus proche dans le temps (moins de 3 h) */
+function estimatePlaces(){const G=S.photos.filter(p=>p.lat!=null&&!p.est).sort((a,b)=>a.date-b.date);if(!G.length)return 0;let n=0;
+  for(const p of S.photos){if(p.lat!=null)continue;let lo=0,hi=G.length-1;while(lo<hi){const m=(lo+hi)>>1;if(G[m].date<p.date)lo=m+1;else hi=m}
+    const c=[G[lo],G[lo-1]].filter(Boolean).sort((a,b)=>Math.abs(a.date-p.date)-Math.abs(b.date-p.date))[0];
+    if(c&&Math.abs(c.date-p.date)<3*36e5){p.lat=c.lat;p.lon=c.lon;if(c.pl)p.pl=c.pl;if(c.co)p.co=c.co;p.est=1;n++}}return n}
+function unestimate(){let n=0;for(const p of S.photos)if(p.est){delete p.lat;delete p.lon;delete p.pl;delete p.co;p.est=0;n++}return n}
 function autoName(ps){const co=new Map();ps.forEach(p=>{if(p.co)co.set(p.co,(co.get(p.co)||0)+1)});const c=[...co].sort((a,b)=>b[1]-a[1])[0],d=new Date(ps[0].date),y=d.getFullYear();
   const ml=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});let n=c?c[0]+' '+y:'Voyage '+(/^[aeiouéâ]/i.test(ml)?'d\'':'de ')+ml;if(S.albums.some(a=>a.name===n))n+=' ('+d.toLocaleDateString('fr-FR',{month:'long'})+')';return n}
 function newTripFrom(ps,name,dedic){ps=ps.slice().sort((a,b)=>a.date-b.date);const a={id:uid(),name:name||autoName(ps),format:AL().format||'square',pages:[],ord:Date.now(),trip:{from:ps[0].date,to:ps[ps.length-1].date+1},dedic:dedic||''};
@@ -1303,6 +1316,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!busy)$('#mod
   if(S.photos.some(p=>p.st==='new'))tri.filter='new';else if(S.photos.length)tri.filter='keep';
   renderAll();backupNudge();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter';
   try{if(navigator.storage&&navigator.storage.persist){const pe=await navigator.storage.persisted()||await navigator.storage.persist();const es=navigator.storage.estimate?await navigator.storage.estimate():null;$('#store').textContent=(es&&es.usage>5e6?'· '+mb(es.usage)+' utilisés':'')+(pe?' · stockage protégé':'');$('#store').title=pe?'Le navigateur ne supprimera pas tes photos pour faire de la place.':'Le navigateur pourrait libérer cet espace s\'il manque de place : garde une sauvegarde du projet.'}}catch(e){}})();
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.addEventListener('beforeunload',e=>{if(importing||busy||$('#saved').textContent==='…'){e.preventDefault();e.returnValue=''}});
 let errT=0;const oops=()=>{if(Date.now()-errT<15000)return;errT=Date.now();toast('Petit souci technique, mais ton travail est enregistré. Si un bouton ne répond plus, recharge la page.')};
 window.addEventListener('error',e=>{if(e.filename&&!e.filename.startsWith(location.origin))return;console.error(e.error||e.message);oops()});
