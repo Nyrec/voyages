@@ -41,7 +41,8 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
 </style>
 <header>
   <h1>Voyages</h1>
-  <div class="tabs" role="tablist"><button id="t-tri" class="on" data-tab="tri">1. Trier</button><button id="t-alb" data-tab="alb">2. Composer l'album</button></div>
+  <div class="tabs" role="tablist" aria-label="Étapes"><button id="t-home" class="on" data-tab="home" role="tab" aria-selected="true">Mes voyages</button><button id="t-tri" data-tab="tri" role="tab" aria-selected="false">1. Trier</button><button id="t-alb" data-tab="alb" role="tab" aria-selected="false">2. Composer l'album</button></div>
+  <button id="curtrip" hidden title="Changer de voyage"></button>
   <span id="stat"></span><span id="saved"></span><span id="store"></span>
   <button id="helpb" title="Aide et raccourcis clavier">?</button><button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
 </header>
@@ -89,7 +90,42 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 .mini button{min-height:30px;padding:0 7px;font-size:13px;border-radius:8px}
 @media(hover:none){.tile .mini{opacity:1}}
 </style>
-<section id="v-tri">
+<style>
+#v-home{padding:18px 20px 40px;overflow:auto}
+.hhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}.hhead h2{margin:0 auto 0 0;font:600 40px/1 Caveat,cursive}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.tcard.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.tcov{aspect-ratio:16/10;background:var(--desk);position:relative;overflow:hidden}.tcov img{width:100%;height:100%;object-fit:cover;display:block}
+.tcov .pill{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:#fffd;color:#1b1a1f}
+.tcov .pill.ok{background:var(--keep);color:#fff}.tcov .pill.todo{background:var(--acc);color:#fff}
+.tbody{padding:12px 14px 14px;display:grid;gap:8px;flex:1}.tbody h3{margin:0;font-size:19px;font-weight:600}.tbody .mute{font-size:14px}
+.tsteps{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}.tsteps span{padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute)}.tsteps span.done{background:#e6f4ea;color:#1e6b34}
+.tacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.tacts button{white-space:normal}.tacts .pri{flex:1 1 100%;justify-content:center;min-height:44px}.tacts button:not(.pri){flex:1;justify-content:center}
+.tcard.new{border-style:dashed;display:grid;place-content:center;text-align:center;padding:22px;gap:10px;min-height:220px;white-space:normal;cursor:pointer;font:inherit;color:inherit}
+@media(max-width:1500px){#stat{display:none}}@media(max-width:1100px){#saved,#store{display:none}}
+.tcard.det{border-style:dashed}
+.hsec{margin:26px 0 10px;font-size:17px;font-weight:600}
+.welcome{max-width:640px;margin:30px auto;text-align:center;display:grid;gap:14px}.welcome h2{margin:0;font:600 clamp(38px,6vw,56px)/1 Caveat,cursive}
+.wsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;text-align:left}.wsteps div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}.wsteps b{display:block;font-size:15px;margin-bottom:4px}
+#nv{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:60;padding:16px}#nv[hidden]{display:none}
+#nv .card{background:var(--panel);border-radius:18px;padding:20px 22px;max-width:520px;width:100%;display:grid;gap:12px}
+#nv h2{margin:0;font-size:22px}#nv label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#nv input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink)}
+#nv .grp{justify-content:flex-end}
+#curtrip{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;min-height:34px}
+:focus-visible{outline:3px solid var(--acc)!important;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<section id="v-home" aria-label="Mes voyages"></section>
+<div id="nv" hidden role="dialog" aria-modal="true" aria-labelledby="nvt"><form class="card" id="nvf">
+  <h2 id="nvt">Nouveau voyage</h2>
+  <p class="mute" style="margin:0">Choisis les photos du voyage : je repère les dates et les lieux, je crée l'album et je t'emmène au tri. Une fois tes coups de cœur choisis, l'album se remplit tout seul.</p>
+  <label>Nom du voyage <input name="n" placeholder="Laisse vide : je le trouve d'après les photos" autocomplete="off"></label>
+  <label>Dédicace sur la couverture (facultatif) <input name="d" placeholder="Ex. Pour Angèle" autocomplete="off"></label>
+  <div class="grp"><button type="button" data-nv="x">Annuler</button><button type="button" data-nv="d">Choisir un dossier</button><button type="button" class="pri" data-nv="f">Choisir des photos</button></div>
+</form></div>
+<section id="v-tri" hidden>
   <div class="bar">
     <button class="pri" id="addf">Ajouter des photos</button>
     <button id="addd">Ajouter un dossier</button>
@@ -243,7 +279,7 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
     <div class="row"><button id="mclose">Fermer</button><button class="pri" id="mgo">Créer le fichier</button></div>
   </div>
 </div>
-<div id="toast" hidden></div>
+<div id="toast" hidden role="status" aria-live="polite"></div>
 
 <div id="kbko" hidden></div>
 <div id="book" hidden><div class="bk-top"><b id="bkt"></b><div class="seg"><button data-bk="1">Page simple</button><button data-bk="2">Double page</button></div><span id="bkn" class="mute"></span><span class="mute bk-h">← → pour tourner les pages · Échap pour fermer</span><button id="bkx">Fermer ✕</button></div><div id="bkv"></div><button class="bk-nav l" data-bkgo="-1" aria-label="Page précédente">‹</button><button class="bk-nav r" data-bkgo="1" aria-label="Page suivante">›</button></div>
@@ -284,7 +320,7 @@ const FONTS=[['Gowun Batang','Élégante (français + coréen)'],['Gowun Dodum',
 const freshS=()=>({photos:[],albums:[{id:'a1',name:'Mon album',format:'square',pages:[]}],cur:'a1'});
 let S=freshS();
 const AL=()=>S.albums.find(a=>a.id===S.cur)||S.albums[0];
-let idb=null,tab='tri',pi=0,sel=null,stageK=1,DL=null,lastDel=null;
+let idb=null,tab='home',pi=0,sel=null,stageK=1,DL=null,lastDel=null;
 const mem=new Map(),urls={t:new Map(),f:new Map()},hist=[];
 let custOpen=false;
 let tri={mode:'one',filter:'new',cur:null,pl:'',city:'',end:false},tfilt='fav',tpl='',tAll=false,tripCache=[];
@@ -345,12 +381,12 @@ async function putBlob(k,b){if(idb&&await idbPut('blobs',k,b))return;mem.set(k,b
 async function getBlob(k){if(CL){const p=byId(k.slice(0,-1)),kind=k.slice(-1);if(!p||!p[kind])return null;try{const r=await fetch('/_blob/'+p[kind]);return r.ok?await r.blob():null}catch(e){return null}}return mem.get(k)||await idbGet('blobs',k)}
 async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);const b=await getBlob(id+k);if(!b)return'';const u=URL.createObjectURL(b);m.set(id,u);return u}
 function hydrate(root){root.querySelectorAll('img[data-id]:not([src])').forEach(im=>{const id=im.dataset.id;url(id,'t').then(u=>{if(u&&!im.src)im.src=u;if(im.dataset.k==='f')url(id,'f').then(f=>{if(f)im.src=f})})})}
-let saveT;
+let saveT,importing=false,saveFailNoted=false;
 let chan=null;try{chan=new BroadcastChannel('voyages')}catch(e){}
 async function pullIfNewer(){if(CL||!idb||drag||pdrag)return false;const st=await idbGet('kv','state');if(!st)return false;let o;try{o=JSON.parse(st)}catch(e){return false}
   if((o.rev||0)>(S.rev||0)){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#stage .tx'))return false;S=o;sel=null;if(!S.albums.some(a=>a.id===S.cur))S.cur=S.albums[0].id;if(pi>=AL().pages.length)pi=0;U.aid=null;renderAll();return true}return false}
 if(chan)chan.onmessage=()=>pullIfNewer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIfNewer()});window.addEventListener('focus',()=>pullIfNewer());
-function save(){snapUndo();if(CL){try{localStorage.setItem('voy-cur',S.cur)}catch(e){}if(cloudReady)queueFlush();return}clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(async()=>{if(await pullIfNewer()){toast('L\'album avait été modifié dans un autre onglet : je l\'ai rechargé. Refais ta dernière modification si elle n\'apparaît pas.');return}S.rev=(S.rev||0)+1;const ok=idb&&await idbPut('kv','state',JSON.stringify(S));if(ok&&chan)try{chan.postMessage(S.rev)}catch(e){}$('#saved').textContent=ok?'Enregistré dans ce navigateur':'Non enregistré : stockage indisponible';renderHead()},500)}
+function save(){snapUndo();if(CL){try{localStorage.setItem('voy-cur',S.cur)}catch(e){}if(cloudReady)queueFlush();return}clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(async()=>{if(await pullIfNewer()){toast('L\'album avait été modifié dans un autre onglet : je l\'ai rechargé. Refais ta dernière modification si elle n\'apparaît pas.');return}S.rev=(S.rev||0)+1;const ok=idb&&await idbPut('kv','state',JSON.stringify(S));if(ok&&chan)try{chan.postMessage(S.rev)}catch(e){}$('#saved').textContent=ok?'Enregistré dans ce navigateur ✓':'Non enregistré : stockage indisponible';if(!ok&&!saveFailNoted){saveFailNoted=true;toast('Attention : ce navigateur refuse d\'enregistrer (stockage plein ou navigation privée). Fais « Exporter → Sauvegarder le projet » pour ne rien perdre.')}if(ok)saveFailNoted=false;renderHead()},500)}
 
 /* ---------- import ---------- */
 async function exifInfo(f){const out={};try{const v=new DataView(await f.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return out;let o=2;
@@ -373,35 +409,40 @@ function scaleTo(bmp,max,q){const s=Math.min(1,max/Math.max(bmp.width,bmp.height
 const sortPhotos=()=>S.photos.sort((a,b)=>a.date-b.date);
 async function importFiles(fl){
   const files=[...fl].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
-  if(!files.length){toast('Aucune image trouvée dans cette sélection.');return}
+  if(!files.length){pendingTrip=null;toast('Aucune image trouvée dans cette sélection.');return}
   if(CL&&!cloudReady){toast('Patiente quelques secondes : tes photos se chargent depuis ton compte.');return}
   const MAXF=CL?2000:2400;let full=false;
-  const favRe=/avec[ _-]*ang[eèé]le/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
+  const favRe=/avec[ _-]*ang[eèé]le|coups?[ _-]*de[ _-]*c(oe|œ)ur|favori/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
-  const known=new Set(S.photos.map(p=>p.name+'|'+p.size)),byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;
+  const known=new Set(S.photos.map(p=>p.name+'|'+p.size)),byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
   $('#prog').hidden=false;
   for(const f of files){n++;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`;
-    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size))continue;
+    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=S.photos.find(p=>p.name===f.name&&p.size===f.size);if(kp)touched.add(kp);continue}
     try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);
       if(same&&same.edit&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
         if(CL){const fb=await scaleTo(bm,MAXF,.86),tb=await scaleTo(bm,420,.8);same.f=await upAsset(fb);same.t=await upAsset(tb)}
         else{await putBlob(same.id+'f',await scaleTo(bm,2400,.9));await putBlob(same.id+'t',await scaleTo(bm,420,.8));for(const k of ['t','f']){const u=urls[k].get(same.id);if(u){URL.revokeObjectURL(u);urls[k].delete(same.id)}}}
-        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;continue}
-      if(same){if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}continue}
+        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;touched.add(same);continue}
+      if(same){touched.add(same);if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}continue}
       const bmp=await createImageBitmap(f);const s=Math.min(1,MAXF/Math.max(bmp.width,bmp.height));
       const id=uid();let ext={};
       if(CL){const fb=await scaleTo(bmp,MAXF,.86),tb=await scaleTo(bmp,420,.8);ext={f:await upAsset(fb),t:await upAsset(tb)}}
       else{await putBlob(id+'f',await scaleTo(bmp,2400,.9));await putBlob(id+'t',await scaleTo(bmp,420,.8))}
       const loc=ex.lat!=null?whereIs(ex.lat,ex.lon):{};if(ex.lat!=null)gps++;if(fav)favs++;
-      const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);
+      const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
       if(bmp.close)bmp.close();added++;known.add(f.name+'|'+f.size);
     }catch(e){if(e&&e.code==='quota_or_state'){full=true;break}fail++;if(/\.hei[cf]$/i.test(f.name))heic++}
-    if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();if(CL)save()}}
+    if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();save()}}
+  importing=false;
   if(full)toast('L\'espace de stockage de ton compte est plein : les photos restantes n\'ont pas été envoyées.');
   $('#prog').hidden=true;sortPhotos();save();if(CL)usage();
   if(tri.filter!=='new'&&added)tri.filter='new';
   renderAll();
-  toast(`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.'+(favs?` ${favs} photo${favs>1?'s':''} avec Angèle marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):''));
+  toast(`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.'+(favs?` ${favs} photo${favs>1?'s':''} rangée${favs>1?'s':''} dans un dossier de favoris, marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):''));
+  if(pt){if(!touched.size)return toast('Aucune photo n\'a pu être ajoutée : le voyage n\'a pas été créé.');
+    const al=newTripFrom([...touched],pt.name,pt.dedic);setTab(albStats(al).todo?'tri':'alb');
+    toast(`Voyage « ${al.name} » créé avec ${touched.size} photo${touched.size>1?'s':''}. Trie-les : garde (→), écarte (←), coup de cœur (↑). L'album se remplira ensuite tout seul.`);return}
+  if(added&&tab==='home')renderHome();
 }
 
 /* ---------- tri ---------- */
@@ -457,7 +498,7 @@ function renderOne(){
     $('#vinfo').textContent='';return}
   if(!p){big.hidden=true;badge.hidden=true;done.hidden=false;
     const k=S.photos.filter(x=>x.st==='keep').length,f=S.photos.filter(x=>x.fav).length;
-    done.innerHTML=tri.filter==='new'?`<h2>Tout est trié !</h2><p class="mute">${k} photos gardées, dont ${f} coups de cœur.</p><button class="pri" data-go="alb">Composer l'album →</button>`:`<h2>Rien ici</h2><p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
+    done.innerHTML=tri.filter==='new'?`<h2>Tout est trié !</h2><p class="mute">${k} photos gardées, dont ${f} coups de cœur.</p>${AL().pages.length?'<button class="pri" data-go="alb">Composer l\'album →</button>':'<button class="pri" data-autogo="1">Créer l\'album automatiquement →</button>'}`:`<h2>Rien ici</h2><p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
     $('#vinfo').textContent='';return}
   done.hidden=true;big.hidden=false;
   const id=p.id;url(id,'t').then(u=>{if(tri.cur===id&&!big.dataset.full)big.src=u});big.dataset.full='';
@@ -618,8 +659,9 @@ const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀
 const cityOf=p=>{const v=(p.pl||'').replace(/^Près de /,'');return v&&!/^Autre lieu|inconnu/i.test(v)?v:''};
 const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
 const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
-function autofill(){const used=usedSet(),al=AL(),ps=S.photos.filter(p=>p.st==='keep'&&p.fav&&!used.has(p.id)&&inTrip(p,al.trip)).sort((a,b)=>a.date-b.date);
-  if(!ps.length)return toast(S.photos.some(p=>p.st==='keep'&&p.fav&&inTrip(p,al.trip))?'Tous tes coups de cœur sont déjà placés dans cet album.':'Marque d\'abord tes coups de cœur (↑) dans l\'onglet 1 : ce sont eux qui vont dans l\'album.');
+function autofill(){const used=usedSet(),al=AL(),anyFav=S.photos.some(p=>p.st==='keep'&&p.fav&&inTrip(p,al.trip));let ps=S.photos.filter(p=>p.st==='keep'&&(p.fav||!anyFav)&&!used.has(p.id)&&inTrip(p,al.trip)).sort((a,b)=>a.date-b.date);
+  if(!ps.length)return toast(S.photos.some(p=>p.st==='keep'&&inTrip(p,al.trip))?'Toutes les photos choisies sont déjà placées dans cet album.':'Garde d\'abord des photos (ou mets-les en coup de cœur) dans l\'onglet 1 : ce sont elles qui vont dans l\'album.');
+  if(!anyFav)toast('Pas encore de coups de cœur : j\'utilise toutes les photos gardées.');
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
   if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:DEFF,align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:DEFF,align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
@@ -952,8 +994,62 @@ $('#dups').addEventListener('click',e=>{if(e.target.id==='dups'||e.target.id==='
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
-function setTab(t){tab=t;if(t!=='alb'&&kbOpen){kbOpen=false;renderKb()}$('#t-tri').classList.toggle('on',t==='tri');$('#t-alb').classList.toggle('on',t==='alb');$('#v-tri').hidden=t!=='tri';$('#v-alb').hidden=t!=='alb';renderAll()}
-function renderAll(){renderHead();if(tab==='tri')renderTri();else renderAlbum()}
+function setTab(t){const from=tab;tab=t;if(t!=='alb'&&kbOpen){kbOpen=false;renderKb()}
+  if(t==='tri'&&from!=='tri'){const a=AL(),v=a&&a.trip?'T:'+a.trip.from+':'+a.trip.to:'';if(v!==tri.pl){tri.pl=v;tri.city='';tri.ids=null;tri.cur=null;tri.end=false}}
+  for(const k of ['home','tri','alb']){const b=$('#t-'+k);b.classList.toggle('on',t===k);b.setAttribute('aria-selected',t===k?'true':'false');$('#v-'+k).hidden=t!==k}
+  renderAll();const v=$('#v-'+t);if(v)v.scrollTop=0}
+function renderAll(){renderHead();renderCur();if(tab==='home')renderHome();else if(tab==='tri')renderTri();else renderAlbum()}
+function renderCur(){const b=$('#curtrip'),a=AL();b.hidden=tab==='home'||S.albums.length<2&&!a.trip;b.textContent='Voyage : '+a.name+' ▾';b.setAttribute('aria-label','Voyage en cours : '+a.name+'. Changer de voyage')}
+/* ---------- mes voyages ---------- */
+const ovl=(a,t)=>a.from<t.to&&t.from<a.to;
+function albPhotos(a){return S.photos.filter(p=>inTrip(p,a.trip))}
+function albStats(a){const ps=albPhotos(a);return{n:ps.length,todo:ps.filter(p=>p.st==='new').length,fav:ps.filter(p=>p.st==='keep'&&p.fav).length,keep:ps.filter(p=>p.st==='keep').length,pages:a.pages.length,ps}}
+function albCover(a,ps){const s0=a.pages[0]&&a.pages[0].slots.find(s=>s.pid&&byId(s.pid));if(s0)return s0.pid;const f=ps.find(p=>p.fav&&p.w>=p.h)||ps.find(p=>p.fav)||ps.find(p=>p.st==='keep'&&p.w>=p.h)||ps.find(p=>p.w>=p.h)||ps[0];return f&&f.id}
+const dRange=(a,ps)=>{const f=a.trip?a.trip.from:(ps[0]||{}).date,t=a.trip?a.trip.to-1:(ps[ps.length-1]||{}).date;if(!f)return'';const o={day:'numeric',month:'long',year:'numeric'},x=new Date(f),y=new Date(t);return x.toDateString()===y.toDateString()?x.toLocaleDateString('fr-FR',o):x.getFullYear()===y.getFullYear()?`${x.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} – ${y.toLocaleDateString('fr-FR',o)}`:`${x.toLocaleDateString('fr-FR',o)} – ${y.toLocaleDateString('fr-FR',o)}`};
+function nextStep(st){return st.n===0?['add','Ajouter les photos']:st.todo?['tri',`Trier les photos (${st.todo} restante${st.todo>1?'s':''})`]:st.keep===0?['tri','Choisir les photos à garder']:!st.pages?['auto','Créer l\'album automatiquement']:['alb','Continuer l\'album']}
+function renderHome(){const h=$('#v-home');
+  if(!S.photos.length&&S.albums.every(a=>!a.pages.length)){h.innerHTML=`<div class="welcome"><h2>Bienvenue dans Voyages</h2><p class="mute">Ici, chaque voyage devient un album photo à imprimer, en trois étapes.</p>
+    <div class="wsteps"><div><b>1. Ajoute les photos</b>Un dossier ou une sélection : dates et lieux sont repérés tout seuls.</div><div><b>2. Trie</b>Garde, écarte ou mets en coup de cœur, une photo à la fois (flèches du clavier).</div><div><b>3. L'album se fait</b>Pages, cartes et chapitres par ville sont créés automatiquement, tu ajustes si tu veux.</div></div>
+    <div><button class="pri" data-h="new" style="min-height:52px;padding:0 26px;font-size:17px">Créer mon premier voyage</button></div>
+    <p class="mute" style="font-size:14px">Tes photos restent dans ce navigateur. Pense à « Exporter → Sauvegarder le projet » de temps en temps.</p></div>`;return}
+  const cards=S.albums.map(a=>{const st=albStats(a),cv=albCover(a,st.ps),[k,lab]=nextStep(st),done=st.pages&&!st.todo;
+    return`<article class="tcard${a.id===S.cur?' cur':''}" data-aid="${a.id}"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}<span class="pill ${done?'ok':st.todo?'todo':''}">${done?'Album prêt':st.todo?'À trier':st.pages?'En cours':'À composer'}</span></div>
+      <div class="tbody"><h3>${esc(a.name)}</h3><div class="mute">${esc(dRange(a,st.ps)||'Toutes les dates')}</div>
+      <div class="tsteps"><span class="${st.n?'done':''}">${st.n} photo${st.n>1?'s':''}</span><span class="${st.n&&!st.todo?'done':''}">${st.todo?st.todo+' à trier':'Tri fini'}</span><span class="${st.fav?'done':''}">${st.fav} coup${st.fav>1?'s':''} de cœur</span><span class="${st.pages?'done':''}">${st.pages} page${st.pages>1?'s':''}</span></div>
+      <div class="tacts"><button class="pri" data-h="${k}">${lab} →</button>${st.pages?'<button data-h="book" title="Feuilleter">Feuilleter</button>':''}<button data-h="ren" title="Renommer ce voyage" aria-label="Renommer ${esc(a.name)}">✎</button><button data-h="del" class="danger" title="Supprimer ce voyage" aria-label="Supprimer ${esc(a.name)}">✕</button></div></div></article>`}).join('');
+  const det=trips().filter(t=>t.n>=5&&!S.albums.some(a=>a.trip?ovl(a.trip,t):a.pages.some(pg=>pg.slots.some(x=>{const q=x.pid&&byId(x.pid);return q&&inTrip(q,t)}))));
+  h.innerHTML=`<div class="hhead"><h2>Mes voyages</h2><button data-h="imp">Ajouter des photos</button><button class="pri" data-h="new">+ Nouveau voyage</button></div>
+    <p class="mute" style="margin:-6px 0 14px;font-size:14px">Astuce : glisse un dossier de photos n'importe où sur cette page pour créer un voyage d'un coup.</p>
+    <div class="hgrid">${cards}<button class="tcard new" data-h="new"><b style="font-size:18px">+ Nouveau voyage</b><span class="mute">Choisis les photos d'un autre voyage : l'album se prépare tout seul.</span></button></div>
+    ${det.length?`<div class="hsec">Voyages repérés dans tes photos, sans album</div><div class="hgrid">${det.map((t,i)=>{const ps=S.photos.filter(p=>inTrip(p,t)),cv=(ps.find(p=>p.fav)||ps.find(p=>p.w>=p.h)||ps[0]||{}).id;return`<article class="tcard det"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}</div><div class="tbody"><h3>${esc(t.label)}</h3><div class="mute">${t.n} photos</div><div class="tacts"><button class="pri" data-h="mk" data-ti="${i}">Créer ce voyage →</button></div></div></article>`}).join('')}</div>`:''}`;
+  homeDet=det;hydrate(h)}
+let homeDet=[],pendingTrip=null;
+function selectAlb(id){const a=S.albums.find(x=>x.id===id);if(!a)return;S.cur=id;pi=0;sel=null;tAll=false;U.aid=null;const v=a.trip?'T:'+a.trip.from+':'+a.trip.to:'';tri.pl=v;tri.city='';tri.ids=null;tri.cur=null;tri.end=false;
+  const st=albStats(a);tri.filter=st.todo?'new':st.fav?'fav':'keep';save()}
+function autoName(ps){const co=new Map();ps.forEach(p=>{if(p.co)co.set(p.co,(co.get(p.co)||0)+1)});const c=[...co].sort((a,b)=>b[1]-a[1])[0],d=new Date(ps[0].date),y=d.getFullYear();
+  let n=c?c[0]+' '+y:'Voyage de '+d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});if(S.albums.some(a=>a.name===n))n+=' ('+d.toLocaleDateString('fr-FR',{month:'long'})+')';return n}
+function newTripFrom(ps,name,dedic){ps=ps.slice().sort((a,b)=>a.date-b.date);const a={id:uid(),name:name||autoName(ps),format:AL().format||'square',pages:[],ord:Date.now(),trip:{from:ps[0].date,to:ps[ps.length-1].date+1},dedic:dedic||''};
+  const solo=S.albums.length===1&&!S.albums[0].pages.length&&!S.albums[0].trip&&!S.photos.some(p=>!ps.includes(p));if(solo)S.albums[0]=a;else S.albums.push(a);selectAlb(a.id);changed&&changed();return a}
+function openNv(){$('#nvf').reset();$('#nv').hidden=false;setTimeout(()=>$('#nvf [name=n]').focus(),30)}
+$('#nv').addEventListener('click',e=>{if(e.target.id==='nv')return $('#nv').hidden=true;const b=e.target.closest('[data-nv]');if(!b)return;if(b.dataset.nv==='x')return $('#nv').hidden=true;
+  const f=$('#nvf');pendingTrip={name:f.n.value.trim(),dedic:f.d.value.trim()};$('#nv').hidden=true;$(b.dataset.nv==='f'?'#fi':'#fd').click()});
+$('#nvf').addEventListener('submit',e=>{e.preventDefault();$('#nv [data-nv=f]').click()});
+$('#nv').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#nv').hidden=true}});
+$('#curtrip').onclick=()=>setTab('home');
+$('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,card=b.closest('[data-aid]'),a=card&&S.albums.find(x=>x.id===card.dataset.aid);
+  if(k==='new')return openNv();
+  if(k==='imp'){pendingTrip=null;return $('#fi').click()}
+  if(k==='mk'){const t=homeDet[+b.dataset.ti];if(!t)return;const ps=S.photos.filter(p=>inTrip(p,t));const al=newTripFrom(ps,'','');toast(`Voyage « ${al.name} » créé.`);return setTab(albStats(al).todo?'tri':'alb')}
+  if(!a)return;
+  if(k==='ren'){const n=prompt('Nouveau nom du voyage :',a.name);if(n&&n.trim()){a.name=n.trim();changed();renderHome()}return}
+  if(k==='del'){const i=S.albums.indexOf(a);if(S.albums.length<2){if(!confirm('C\'est ton seul voyage. Vider son album ? (les photos restent)'))return;a.pages=[];changed();return renderHome()}
+    if(!confirm(`Supprimer le voyage « ${a.name} » et son album ? Les photos restent dans le tri.`))return;S.albums.splice(i,1);if(S.cur===a.id)S.cur=S.albums[0].id;changed();renderHome();toast(`Voyage « ${a.name} » supprimé.`,'Annuler',()=>{S.albums.splice(i,0,a);changed();renderHome()});return}
+  selectAlb(a.id);
+  if(k==='add'){pendingTrip=null;return $('#fi').click()}
+  if(k==='tri')return setTab('tri');
+  if(k==='book'){renderAll();return bkOpen()}
+  if(k==='auto'){setTab('alb');return autofill()}
+  setTab('alb')});
 document.querySelector('header .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 $('#addf').onclick=()=>$('#fi').click();$('#addd').onclick=()=>$('#fd').click();
 $('#bulkno').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='no');if(!ps.length)return;
@@ -977,12 +1073,12 @@ $('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;tri.end=fa
 $('#fi').onchange=e=>{importFiles(e.target.files);e.target.value=''};$('#fd').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const pk=t.closest('[data-pick]');if(pk)return $(pk.dataset.pick==='f'?'#fi':'#fd').click();
-  const tb=t.closest('[data-trip]');if(tb){tri.ids=null;tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;tri.end=false;return renderTri()}
+  const tb=t.closest('[data-trip]');if(tb){const ma=S.albums.find(a=>a.trip&&'T:'+a.trip.from+':'+a.trip.to===tb.dataset.trip);if(ma&&ma.id!==S.cur){S.cur=ma.id;pi=0;sel=null;save();renderCur()}tri.ids=null;tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;tri.end=false;return renderTri()}
   const cb=t.closest('[data-city]');if(cb){tri.ids=null;tri.city=cb.dataset.city;tri.cur=null;tri.end=false;return renderTri()}
   const m=t.closest('[data-m]');if(m){tri.ids=null;tri.mode=m.dataset.m;return renderTri()}
   const f=t.closest('[data-f]');if(f){if(tri.mode==='over')tri.mode='grid';tri.filter=f.dataset.f;tri.cur=null;tri.end=false;return renderTri()}
   const a=t.closest('.acts [data-a]');if(a)return act(a.dataset.a);
-  const go=t.closest('[data-go]');if(go)return setTab('alb');
+  const go=t.closest('[data-go]');if(go)return setTab('alb');if(t.closest('[data-autogo]')){setTab('alb');return autofill()}
   const bb=t.closest('[data-bid]');if(bb){tri.cur=bb.dataset.bid;tri.end=false;const q=byId(tri.cur);if(q&&!F(q)){tri.filter='all'}renderTri();return}
   if(t.closest('[data-burstkeep]'))return burstKeep();
   if(t.closest('[data-restart]')){tri.end=false;tri.cur=null;tri.end=false;return renderTri()}
@@ -1014,7 +1110,7 @@ document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight',
   else if(tab==='alb'&&sel&&sel.type==='slot'&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();const s=curPage().slots[sel.i];if(s){s.pid=null;renderStage();renderCtx();changed()}}});
 document.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('dropping')}});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dropping')});
-document.addEventListener('drop',e=>{document.body.classList.remove('dropping');if(e.dataTransfer.files.length){e.preventDefault();if(tab!=='tri')setTab('tri');importFiles(e.dataTransfer.files)}});
+document.addEventListener('drop',e=>{document.body.classList.remove('dropping');if(e.dataTransfer.files.length){e.preventDefault();if(tab==='home'){pendingTrip={name:'',dedic:''};$('#nv').hidden=true}else if(tab!=='tri')setTab('tri');importFiles(e.dataTransfer.files)}});
 
 $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   const pc=t.closest('[data-p]');if(pc&&pgJust)return;if(pc){pi=+pc.dataset.p;sel=null;renderPages();renderCtx();renderStage();return}
@@ -1054,7 +1150,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   }});
 $('#v-alb').addEventListener('input',e=>{const t=e.target;
   if(t.id==='albname'){AL().name=t.value;return save()}
-  if(t.id==='albsel'){S.cur=t.value;pi=0;sel=null;tAll=false;renderAlbum();renderHead();return save()}
+  if(t.id==='albsel'){selectAlb(t.value);renderAlbum();renderHead();renderCur();return}
   if(t.id==='newalb'&&t.value==='custom'){custOpen=true;renderAbar();const f=$('#custalb [name=n]');if(f)f.focus();return}
   if(t.id==='newalb'&&t.value!==''){const tr=t.value==='empty'?null:tripCache[+t.value];const a={id:uid(),name:tr?tr.name:'Nouvel album',format:AL().format,pages:[],ord:Date.now(),trip:tr?{from:tr.from,to:tr.to}:null};
     S.albums.push(a);S.cur=a.id;pi=0;sel=null;tAll=false;renderAlbum();changed();toast(tr?`Album « ${a.name} » créé : clique sur « Remplir automatiquement ».`:'Nouvel album créé.');return}
@@ -1117,7 +1213,12 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!busy)$('#mod
     if(db&&as)return startCloud(db,as);setStat('')}
   idb=await idbOpen();const st=await idbGet('kv','state');if(st){try{const o=JSON.parse(st);if(o&&o.photos&&o.album&&!o.albums){o.albums=[{id:'a1',name:'Album 1',format:o.album.format||'square',pages:o.album.pages||[]}];o.cur='a1';delete o.album}if(o&&o.photos&&o.albums&&o.albums.length)S=o}catch(e){}}
   if(S.photos.some(p=>p.st==='new'))tri.filter='new';else if(S.photos.length)tri.filter='keep';
-  renderAll();backupNudge();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter'})();
+  renderAll();backupNudge();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter';
+  try{if(navigator.storage&&navigator.storage.persist){const pe=await navigator.storage.persisted()||await navigator.storage.persist();const es=navigator.storage.estimate?await navigator.storage.estimate():null;$('#store').textContent=(es&&es.usage>5e6?'· '+mb(es.usage)+' utilisés':'')+(pe?' · stockage protégé':'');$('#store').title=pe?'Le navigateur ne supprimera pas tes photos pour faire de la place.':'Le navigateur pourrait libérer cet espace s\'il manque de place : garde une sauvegarde du projet.'}}catch(e){}})();
+window.addEventListener('beforeunload',e=>{if(importing||busy||$('#saved').textContent==='…'){e.preventDefault();e.returnValue=''}});
+let errT=0;const oops=()=>{if(Date.now()-errT<15000)return;errT=Date.now();toast('Petit souci technique, mais ton travail est enregistré. Si un bouton ne répond plus, recharge la page.')};
+window.addEventListener('error',e=>{if(e.filename&&!e.filename.startsWith(location.origin))return;console.error(e.error||e.message);oops()});
+window.addEventListener('unhandledrejection',e=>{console.error(e.reason);oops()});
 }
 </script>
 </body>
