@@ -41,7 +41,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
 </style>
 <header>
   <h1>Voyages</h1>
-  <div class="tabs" role="tablist" aria-label="Étapes"><button id="t-home" class="on" data-tab="home" role="tab" aria-selected="true">Mes voyages</button><button id="t-tri" data-tab="tri" role="tab" aria-selected="false">1. Trier</button><button id="t-alb" data-tab="alb" role="tab" aria-selected="false">2. Composer l'album</button></div>
+  <div class="tabs" role="tablist" aria-label="Étapes"><button id="t-home" class="on" data-tab="home" role="tab" aria-selected="true">Mes voyages</button><button id="t-tri" data-tab="tri" role="tab" aria-selected="false">1. Trier</button><button id="t-alb" data-tab="alb" role="tab" aria-selected="false">2. Composer l'album</button><button id="t-world" data-tab="world" role="tab" aria-selected="false">Ma carte</button></div>
   <button id="curtrip" hidden title="Changer de voyage"></button>
   <span id="stat"></span><span id="saved"></span><span id="store"></span>
   <button id="helpb" title="Aide et raccourcis clavier">?</button><button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
@@ -135,6 +135,18 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 <section id="v-home" aria-label="Mes voyages"></section>
+<style>
+#v-world{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px 16px;min-height:0;overflow:hidden}
+#v-world[hidden]{display:none}#wmap{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--desk);min-height:420px}
+#wside{overflow:auto;display:grid;align-content:start;gap:12px}
+.wstats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wstats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}.wstats b{display:block;font:600 30px/1 Caveat,cursive}.wstats span{font-size:13px;color:var(--mute)}
+.wleg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}.wleg h3{margin:0 0 4px;font-size:15px}
+.wleg label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.wleg i{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+.wleg small{color:var(--mute);margin-left:auto}#wnote{font-size:13px;color:var(--mute);margin:0}
+.wcountries{display:flex;flex-wrap:wrap;gap:6px}.wcountries span{padding:3px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+@media(max-width:900px){#v-world{grid-template-columns:1fr;overflow:auto}#wmap{min-height:60vh}}
+</style>
+<section id="v-world" hidden aria-label="Ma carte de tous mes voyages"><div id="wmap" role="application" aria-label="Carte du monde de tes photos"></div><aside id="wside"></aside></section>
 <div id="nv" hidden role="dialog" aria-modal="true" aria-labelledby="nvt"><form class="card" id="nvf">
   <h2 id="nvt">Nouveau voyage</h2>
   <p class="mute" style="margin:0">Choisis les photos du voyage : je repère les dates et les lieux, je crée l'album et je t'emmène au tri. Une fois tes coups de cœur choisis, l'album se remplit tout seul.</p>
@@ -1017,10 +1029,10 @@ let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
 function setTab(t){const from=tab;tab=t;if(t!=='alb'&&kbOpen){kbOpen=false;renderKb()}
   if(t==='tri'&&from!=='tri'){const a=AL(),v=a&&a.trip?'T:'+a.trip.from+':'+a.trip.to:'';if(v!==tri.pl){tri.pl=v;tri.city='';tri.ids=null;tri.cur=null;tri.end=false}}
-  for(const k of ['home','tri','alb']){const b=$('#t-'+k);b.classList.toggle('on',t===k);b.setAttribute('aria-selected',t===k?'true':'false');$('#v-'+k).hidden=t!==k}
+  for(const k of ['home','tri','alb','world']){const b=$('#t-'+k);b.classList.toggle('on',t===k);b.setAttribute('aria-selected',t===k?'true':'false');$('#v-'+k).hidden=t!==k}
   renderAll();const v=$('#v-'+t);if(v)v.scrollTop=0}
-function renderAll(){renderHead();renderCur();if(tab==='home')renderHome();else if(tab==='tri')renderTri();else renderAlbum()}
-function renderCur(){const b=$('#curtrip'),a=AL();b.hidden=tab==='home'||S.albums.length<2&&!a.trip;b.textContent='Voyage : '+a.name+' ▾';b.setAttribute('aria-label','Voyage en cours : '+a.name+'. Changer de voyage')}
+function renderAll(){renderHead();renderCur();if(tab==='world')return renderWorld();if(tab==='home')renderHome();else if(tab==='tri')renderTri();else renderAlbum()}
+function renderCur(){const b=$('#curtrip'),a=AL();b.hidden=tab==='home'||tab==='world'||S.albums.length<2&&!a.trip;b.textContent='Voyage : '+a.name+' ▾';b.setAttribute('aria-label','Voyage en cours : '+a.name+'. Changer de voyage')}
 /* ---------- mes voyages ---------- */
 const ovl=(a,t)=>a.from<t.to&&t.from<a.to;
 function albPhotos(a){return S.photos.filter(p=>inTrip(p,a.trip))}
@@ -1039,7 +1051,7 @@ function renderHome(){const h=$('#v-home');
       <div class="tsteps"><span class="${st.n?'done':''}">${st.n} photo${st.n>1?'s':''}</span><span class="${st.n&&!st.todo?'done':''}">${st.todo?st.todo+' à trier':'Tri fini'}</span><span class="${st.fav?'done':''}">${st.fav} coup${st.fav>1?'s':''} de cœur</span><span class="${st.pages?'done':''}">${st.pages} page${st.pages>1?'s':''}</span></div>
       <div class="tacts"><button class="pri" data-h="${k}">${lab} →</button>${st.pages?'<button data-h="book" title="Feuilleter">Feuilleter</button>':''}${st.pages?'<button data-h="exp" title="Exporter pour l\'imprimer">Exporter</button>':''}<button data-h="ren" title="Modifier le nom, les dates ou la dédicace" aria-label="Modifier ${esc(a.name)}">✎</button><button data-h="del" class="danger" title="Supprimer ce voyage" aria-label="Supprimer ${esc(a.name)}">✕</button></div></div></article>`}).join('');
   const det=trips().filter(t=>t.n>=5&&!S.albums.some(a=>a.trip?ovl(a.trip,t):a.pages.some(pg=>pg.slots.some(x=>{const q=x.pid&&byId(x.pid);return q&&inTrip(q,t)}))));
-  h.innerHTML=`<div class="hhead"><h2>Mes voyages</h2><button data-h="imp">Ajouter des photos</button><button class="pri" data-h="new">+ Nouveau voyage</button></div>
+  h.innerHTML=`<div class="hhead"><h2>Mes voyages</h2><button data-h="world">🌍 Ma carte</button><button data-h="imp">Ajouter des photos</button><button class="pri" data-h="new">+ Nouveau voyage</button></div>
     <p class="mute" style="margin:-6px 0 14px;font-size:14px">Astuce : glisse un dossier de photos n'importe où sur cette page pour créer un voyage d'un coup.</p>
     <div class="hgrid">${cards}<button class="tcard new" data-h="new"><b style="font-size:18px">+ Nouveau voyage</b><span class="mute">Choisis les photos d'un autre voyage : l'album se prépare tout seul.</span></button></div>
     ${det.length?`<div class="hsec">Voyages repérés dans tes photos, sans album</div><div class="hgrid">${det.map((t,i)=>{const ps=S.photos.filter(p=>inTrip(p,t)),cv=(ps.find(p=>p.fav)||ps.find(p=>p.w>=p.h)||ps[0]||{}).id;return`<article class="tcard det"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}</div><div class="tbody"><h3>${esc(t.label)}</h3><div class="mute">${t.n} photos</div><div class="tacts"><button class="pri" data-h="mk" data-ti="${i}">Créer ce voyage →</button></div></div></article>`}).join('')}</div>`:''}`;
@@ -1058,7 +1070,7 @@ $('#edf').addEventListener('submit',e=>{e.preventDefault();const a=edA,f=$('#edf
 $('#ed').addEventListener('click',e=>{if(e.target.id==='ed')return $('#ed').hidden=true;const b=e.target.closest('[data-ed]');if(!b)return;if(b.dataset.ed==='x')return $('#ed').hidden=true;
   if(b.dataset.ed==='dup'&&edA){const c=JSON.parse(JSON.stringify(edA));c.id=uid();c.name=edA.name+' (copie)';c.ord=Date.now();S.albums.splice(S.albums.indexOf(edA)+1,0,c);$('#ed').hidden=true;changed();renderAll();toast(`Copie « ${c.name} » créée : tu peux la modifier sans toucher à l'original.`)}});
 $('#ed').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#ed').hidden=true}});
-function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classList.toggle('inalb',tab==='alb'&&S.photos.length>0);if(tab==='home'||!S.photos.length){nb.hidden=true;return}const a=AL(),st=albStats(a);nb.hidden=false;
+function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classList.toggle('inalb',tab==='alb'&&S.photos.length>0);if(tab==='home'||tab==='world'||!S.photos.length){nb.hidden=true;return}const a=AL(),st=albStats(a);nb.hidden=false;
   if(tab==='tri'){const sorted=st.n-st.todo,pc=st.n?Math.round(sorted/st.n*100):0;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${sorted} / ${st.n} photos triées · ${st.fav} coup${st.fav>1?'s':''} de cœur</span><div class="pbar" aria-hidden="true"><i style="width:${pc}%"></i></div>
       <span class="mute">${st.todo?'→ garder · ← écarter · ↑ coup de cœur · ↓ passer':'Tri terminé ✓'}</span>
@@ -1068,6 +1080,37 @@ function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classLi
       <span class="sp">${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier</button><button class="pri" data-nx="exp">Exporter pour imprimer</button>':st.keep?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
 $('#nextbar').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.preventDefault();const k=b.dataset.nx;
   if(k==='tri')return setTab('tri');if(k==='alb')return setTab('alb');if(k==='auto'){if(tab!=='alb')setTab('alb');return autofill()}if(k==='even'){const P=AL().pages,i=Math.max(1,P.length-1);P.splice(i,0,newPage('text'));pi=i;changed();renderAlbum();return toast('Page libre ajoutée avant la dernière : écris-y un mot ou ajoute une photo.')}if(k==='book')return bkOpen();if(k==='chk')return openCheck();if(k==='exp')return $('#exp').click()});
+/* ---------- ma carte ---------- */
+let WM=null,WMg=null,wOff=new Set(),wFit=true;const WCOL=['#e8492f','#2f6fe8','#1e9e5a','#a54be0','#e89a2f','#0fa3b1','#d6336c','#6b7a1f','#7a5af8','#8a5a2b'];
+function wTrips(){const al=S.albums.filter(a=>a.trip).sort((a,b)=>a.trip.from-b.trip.from),out=al.map((a,i)=>({id:a.id,name:a.name,col:WCOL[i%WCOL.length],ps:[]})),oth={id:'_',name:'Hors voyage',col:'#8a8a8a',ps:[]};
+  S.photos.forEach(p=>{if(p.lat==null)return;let k=al.findIndex(a=>inTrip(p,a.trip));(k>=0?out[k]:oth).ps.push(p)});if(oth.ps.length)out.push(oth);return out.filter(t=>t.ps.length)}
+const kmD=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57);
+function wGroups(ps,r){const g=[];[...ps].sort((a,b)=>a.date-b.date).forEach(p=>{let best=null,bd=r;for(const c of g){const d=kmD(p,c);if(d<bd){bd=d;best=c}}
+  if(best){best.ps.push(p);best.lat+=(p.lat-best.lat)/best.ps.length;best.lon+=(p.lon-best.lon)/best.ps.length;best.last=p.date}else g.push({ps:[p],lat:p.lat,lon:p.lon,first:p.date,last:p.date})});return g}
+async function renderWorld(){const side=$('#wside'),T=wTrips(),all=T.flatMap(t=>t.ps),noGps=S.photos.filter(p=>p.lat==null).length;
+  const co=new Set(all.map(p=>p.co).filter(Boolean)),ci=new Set(all.map(cityOf).filter(Boolean));let km=0;T.forEach(t=>{if(t.id==='_')return;const g=wGroups(t.ps,3);for(let i=1;i<g.length;i++)km+=kmD(g[i-1],g[i])});
+  side.innerHTML=`<div class="wstats"><div><b>${co.size}</b><span>pays</span></div><div><b>${ci.size}</b><span>villes et lieux</span></div><div><b>${T.filter(t=>t.id!=='_').length}</b><span>voyages</span></div><div><b>${Math.round(km).toLocaleString('fr-FR')}</b><span>km entre les étapes</span></div></div>
+    ${co.size?`<div class="wcountries">${[...co].map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
+    <div class="wleg"><h3>Voyages</h3>${T.length?T.map(t=>`<label><input type="checkbox" data-wt="${t.id}"${wOff.has(t.id)?'':' checked'}><i style="background:${t.col}"></i>${esc(t.name)}<small>${t.ps.length}</small></label>`).join(''):'<span class="mute">Aucune photo avec un lieu pour l\'instant.</span>'}
+    <button data-wfit="1" style="margin-top:4px">Tout afficher</button></div>
+    <p id="wnote">Chaque point regroupe les photos prises au même endroit ; sa taille dépend du nombre de photos. Clique dessus pour les voir.${noGps?` ${noGps} photo${noGps>1?'s n\'ont':' n\'a'} pas de lieu GPS et n'apparai${noGps>1?'ssent':'t'} pas.`:''}</p>`;
+  try{await loadLeaflet()}catch(e){$('#wnote').textContent='La carte n\'a pas pu se charger (connexion ?).';return}
+  if(!WM){WM=window.L.map('wmap',{scrollWheelZoom:true,worldCopyJump:true});WMg=window.L.layerGroup().addTo(WM);
+    const tl=window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(WM);
+    tl.on('tileerror',()=>{if(!mapTilesOk){const n=$('#wnote');if(n&&!/fond de carte/.test(n.textContent))n.textContent+=' Le fond de carte ne s\'affiche pas ici : ouvre nyrec.github.io/voyages pour le voir.'}});tl.on('tileload',()=>{mapTilesOk=true});
+    WM.on('popupopen',e=>hydrate(e.popup.getElement()));WM.setView([30,20],2)}
+  setTimeout(()=>WM.invalidateSize(),60);WMg.clearLayers();const pts=[];
+  const day=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  T.forEach(t=>{if(wOff.has(t.id))return;const g=wGroups(t.ps,8);if(t.id!=='_'&&g.length>1)window.L.polyline(g.map(x=>[x.lat,x.lon]),{color:t.col,weight:2,opacity:.55,dashArray:'4 6'}).addTo(WMg);
+    g.forEach(x=>{pts.push([x.lat,x.lon]);const fav=x.ps.filter(p=>p.fav&&p.st==='keep'),show=(fav.length?fav:x.ps).slice(0,6),pl=(x.ps.map(cityOf).find(Boolean))||(x.ps[0].pl||'').replace(/^Près de /,'')||'Lieu',key=x.lat.toFixed(3)+','+x.lon.toFixed(3);
+      const html=`<div class="mpop"><b><span class="pn" data-k="${key}">${esc(geoName(key)||pl)}</span></b><br><span>${esc(t.name)} · ${day(x.first)===day(x.last)?day(x.first):day(x.first)+' – '+day(x.last)}<br>${x.ps.length} photo${x.ps.length>1?'s':''}${fav.length?' · '+fav.length+' ♥':''}</span><div class="th">${show.map(p=>`<img data-id="${p.id}" alt="">`).join('')}</div>${t.id!=='_'?`<button data-wopen="${t.id}">Ouvrir ce voyage</button>`:''}<button data-wids="${x.ps.map(p=>p.id).join(',')}" style="margin-top:4px">Voir ces photos</button></div>`;
+      const m=window.L.circleMarker([x.lat,x.lon],{radius:Math.min(20,5+Math.sqrt(x.ps.length)*1.6),color:'#fff',weight:2,fillColor:t.col,fillOpacity:.88}).bindPopup(html).bindTooltip(`${esc(geoName(key)||pl)} · ${esc(t.name)}`).addTo(WMg);
+      m.on('popupopen',()=>lookupName(key,x.lat,x.lon,m))})});
+  if(wFit&&pts.length){WM.fitBounds(pts,{padding:[40,40],maxZoom:9});wFit=false}}
+$('#v-world').addEventListener('change',e=>{const c=e.target.closest('[data-wt]');if(!c)return;c.checked?wOff.delete(c.dataset.wt):wOff.add(c.dataset.wt);wFit=true;renderWorld()});
+$('#v-world').addEventListener('click',e=>{if(e.target.closest('[data-wfit]')){wOff.clear();wFit=true;return renderWorld()}
+  const o=e.target.closest('[data-wopen]');if(o){selectAlb(o.dataset.wopen);const a=AL();return setTab(albStats(a).todo||!a.pages.length?'tri':'alb')}
+  const w=e.target.closest('[data-wids]');if(w){const ids=w.dataset.wids.split(',');const a=S.albums.find(x=>x.trip&&ids.every(id=>{const p=byId(id);return p&&inTrip(p,x.trip)}));if(a)selectAlb(a.id);setTab('tri');tri.ids=new Set(ids);tri.city='';tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}});
 function autoName(ps){const co=new Map();ps.forEach(p=>{if(p.co)co.set(p.co,(co.get(p.co)||0)+1)});const c=[...co].sort((a,b)=>b[1]-a[1])[0],d=new Date(ps[0].date),y=d.getFullYear();
   const ml=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});let n=c?c[0]+' '+y:'Voyage '+(/^[aeiouéâ]/i.test(ml)?'d\'':'de ')+ml;if(S.albums.some(a=>a.name===n))n+=' ('+d.toLocaleDateString('fr-FR',{month:'long'})+')';return n}
 function newTripFrom(ps,name,dedic){ps=ps.slice().sort((a,b)=>a.date-b.date);const a={id:uid(),name:name||autoName(ps),format:AL().format||'square',pages:[],ord:Date.now(),trip:{from:ps[0].date,to:ps[ps.length-1].date+1},dedic:dedic||''};
@@ -1080,6 +1123,7 @@ $('#nv').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation()
 $('#curtrip').onclick=()=>setTab('home');
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,card=b.closest('[data-aid]'),a=card&&S.albums.find(x=>x.id===card.dataset.aid);
   if(k==='new')return openNv();
+  if(k==='world')return setTab('world');
   if(k==='imp'){pendingTrip=null;return $('#fi').click()}
   if(k==='mk'){const t=homeDet[+b.dataset.ti];if(!t)return;const ps=S.photos.filter(p=>inTrip(p,t));const al=newTripFrom(ps,'','');toast(`Voyage « ${al.name} » créé.`);return setTab(albStats(al).todo?'tri':'alb')}
   if(!a)return;
