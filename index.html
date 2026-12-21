@@ -71,6 +71,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <label>Nom <input type="text" name="n" required autocomplete="off"></label>
   <div class="two"><label>Du <input type="date" name="a"></label><label>Au <input type="date" name="b"></label></div>
   <p class="info" id="edinfo"></p>
+  <div id="edex" style="display:grid;gap:4px"></div>
   <label>Dédicace sur la couverture <input type="text" name="d" placeholder="Vide : le nom du voyage" autocomplete="off"></label>
   <div class="grp"><button type="button" data-ed="dup" title="Crée une copie de l'album, pour essayer une autre version sans toucher à celle-ci">Dupliquer</button><span style="flex:1"></span><button type="button" data-ed="x">Annuler</button><button class="pri" type="submit">Enregistrer</button></div>
 </form></div>
@@ -513,7 +514,7 @@ function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=
   return out.map(t=>{const top=[...t.cities].sort((a,b)=>b[1]-a[1]).map(c=>c[0].replace(/^Près de /,'')).filter((v,i,a)=>a.indexOf(v)===i&&!v.startsWith('Autre lieu')).slice(0,3);const m1=mo(t.from),m2=mo(t.to);
     return{from:t.from,to:t.to+1,n:t.n,name:(t.co||'Voyage')+' '+new Date(t.from).getFullYear(),label:`${t.co||'Lieu inconnu'}${top.length?' ('+top.join(', ')+')':''} · ${m1===m2?m1:m1+' – '+m2}`}})}
 // un voyage peut avoir un pays (t.co) : une photo localisée dans un autre pays n'en fait pas partie, et une photo du bon pays prise la veille ou le lendemain (jour de vol) en fait partie
-const inTrip=(p,t)=>!t||(t.co&&p.co?p.co===t.co&&p.date>=t.from-864e5&&p.date<t.to+864e5:p.date>=t.from&&p.date<t.to);
+const inTrip=(p,t)=>!t||((t.co&&p.co?p.co===t.co&&p.date>=t.from-864e5&&p.date<t.to+864e5:p.date>=t.from&&p.date<t.to)&&!(t.ex&&t.ex.some(id=>{const o=S.albums.find(x=>x.id===id);return o&&o.trip&&!o.trip.ex&&inTrip(p,o.trip)})));
 function mainCo(ps){const m={};let n=0;for(const p of ps)if(p.co){m[p.co]=(m[p.co]||0)+1;n++}const b=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];return b&&n>=5&&b[1]>=n*.7?b[0]:''}
 function renderHead(){setTimeout(renderNext,0);const k=S.photos.filter(p=>p.st==='keep'&&!p.fav).length,f=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#stat').textContent=S.photos.length?`${S.photos.length} photos · ${f} coup${f>1?'s':''} de cœur · ${k} gardée${k>1?'s':''} · ${AL().pages.length} page${AL().pages.length>1?'s':''}`:''}
 function renderTri(){
@@ -1090,11 +1091,12 @@ function selectAlb(id){const a=S.albums.find(x=>x.id===id);if(!a)return;S.cur=id
 const dIn=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
 let edA=null;
 function openEd(a){edA=a;const f=$('#edf');f.n.value=a.name;f.d.value=a.dedic||'';const ps=albPhotos(a);
-  f.a.value=a.trip?dIn(a.trip.from):ps[0]?dIn(ps[0].date):'';f.b.value=a.trip?dIn(a.trip.to-1):ps.length?dIn(ps[ps.length-1].date):'';edInfo();$('#ed').hidden=false;setTimeout(()=>f.n.focus(),30)}
+  f.a.value=a.trip?dIn(a.trip.from):ps[0]?dIn(ps[0].date):'';f.b.value=a.trip?dIn(a.trip.to-1):ps.length?dIn(ps[ps.length-1].date):'';const others=S.albums.filter(o=>o!==a&&o.trip&&a.trip&&ovl(o.trip,a.trip));$('#edex').innerHTML=others.length?`<span class="mute" style="font-size:13px">Ces voyages ont lieu pendant celui-ci :</span>`+others.map(o=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-ex="${o.id}" ${(a.trip.ex||[]).includes(o.id)?'checked':''} style="width:auto;min-height:0"> Sans les photos de « ${esc(o.name)} »</label>`).join(''):'';edInfo();$('#ed').hidden=false;setTimeout(()=>f.n.focus(),30)}
 function edRange(){const f=$('#edf');if(!f.a.value||!f.b.value)return null;const a=new Date(f.a.value+'T00:00').getTime(),b=new Date(f.b.value+'T00:00').getTime()+864e5;return b>a?{from:a,to:b}:null}
-function edInfo(){const r=edRange(),n=r?S.photos.filter(p=>inTrip(p,r)).length:S.photos.length;$('#edinfo').textContent=r?`${n} photo${n>1?'s':''} entre ces deux dates : ce sont elles que le tri et l'album de ce voyage utiliseront.`:'Sans dates, ce voyage utilise toutes tes photos.'}
-$('#edf').addEventListener('input',e=>{if(e.target.type==='date')edInfo()});
-$('#edf').addEventListener('submit',e=>{e.preventDefault();const a=edA,f=$('#edf');if(!a)return;const old=a.name;a.name=f.n.value.trim()||a.name;if(old!==a.name&&isMac()&&scOk())scSend(['CMD:rename','O:'+old,'A:'+a.name]);a.dedic=f.d.value.trim();const r=edRange(),oc=a.trip&&a.trip.co;a.trip=r;if(r){const c=oc||mainCo(S.photos.filter(p=>p.date>=r.from&&p.date<r.to));if(c&&!a.fin)r.co=c}$('#ed').hidden=true;if(a.id===S.cur)selectAlb(a.id);changed();renderAll();toast('Voyage mis à jour.')});
+function edExs(){return[...document.querySelectorAll('#edex [data-ex]:checked')].map(x=>x.dataset.ex)}
+function edInfo(){const r0=edRange(),r=r0&&Object.assign({},r0,{co:edA&&edA.trip&&edA.trip.co,ex:edExs()}),n=r?S.photos.filter(p=>inTrip(p,r)).length:S.photos.length;$('#edinfo').textContent=r?`${n} photo${n>1?'s':''} entre ces deux dates : ce sont elles que le tri et l'album de ce voyage utiliseront.`:'Sans dates, ce voyage utilise toutes tes photos.'}
+$('#edf').addEventListener('input',e=>{if(e.target.type==='date'||e.target.dataset.ex)edInfo()});$('#edf').addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ex)edInfo()});
+$('#edf').addEventListener('submit',e=>{e.preventDefault();const a=edA,f=$('#edf');if(!a)return;const old=a.name;a.name=f.n.value.trim()||a.name;if(old!==a.name&&isMac()&&scOk())scSend(['CMD:rename','O:'+old,'A:'+a.name]);a.dedic=f.d.value.trim();const r=edRange(),oc=a.trip&&a.trip.co;a.trip=r;if(r){const c=oc||mainCo(S.photos.filter(p=>p.date>=r.from&&p.date<r.to));if(c&&!a.fin)r.co=c;const ex=edExs();if(ex.length)r.ex=ex}$('#ed').hidden=true;if(a.id===S.cur)selectAlb(a.id);changed();renderAll();toast('Voyage mis à jour.')});
 $('#ed').addEventListener('click',e=>{if(e.target.id==='ed')return $('#ed').hidden=true;const b=e.target.closest('[data-ed]');if(!b)return;if(b.dataset.ed==='x')return $('#ed').hidden=true;
   if(b.dataset.ed==='dup'&&edA){const c=JSON.parse(JSON.stringify(edA));c.id=uid();c.name=edA.name+' (copie)';c.ord=Date.now();S.albums.splice(S.albums.indexOf(edA)+1,0,c);$('#ed').hidden=true;changed();renderAll();toast(`Copie « ${c.name} » créée : tu peux la modifier sans toucher à l'original.`)}});
 $('#ed').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#ed').hidden=true}});
