@@ -529,9 +529,8 @@ function renderTri(){
     $('#cities').innerHTML=(tri.ids?`<button data-city="" class="on">✕ Lieu choisi sur la carte (${tri.ids.size})</button>`:'')+`<span class="lbl">Lieux</span><button data-city="" class="${tri.city||tri.ids?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false;
     const a0=AL();if(a0.trip&&tri.pl==='T:'+a0.trip.from+':'+a0.trip.to)$('#trips').hidden=true;$('#cities').hidden=m.size<2&&!tri.ids&&!tri.city;$('#tripbar').hidden=$('#trips').hidden&&$('#cities').hidden}
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
-  const nfv=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#favlist').hidden=!nfv;$('#favlist').textContent=`Liste des coups de cœur (${nfv})`;
-  const ned=S.photos.filter(p=>p.edit).length;$('#editlist').hidden=!ned;$('#editlist').textContent=`Liste à modifier dans Photos (${ned})`;
-  const nno=S.photos.filter(p=>p.st==='del').length;$('#dellist').hidden=!nno;$('#dellist').textContent=`Liste à supprimer dans Photos (${nno})`;
+  // listes texte remplacées par « 📷 Vers Photos » (par voyage)
+  $('#favlist').hidden=$('#editlist').hidden=$('#dellist').hidden=true;
   const bk=S.photos.filter(p=>F(p)&&p.st!=='keep').length;$('#bulkkeep').hidden=!(tri.pl||tri.city)||!bk;$('#bulkkeep').textContent=`✓ Garder ${bk>1?'ces '+bk+' photos':'cette photo'}`;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===tri.mode));
   $('#one').hidden=!has||tri.mode!=='one';$('#grid').hidden=!has||tri.mode!=='grid';$('#over').hidden=!has||tri.mode!=='over';$('#mapw').hidden=!has||tri.mode!=='map';
