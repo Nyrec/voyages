@@ -56,6 +56,13 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
 #ed label{display:grid;gap:4px;font-size:14px;color:var(--mute)}#ed input[type=text],#ed input[type=date]{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink)}
 #ed .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ed .grp{justify-content:flex-end}#ed .info{font-size:13px;color:var(--mute);margin:0}
 </style>
+<style>#ph[hidden]{display:none!important}</style><div id="ph" hidden role="dialog" aria-modal="true" aria-labelledby="pht" style="position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:60;padding:16px"><div class="card" style="background:var(--panel);border-radius:18px;padding:20px 22px;max-width:560px;width:100%;display:grid;gap:10px">
+  <h2 id="pht" style="margin:0;font-size:22px">Ranger dans l'app Photos</h2>
+  <p style="margin:0">Le fichier <b class="phn"></b> est dans tes téléchargements. Sur ton Mac :</p>
+  <ol style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Double-clique dessus</b> : il s'ouvre dans l'Éditeur de script.</li><li>Clique sur <b>▶</b> (Exécuter) en haut de la fenêtre, puis sur « Continuer ».</li><li>La première fois, macOS demande d'autoriser l'accès à Photos : accepte.</li></ol>
+  <p style="margin:0">Il crée dans Photos, dossier « Voyages », un album avec tes <b class="phk"></b> photos gardées, un album de coups de cœur, et un album « à supprimer » avec <b class="phd"></b> photo(s). À la fin, il te propose de supprimer ces dernières : Photos te demande de confirmer, et elles restent 30 jours dans « Supprimés récemment ». Grâce à iCloud, tout arrive aussi sur ton iPhone.</p>
+  <p class="mute" style="margin:0;font-size:13px">Tu peux le relancer après avoir trié d'autres photos : il complète les albums sans créer de doublons.</p>
+  <div style="display:flex;justify-content:flex-end"><button class="pri" data-phx="1">J'ai compris</button></div></div></div>
 <div id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edt"><form class="card" id="edf">
   <h2 id="edt">Modifier le voyage</h2>
   <label>Nom <input type="text" name="n" required autocomplete="off"></label>
@@ -1042,7 +1049,7 @@ function renderCur(){const b=$('#curtrip'),a=AL();b.hidden=tab==='home'||tab==='
 /* ---------- mes voyages ---------- */
 const ovl=(a,t)=>a.from<t.to&&t.from<a.to;
 function albPhotos(a){return S.photos.filter(p=>inTrip(p,a.trip))}
-function albStats(a){const ps=albPhotos(a);return{n:ps.length,todo:ps.filter(p=>p.st==='new').length,fav:ps.filter(p=>p.st==='keep'&&p.fav).length,keep:ps.filter(p=>p.st==='keep').length,pages:a.pages.length,ps}}
+function albStats(a){const ps=albPhotos(a);return{n:ps.length,del:ps.filter(p=>p.st==='del').length,todo:ps.filter(p=>p.st==='new').length,fav:ps.filter(p=>p.st==='keep'&&p.fav).length,keep:ps.filter(p=>p.st==='keep').length,pages:a.pages.length,ps}}
 function albCover(a,ps){const s0=a.pages[0]&&a.pages[0].slots.find(s=>s.pid&&byId(s.pid));if(s0)return s0.pid;const f=ps.find(p=>p.fav&&p.w>=p.h)||ps.find(p=>p.fav)||ps.find(p=>p.st==='keep'&&p.w>=p.h)||ps.find(p=>p.w>=p.h)||ps[0];return f&&f.id}
 const dRange=(a,ps)=>{const f=a.trip?a.trip.from:(ps[0]||{}).date,t=a.trip?a.trip.to-1:(ps[ps.length-1]||{}).date;if(!f)return'';const o={day:'numeric',month:'long',year:'numeric'},x=new Date(f),y=new Date(t);return x.toDateString()===y.toDateString()?x.toLocaleDateString('fr-FR',o):x.getFullYear()===y.getFullYear()?`${x.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} – ${y.toLocaleDateString('fr-FR',o)}`:`${x.toLocaleDateString('fr-FR',o)} – ${y.toLocaleDateString('fr-FR',o)}`};
 function nextStep(st){return st.n===0?['add','Ajouter les photos']:st.todo?['tri',`Trier les photos (${st.todo} restante${st.todo>1?'s':''})`]:st.keep===0?['tri','Choisir les photos à garder']:!st.pages?['auto','Créer l\'album automatiquement']:['alb','Continuer l\'album']}
@@ -1056,7 +1063,7 @@ function renderHome(){const h=$('#v-home');
     return yh+`<article class="tcard${a.id===S.cur?' cur':''}" data-aid="${a.id}"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}<span class="pill ${done?'ok':st.todo?'todo':''}">${done?'Album prêt':st.todo?'À trier':st.pages?'En cours':'À composer'}</span></div>
       <div class="tbody"><h3>${esc(a.name)}</h3><div class="mute">${esc(dRange(a,st.ps)||'Toutes les dates')}</div>
       <div class="tsteps"><span class="${st.n?'done':''}">${st.n} photo${st.n>1?'s':''}</span><span class="${st.n&&!st.todo?'done':''}">${st.todo?st.todo+' à trier':'Tri fini'}</span><span class="${st.fav?'done':''}">${st.fav} coup${st.fav>1?'s':''} de cœur</span><span class="${st.pages?'done':''}">${st.pages} page${st.pages>1?'s':''}</span></div>
-      <div class="tacts"><button class="pri" data-h="${k}">${lab} →</button>${st.pages?'<button data-h="book" title="Feuilleter">Feuilleter</button>':''}${st.pages?'<button data-h="exp" title="Exporter pour l\'imprimer">Exporter</button>':''}<button data-h="ren" title="Modifier le nom, les dates ou la dédicace" aria-label="Modifier ${esc(a.name)}">✎</button><button data-h="del" class="danger" title="Supprimer ce voyage" aria-label="Supprimer ${esc(a.name)}">✕</button></div></div></article>`}).join('');
+      <div class="tacts"><button class="pri" data-h="${k}">${lab} →</button>${st.pages?'<button data-h="book" title="Feuilleter">Feuilleter</button>':''}${st.pages?'<button data-h="exp" title="Exporter pour l\'imprimer">Exporter</button>':''}${st.keep||st.del?'<button data-h="photos" title="Crée les albums dans l\'app Photos du Mac et prépare la suppression des photos à supprimer">📷 Vers Photos</button>':''}<button data-h="ren" title="Modifier le nom, les dates ou la dédicace" aria-label="Modifier ${esc(a.name)}">✎</button><button data-h="del" class="danger" title="Supprimer ce voyage" aria-label="Supprimer ${esc(a.name)}">✕</button></div></div></article>`}).join('');
   const det=trips().filter(t=>t.n>=5&&!S.albums.some(a=>a.trip?ovl(a.trip,t):a.pages.some(pg=>pg.slots.some(x=>{const q=x.pid&&byId(x.pid);return q&&inTrip(q,t)}))));
   h.innerHTML=`<div class="hhead"><h2>Mes voyages</h2><button data-h="world">🌍 Ma carte</button><button data-h="imp">Ajouter des photos</button><button class="pri" data-h="new">+ Nouveau voyage</button></div>
     ${S.albums.length>4?`<input id="hsearch" type="search" placeholder="Chercher un voyage…" aria-label="Chercher un voyage" value="${esc(hq)}" style="min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px;background:var(--panel);color:var(--ink);width:min(360px,100%);margin-bottom:12px">`:''}
@@ -1084,12 +1091,12 @@ function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classLi
   if(tab==='tri'){const sorted=st.n-st.todo,pc=st.n?Math.round(sorted/st.n*100):0;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${sorted} / ${st.n} photos triées · ${st.fav} coup${st.fav>1?'s':''} de cœur</span><div class="pbar" aria-hidden="true"><i style="width:${pc}%"></i></div>
       <span class="mute">${st.todo?'→ garder · ← écarter · ↑ coup de cœur · ↓ passer':'Tri terminé ✓'}</span>
-      <span class="sp">${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
+      <span class="sp">${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
   else{const np=st.pages,odd=np%2;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${np} page${np>1?'s':''}${np&&odd?' · <span title="La plupart des imprimeurs demandent un nombre pair de pages">nombre impair</span>':''}${st.todo?` · <a href="#" data-nx="tri">${st.todo} photo${st.todo>1?'s':''} encore à trier</a>`:''}</span>
       <span class="sp">${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier avant d\'imprimer</button>':st.keep?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
 $('#nextbar').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.preventDefault();const k=b.dataset.nx;
-  if(k==='tri')return setTab('tri');if(k==='alb')return setTab('alb');if(k==='auto'){if(tab!=='alb')setTab('alb');return autofill()}if(k==='even'){const P=AL().pages,i=Math.max(1,P.length-1);P.splice(i,0,newPage('text'));pi=i;changed();renderAlbum();return toast('Page libre ajoutée avant la dernière : écris-y un mot ou ajoute une photo.')}if(k==='book')return bkOpen();if(k==='chk')return openCheck();if(k==='exp')return $('#exp').click()});
+  if(k==='tri')return setTab('tri');if(k==='alb')return setTab('alb');if(k==='auto'){if(tab!=='alb')setTab('alb');return autofill()}if(k==='photos')return toPhotos(AL());if(k==='even'){const P=AL().pages,i=Math.max(1,P.length-1);P.splice(i,0,newPage('text'));pi=i;changed();renderAlbum();return toast('Page libre ajoutée avant la dernière : écris-y un mot ou ajoute une photo.')}if(k==='book')return bkOpen();if(k==='chk')return openCheck();if(k==='exp')return $('#exp').click()});
 /* ---------- ma carte ---------- */
 let WM=null,WMg=null,wOff=new Set(),wFit=true;const WCOL=['#e8492f','#2f6fe8','#1e9e5a','#a54be0','#e89a2f','#0fa3b1','#d6336c','#6b7a1f','#7a5af8','#8a5a2b'];
 function albRange(a){if(a.trip)return a.trip;const ds=a.pages.flatMap(pg=>pg.slots.map(x=>{const q=x.pid&&byId(x.pid);return q?q.date:null})).filter(Boolean);if(!ds.length)return null;const f=new Date(Math.min(...ds));f.setHours(0,0,0,0);const t=new Date(Math.max(...ds));t.setHours(24,0,0,0);return{from:f.getTime(),to:t.getTime()}}
@@ -1131,6 +1138,162 @@ function estimatePlaces(){const G=S.photos.filter(p=>p.lat!=null&&!p.est).sort((
     const c=[G[lo],G[lo-1]].filter(Boolean).sort((a,b)=>Math.abs(a.date-p.date)-Math.abs(b.date-p.date))[0];
     if(c&&Math.abs(c.date-p.date)<3*36e5){p.lat=c.lat;p.lon=c.lon;if(c.pl)p.pl=c.pl;if(c.co)p.co=c.co;p.est=1;n++}}return n}
 function unestimate(){let n=0;for(const p of S.photos)if(p.est){delete p.lat;delete p.lon;delete p.pl;delete p.co;p.est=0;n++}return n}
+/* ---------- vers l'app Photos du Mac (AppleScript) ---------- */
+function photosScript(a){const r=albRange(a)||(S.photos.length?{from:Math.min(...S.photos.map(p=>p.date)),to:Math.max(...S.photos.map(p=>p.date))+1}:null);if(!r)return null;
+  const ps=S.photos.filter(p=>inTrip(p,r)),keep=ps.filter(p=>p.st==='keep').sort((x,y)=>x.date-y.date),del=ps.filter(p=>p.st==='del').sort((x,y)=>x.date-y.date);
+  const q=t=>'"'+String(t).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"',tup=d=>{const x=new Date(d);return`{${x.getFullYear()},${x.getMonth()+1},${x.getDate()},${x.getHours()*3600+x.getMinutes()*60+x.getSeconds()}}`},
+    base=n=>n.replace(/\.[^.]+$/,''),L=arr=>'{'+arr.map(p=>`{${q(base(p.name))},${tup(p.date)},${p.fav?'true':'false'}}`).join(', ')+'}';
+  const txt=`-- Voyages → Photos : « ${a.name.replace(/[\r\n]/g,' ')} »
+-- Fichier créé par le site Voyages. Pour l'utiliser : double-clique dessus (il s'ouvre dans l'Éditeur de script), puis clique sur ▶ (Exécuter).
+-- Ce script crée dans l'app Photos, dossier « Voyages » : un album avec tes photos gardées, un album avec tes coups de cœur,
+-- et un album « à supprimer » avec les photos marquées « Supprimer de la galerie ». Rien n'est supprimé sans ta confirmation dans Photos.
+property voyageName : ${q(a.name)}
+property dFrom : ${tup(r.from)}
+property dTo : ${tup(r.to)}
+property keepL : ${L(keep)}
+property delL : ${L(del)}
+property fns : {}
+property dts : {}
+property ids : {}
+
+on mk(t)
+	set d to current date
+	set day of d to 1
+	set year of d to item 1 of t
+	set month of d to item 2 of t
+	set day of d to item 3 of t
+	set time of d to item 4 of t
+	return d
+end mk
+
+on baseOf(f)
+	set f to f as text
+	set od to AppleScript's text item delimiters
+	set AppleScript's text item delimiters to "."
+	set parts to text items of f
+	if (count parts) > 1 then set f to (items 1 thru -2 of parts) as text
+	set AppleScript's text item delimiters to od
+	return f
+end baseOf
+
+on findIdx(nm, t)
+	set best to 0
+	set bestD to 999999999
+	repeat with i from 1 to count of my fns
+		if item i of my fns is nm then
+			set dd to (item i of my dts) - t
+			if dd < 0 then set dd to -dd
+			if dd < bestD then
+				set best to i
+				set bestD to dd
+			end if
+		end if
+	end repeat
+	if best > 0 and bestD ≤ 172800 then return best
+	repeat with i from 1 to count of my dts
+		set dd to (item i of my dts) - t
+		if dd < 0 then set dd to -dd
+		set r to dd mod 3600
+		if dd ≤ 50400 and (r ≤ 2 or r ≥ 3598) then return i
+	end repeat
+	return 0
+end findIdx
+
+on getAlb(n, fo)
+	tell application "Photos"
+		try
+			return album n of fo
+		on error
+			return make new album named n at fo
+		end try
+	end tell
+end getAlb
+
+set t0 to (mk(dFrom)) - 2 * days
+set t1 to (mk(dTo)) + 2 * days
+display dialog "Je vais ranger les photos du voyage « " & voyageName & " » dans l'app Photos :" & return & return & "• " & (count keepL) & " photos gardées → album « " & voyageName & " »" & return & "• les coups de cœur → album « " & voyageName & " ♥ »" & return & "• " & (count delL) & " photos à supprimer → album « " & voyageName & " – à supprimer »" & return & return & "Cela peut prendre une minute." buttons {"Annuler", "Continuer"} default button "Continuer" cancel button "Annuler" with title "Voyages → Photos"
+tell application "Photos"
+	activate
+	try
+		set my fns to filename of (every media item whose date ≥ t0 and date ≤ t1)
+		set my dts to date of (every media item whose date ≥ t0 and date ≤ t1)
+		set my ids to id of (every media item whose date ≥ t0 and date ≤ t1)
+	on error
+		set my fns to filename of every media item
+		set my dts to date of every media item
+		set my ids to id of every media item
+	end try
+end tell
+repeat with i from 1 to count of my fns
+	set item i of my fns to baseOf(item i of my fns)
+end repeat
+set kItems to {}
+set fItems to {}
+set dItems to {}
+set miss to 0
+repeat with e in keepL
+	set e to contents of e
+	set k to findIdx((item 1 of e) as text, mk(item 2 of e))
+	if k > 0 then
+		tell application "Photos" to set m to media item id (item k of my ids)
+		set end of kItems to m
+		if (item 3 of e) is true then set end of fItems to m
+	else
+		set miss to miss + 1
+	end if
+end repeat
+repeat with e in delL
+	set e to contents of e
+	set k to findIdx((item 1 of e) as text, mk(item 2 of e))
+	if k > 0 then
+		tell application "Photos" to set end of dItems to media item id (item k of my ids)
+	else
+		set miss to miss + 1
+	end if
+end repeat
+tell application "Photos"
+	try
+		set fo to folder "Voyages"
+	on error
+		set fo to make new folder named "Voyages"
+	end try
+end tell
+if (count kItems) > 0 then tell application "Photos" to add kItems to my getAlb(voyageName, fo)
+if (count fItems) > 0 then tell application "Photos" to add fItems to my getAlb(voyageName & " ♥", fo)
+set msg to "C'est fait : " & (count kItems) & " photos dans l'album « " & voyageName & " »"
+if (count fItems) > 0 then set msg to msg & ", dont " & (count fItems) & " coups de cœur"
+set msg to msg & " (dossier Voyages de l'app Photos, et sur ton iPhone via iCloud)."
+if miss > 0 then set msg to msg & return & return & miss & " photo(s) n'ont pas été retrouvées dans ta photothèque (déjà supprimées, ou reçues sous un autre nom)."
+if (count dItems) = 0 then
+	display dialog msg buttons {"OK"} default button "OK" with title "Voyages → Photos"
+	return
+end if
+set aDel to my getAlb(voyageName & " – à supprimer", fo)
+tell application "Photos" to add dItems to aDel
+set ans to button returned of (display dialog msg & return & return & (count dItems) & " photos à supprimer sont dans l'album « " & voyageName & " – à supprimer »." & return & return & "Les supprimer maintenant ? Photos te demandera de confirmer, et elles resteront 30 jours dans « Supprimés récemment »." buttons {"Plus tard", "Supprimer"} default button "Plus tard" with title "Voyages → Photos")
+if ans is "Supprimer" then
+	tell application "Photos"
+		activate
+		spotlight aDel
+	end tell
+	delay 2
+	try
+		tell application "System Events"
+			keystroke "a" using command down
+			delay 0.5
+			key code 51 using command down
+		end tell
+	on error
+		display dialog "Il manque une autorisation pour appuyer sur les touches à ta place. Dans Photos, l'album « " & voyageName & " – à supprimer » est ouvert : fais ⌘A puis ⌘⌫ (commande + effacer) et confirme." buttons {"OK"} default button "OK" with title "Voyages → Photos"
+	end try
+else
+	display dialog "Quand tu veux : dans Photos, ouvre l'album « " & voyageName & " – à supprimer », fais ⌘A puis ⌘⌫ (commande + effacer) et confirme." buttons {"OK"} default button "OK" with title "Voyages → Photos"
+end if
+`;return{txt,keep:keep.length,del:del.length}}
+async function toPhotos(a){const r=photosScript(a);if(!r)return toast('Ce voyage n\'a pas encore de photos.');if(!r.keep&&!r.del)return toast('Trie d\'abord les photos : garde-les (→) ou marque celles à supprimer de la galerie (S).');
+  const fn=`Voyages vers Photos - ${a.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'voyage'}.applescript`;
+  if(await saveFile(fn,new Blob(['\ufeff'+r.txt],{type:'text/plain;charset=utf-8'})))showPhotosHelp(fn,r)}
+function showPhotosHelp(fn,r){const m=$('#ph');m.querySelector('.phn').textContent=fn;m.querySelector('.phk').textContent=r.keep;m.querySelector('.phd').textContent=r.del;m.hidden=false}
 function autoName(ps){const co=new Map();ps.forEach(p=>{if(p.co)co.set(p.co,(co.get(p.co)||0)+1)});const c=[...co].sort((a,b)=>b[1]-a[1])[0],d=new Date(ps[0].date),y=d.getFullYear();
   const ml=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});let n=c?c[0]+' '+y:'Voyage '+(/^[aeiouéâ]/i.test(ml)?'d\'':'de ')+ml;if(S.albums.some(a=>a.name===n))n+=' ('+d.toLocaleDateString('fr-FR',{month:'long'})+')';return n}
 function newTripFrom(ps,name,dedic){ps=ps.slice().sort((a,b)=>a.date-b.date);const a={id:uid(),name:name||autoName(ps),format:AL().format||'square',pages:[],ord:Date.now(),trip:{from:ps[0].date,to:ps[ps.length-1].date+1},dedic:dedic||''};
@@ -1141,6 +1304,7 @@ $('#nv').addEventListener('click',e=>{if(e.target.id==='nv')return $('#nv').hidd
 $('#nvf').addEventListener('submit',e=>{e.preventDefault();$('#nv [data-nv=f]').click()});
 $('#nv').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#nv').hidden=true}});
 $('#curtrip').onclick=()=>setTab('home');
+$('#ph').addEventListener('click',e=>{if(e.target.id==='ph'||e.target.closest('[data-phx]'))$('#ph').hidden=true});
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,card=b.closest('[data-aid]'),a=card&&S.albums.find(x=>x.id===card.dataset.aid);
   if(k==='new')return openNv();
   if(k==='world')return setTab('world');
@@ -1156,6 +1320,7 @@ $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');i
   if(k==='tri')return setTab('tri');
   if(k==='book'){renderAll();return bkOpen()}
   if(k==='exp'){renderAll();return $('#exp').click()}
+  if(k==='photos')return toPhotos(a);
   if(k==='auto'){setTab('alb');return autofill()}
   setTab('alb')});
 document.querySelector('header .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
