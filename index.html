@@ -1176,7 +1176,8 @@ on baseOf(f)
 	return f
 end baseOf
 
-on findIdx(nm, t)
+on findIdx(nm, t, strict)
+	-- 1) même nom de fichier, date la plus proche (48 h max, pour le décalage horaire)
 	set best to 0
 	set bestD to 999999999
 	repeat with i from 1 to count of my fns
@@ -1190,13 +1191,20 @@ on findIdx(nm, t)
 		end if
 	end repeat
 	if best > 0 and bestD ≤ 172800 then return best
+	-- pour supprimer, on ne se fie qu'au nom : jamais de risque de viser une autre photo
+	if strict then return 0
+	-- 2) sinon, une seule photo de la photothèque exactement à cette heure (± 2 s, ou décalée d'un nombre d'heures rond)
+	set found to 0
 	repeat with i from 1 to count of my dts
 		set dd to (item i of my dts) - t
 		if dd < 0 then set dd to -dd
 		set r to dd mod 3600
-		if dd ≤ 50400 and (r ≤ 2 or r ≥ 3598) then return i
+		if dd ≤ 50400 and (r ≤ 2 or r ≥ 3598) then
+			if found > 0 then return 0
+			set found to i
+		end if
 	end repeat
-	return 0
+	return found
 end findIdx
 
 on getAlb(n, fo)
@@ -1231,9 +1239,10 @@ set kItems to {}
 set fItems to {}
 set dItems to {}
 set miss to 0
+set missD to 0
 repeat with e in keepL
 	set e to contents of e
-	set k to findIdx((item 1 of e) as text, mk(item 2 of e))
+	set k to findIdx((item 1 of e) as text, mk(item 2 of e), false)
 	if k > 0 then
 		tell application "Photos" to set m to media item id (item k of my ids)
 		set end of kItems to m
@@ -1244,11 +1253,11 @@ repeat with e in keepL
 end repeat
 repeat with e in delL
 	set e to contents of e
-	set k to findIdx((item 1 of e) as text, mk(item 2 of e))
+	set k to findIdx((item 1 of e) as text, mk(item 2 of e), true)
 	if k > 0 then
 		tell application "Photos" to set end of dItems to media item id (item k of my ids)
 	else
-		set miss to miss + 1
+		set missD to missD + 1
 	end if
 end repeat
 tell application "Photos"
@@ -1264,6 +1273,7 @@ set msg to "C'est fait : " & (count kItems) & " photos dans l'album « " & voyag
 if (count fItems) > 0 then set msg to msg & ", dont " & (count fItems) & " coups de cœur"
 set msg to msg & " (dossier Voyages de l'app Photos, et sur ton iPhone via iCloud)."
 if miss > 0 then set msg to msg & return & return & miss & " photo(s) n'ont pas été retrouvées dans ta photothèque (déjà supprimées, ou reçues sous un autre nom)."
+if missD > 0 then set msg to msg & return & return & missD & " photo(s) à supprimer n'ont pas été retrouvées par leur nom : par sécurité, elles ne sont pas dans l'album « à supprimer »."
 if (count dItems) = 0 then
 	display dialog msg buttons {"OK"} default button "OK" with title "Voyages → Photos"
 	return
