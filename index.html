@@ -1217,21 +1217,28 @@ on getAlb(n, fo)
 	end tell
 end getAlb
 
+with timeout of 3600 seconds
 set t0 to (mk(dFrom)) - 2 * days
 set t1 to (mk(dTo)) + 2 * days
 display dialog "Je vais ranger les photos du voyage « " & voyageName & " » dans l'app Photos :" & return & return & "• " & (count keepL) & " photos gardées → album « " & voyageName & " »" & return & "• les coups de cœur → album « " & voyageName & " ♥ »" & return & "• " & (count delL) & " photos à supprimer → album « " & voyageName & " – à supprimer »" & return & return & "Cela peut prendre une minute." buttons {"Annuler", "Continuer"} default button "Continuer" cancel button "Annuler" with title "Voyages → Photos"
 tell application "Photos"
 	activate
-	try
-		set my fns to filename of (every media item whose date ≥ t0 and date ≤ t1)
-		set my dts to date of (every media item whose date ≥ t0 and date ≤ t1)
-		set my ids to id of (every media item whose date ≥ t0 and date ≤ t1)
-	on error
-		set my fns to filename of every media item
-		set my dts to date of every media item
-		set my ids to id of every media item
-	end try
+	set allF to filename of every media item
+	set allD to date of every media item
+	set allI to id of every media item
 end tell
+-- Photos ne sait pas filtrer par date : on garde ici seulement les photos du voyage (± 2 jours)
+set my fns to {}
+set my dts to {}
+set my ids to {}
+repeat with i from 1 to count allD
+	set d to item i of allD
+	if d ≥ t0 and d ≤ t1 then
+		set end of my fns to item i of allF
+		set end of my dts to d
+		set end of my ids to item i of allI
+	end if
+end repeat
 repeat with i from 1 to count of my fns
 	set item i of my fns to baseOf(item i of my fns)
 end repeat
@@ -1268,9 +1275,9 @@ tell application "Photos"
 	end try
 end tell
 if (count kItems) > 0 then tell application "Photos" to add kItems to my getAlb(voyageName, fo)
-if (count fItems) > 0 then tell application "Photos" to add fItems to my getAlb(voyageName & " ♥", fo)
+if (count fItems) > 0 and (count fItems) < (count kItems) then tell application "Photos" to add fItems to my getAlb(voyageName & " ♥", fo)
 set msg to "C'est fait : " & (count kItems) & " photos dans l'album « " & voyageName & " »"
-if (count fItems) > 0 then set msg to msg & ", dont " & (count fItems) & " coups de cœur"
+if (count fItems) > 0 and (count fItems) < (count kItems) then set msg to msg & ", dont " & (count fItems) & " coups de cœur (album ♥)"
 set msg to msg & " (dossier Voyages de l'app Photos, et sur ton iPhone via iCloud)."
 if miss > 0 then set msg to msg & return & return & miss & " photo(s) n'ont pas été retrouvées dans ta photothèque (déjà supprimées, ou reçues sous un autre nom)."
 if missD > 0 then set msg to msg & return & return & missD & " photo(s) à supprimer n'ont pas été retrouvées par leur nom : par sécurité, elles ne sont pas dans l'album « à supprimer »."
@@ -1299,6 +1306,7 @@ if ans is "Supprimer" then
 else
 	display dialog "Quand tu veux : dans Photos, ouvre l'album « " & voyageName & " – à supprimer », fais ⌘A puis ⌘⌫ (commande + effacer) et confirme." buttons {"OK"} default button "OK" with title "Voyages → Photos"
 end if
+end timeout
 `;return{txt,keep:keep.length,del:del.length}}
 async function toPhotos(a){const r=photosScript(a);if(!r)return toast('Ce voyage n\'a pas encore de photos.');if(!r.keep&&!r.del)return toast('Trie d\'abord les photos : garde-les (→) ou marque celles à supprimer de la galerie (S).');
   const fn=`Voyages vers Photos - ${a.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'voyage'}.applescript`;
