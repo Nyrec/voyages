@@ -1325,7 +1325,7 @@ async function toPhotos(a){const r=photosPayload(a);if(!r)return toast('Ce voyag
   if(!/Mac/.test(navigator.userAgent))return toast('Cette fonction marche depuis le site ouvert sur ton Mac.');
   if(!scOk()){phNext=()=>{const r2=photosPayload(a);if(r2)runShortcut(r2)};$('#ph').hidden=false;return}
   runShortcut(r)}
-function openSC(){const f=document.createElement('iframe');f.style.display='none';f.src='shortcuts://run-shortcut?name=Voyages';document.body.appendChild(f);setTimeout(()=>f.remove(),4000)}
+function openSC(){window.location.href='shortcuts://run-shortcut?name=Voyages'}
 const isMac=()=>/Mac/.test(navigator.userAgent);
 function scOk(){try{return localStorage.getItem('voy-sc')===SC_VER}catch(e){return false}}
 let phNext=null;
