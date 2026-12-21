@@ -60,7 +60,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <h2 id="pht" style="margin:0;font-size:22px">Ranger dans l'app Photos</h2>
   <p style="margin:0">Le fichier <b class="phn"></b> est dans tes téléchargements. Sur ton Mac :</p>
   <ol style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Double-clique dessus</b> : il s'ouvre dans l'Éditeur de script.</li><li>Clique sur <b>▶</b> (Exécuter) en haut de la fenêtre, puis sur « Continuer ».</li><li>La première fois, macOS demande d'autoriser l'accès à Photos : accepte.</li></ol>
-  <p style="margin:0">Il crée dans Photos, dossier « Voyages », un album avec tes <b class="phk"></b> photos gardées, un album de coups de cœur, et un album « à supprimer » avec <b class="phd"></b> photo(s). À la fin, il te propose de supprimer ces dernières : Photos te demande de confirmer, et elles restent 30 jours dans « Supprimés récemment ». Grâce à iCloud, tout arrive aussi sur ton iPhone.</p>
+  <p style="margin:0">Il crée dans Photos, dossier « Voyages », un album avec tes <b class="phk"></b> photos gardées (coups de cœur compris), et un album « à supprimer » avec <b class="phd"></b> photo(s). À la fin, il te propose de supprimer ces dernières : Photos te demande de confirmer, et elles restent 30 jours dans « Supprimés récemment ». Grâce à iCloud, tout arrive aussi sur ton iPhone.</p>
   <p class="mute" style="margin:0;font-size:13px">Tu peux le relancer après avoir trié d'autres photos : il complète les albums sans créer de doublons.</p>
   <div style="display:flex;justify-content:flex-end"><button class="pri" data-phx="1">J'ai compris</button></div></div></div>
 <div id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edt"><form class="card" id="edf">
@@ -1140,7 +1140,7 @@ function estimatePlaces(){const G=S.photos.filter(p=>p.lat!=null&&!p.est).sort((
 function unestimate(){let n=0;for(const p of S.photos)if(p.est){delete p.lat;delete p.lon;delete p.pl;delete p.co;p.est=0;n++}return n}
 /* ---------- vers l'app Photos du Mac (AppleScript) ---------- */
 function photosScript(a){const r=albRange(a)||(S.photos.length?{from:Math.min(...S.photos.map(p=>p.date)),to:Math.max(...S.photos.map(p=>p.date))+1}:null);if(!r)return null;
-  const ps=S.photos.filter(p=>inTrip(p,r)),keep=ps.filter(p=>p.st==='keep').sort((x,y)=>x.date-y.date),del=ps.filter(p=>p.st==='del').sort((x,y)=>x.date-y.date);
+  const ps=S.photos.filter(p=>inTrip(p,r)),keep=ps.filter(p=>p.st==='keep'||p.st==='no').sort((x,y)=>x.date-y.date),del=ps.filter(p=>p.st==='del').sort((x,y)=>x.date-y.date);
   const q=t=>'"'+String(t).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"',tup=d=>{const x=new Date(d);return`{${x.getFullYear()},${x.getMonth()+1},${x.getDate()},${x.getHours()*3600+x.getMinutes()*60+x.getSeconds()}}`},
     base=n=>n.replace(/\.[^.]+$/,''),L=arr=>'{'+arr.map(p=>`{${q(base(p.name))},${tup(p.date)},${p.fav?'true':'false'}}`).join(', ')+'}';
   const txt=`-- Voyages → Photos : « ${a.name.replace(/[\r\n]/g,' ')} »
@@ -1220,7 +1220,7 @@ end getAlb
 with timeout of 3600 seconds
 set t0 to (mk(dFrom)) - 2 * days
 set t1 to (mk(dTo)) + 2 * days
-display dialog "Je vais ranger les photos du voyage « " & voyageName & " » dans l'app Photos :" & return & return & "• " & (count keepL) & " photos gardées → album « " & voyageName & " »" & return & "• les coups de cœur → album « " & voyageName & " ♥ »" & return & "• " & (count delL) & " photos à supprimer → album « " & voyageName & " – à supprimer »" & return & return & "Cela peut prendre une minute." buttons {"Annuler", "Continuer"} default button "Continuer" cancel button "Annuler" with title "Voyages → Photos"
+display dialog "Je vais ranger les photos du voyage « " & voyageName & " » dans l'app Photos :" & return & return & "• " & (count keepL) & " photos gardées → album « " & voyageName & " »" & return & "• " & (count delL) & " photos à supprimer → album « " & voyageName & " – à supprimer »" & return & return & "Cela peut prendre une minute." buttons {"Annuler", "Continuer"} default button "Continuer" cancel button "Annuler" with title "Voyages → Photos"
 tell application "Photos"
 	activate
 	set allF to filename of every media item
@@ -1275,14 +1275,12 @@ tell application "Photos"
 	end try
 end tell
 if (count kItems) > 0 then tell application "Photos" to add kItems to my getAlb(voyageName, fo)
-if (count fItems) > 0 and (count fItems) < (count kItems) then tell application "Photos" to add fItems to my getAlb(voyageName & " ♥", fo)
 set msg to "C'est fait : " & (count kItems) & " photos dans l'album « " & voyageName & " »"
-if (count fItems) > 0 and (count fItems) < (count kItems) then set msg to msg & ", dont " & (count fItems) & " coups de cœur (album ♥)"
 set msg to msg & " (dossier Voyages de l'app Photos, et sur ton iPhone via iCloud)."
 if miss > 0 then set msg to msg & return & return & miss & " photo(s) n'ont pas été retrouvées dans ta photothèque (déjà supprimées, ou reçues sous un autre nom)."
 if missD > 0 then set msg to msg & return & return & missD & " photo(s) à supprimer n'ont pas été retrouvées par leur nom : par sécurité, elles ne sont pas dans l'album « à supprimer »."
 if (count dItems) = 0 then
-	display dialog msg buttons {"OK"} default button "OK" with title "Voyages → Photos"
+	display dialog msg buttons {"OK"} default button "OK" giving up after 60 with title "Voyages → Photos"
 	return
 end if
 set aDel to my getAlb(voyageName & " – à supprimer", fo)
