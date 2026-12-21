@@ -489,7 +489,7 @@ async function importFiles(fl){
     const big=grp.filter(g=>g.length>=3);
     if(!pt.name&&!pt.range&&big.length>1&&big.reduce((n,g)=>n+g.length,0)>=all.length*.8){const made=big.map(g=>newTripFrom(g,'',pt.dedic));selectAlb(made[0].id);setTab('tri');
       toast(`Tes photos couvrent ${made.length} voyages différents : j'ai créé ${made.map(m=>'« '+m.name+' »').join(', ')}. Retrouve-les dans « Mes voyages ».`);return}
-    const al=newTripFrom(all,pt.name,pt.dedic);if(pt.range)al.trip=pt.range;setTab(albStats(al).todo?'tri':'alb');
+    const al=newTripFrom(all,pt.name,pt.dedic);if(pt.range){al.trip=Object.assign({},pt.range);const c=mainCo(S.photos.filter(p=>p.date>=pt.range.from&&p.date<pt.range.to));if(c)al.trip.co=c}setTab(albStats(al).todo?'tri':'alb');
     toast(`Voyage « ${al.name} » créé avec ${touched.size} photo${touched.size>1?'s':''}. Trie-les : garde (→), écarte (←), coup de cœur (↑). L'album se remplira ensuite tout seul.`);return}
   if(added&&tab==='home')renderHome();
 }
@@ -512,7 +512,9 @@ function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=
   const mo=d=>new Date(d).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   return out.map(t=>{const top=[...t.cities].sort((a,b)=>b[1]-a[1]).map(c=>c[0].replace(/^Près de /,'')).filter((v,i,a)=>a.indexOf(v)===i&&!v.startsWith('Autre lieu')).slice(0,3);const m1=mo(t.from),m2=mo(t.to);
     return{from:t.from,to:t.to+1,n:t.n,name:(t.co||'Voyage')+' '+new Date(t.from).getFullYear(),label:`${t.co||'Lieu inconnu'}${top.length?' ('+top.join(', ')+')':''} · ${m1===m2?m1:m1+' – '+m2}`}})}
-const inTrip=(p,t)=>!t||(p.date>=t.from&&p.date<t.to);
+// un voyage peut avoir un pays (t.co) : une photo localisée dans un autre pays n'en fait pas partie, et une photo du bon pays prise la veille ou le lendemain (jour de vol) en fait partie
+const inTrip=(p,t)=>!t||(t.co&&p.co?p.co===t.co&&p.date>=t.from-864e5&&p.date<t.to+864e5:p.date>=t.from&&p.date<t.to);
+function mainCo(ps){const m={};let n=0;for(const p of ps)if(p.co){m[p.co]=(m[p.co]||0)+1;n++}const b=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];return b&&n>=5&&b[1]>=n*.7?b[0]:''}
 function renderHead(){setTimeout(renderNext,0);const k=S.photos.filter(p=>p.st==='keep'&&!p.fav).length,f=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#stat').textContent=S.photos.length?`${S.photos.length} photos · ${f} coup${f>1?'s':''} de cœur · ${k} gardée${k>1?'s':''} · ${AL().pages.length} page${AL().pages.length>1?'s':''}`:''}
 function renderTri(){
   const has=S.photos.length>0;$('#empty').hidden=has;
@@ -1093,7 +1095,7 @@ function openEd(a){edA=a;const f=$('#edf');f.n.value=a.name;f.d.value=a.dedic||'
 function edRange(){const f=$('#edf');if(!f.a.value||!f.b.value)return null;const a=new Date(f.a.value+'T00:00').getTime(),b=new Date(f.b.value+'T00:00').getTime()+864e5;return b>a?{from:a,to:b}:null}
 function edInfo(){const r=edRange(),n=r?S.photos.filter(p=>inTrip(p,r)).length:S.photos.length;$('#edinfo').textContent=r?`${n} photo${n>1?'s':''} entre ces deux dates : ce sont elles que le tri et l'album de ce voyage utiliseront.`:'Sans dates, ce voyage utilise toutes tes photos.'}
 $('#edf').addEventListener('input',e=>{if(e.target.type==='date')edInfo()});
-$('#edf').addEventListener('submit',e=>{e.preventDefault();const a=edA,f=$('#edf');if(!a)return;const old=a.name;a.name=f.n.value.trim()||a.name;if(old!==a.name&&isMac()&&scOk())scSend(['CMD:rename','O:'+old,'A:'+a.name]);a.dedic=f.d.value.trim();const r=edRange();a.trip=r;$('#ed').hidden=true;if(a.id===S.cur)selectAlb(a.id);changed();renderAll();toast('Voyage mis à jour.')});
+$('#edf').addEventListener('submit',e=>{e.preventDefault();const a=edA,f=$('#edf');if(!a)return;const old=a.name;a.name=f.n.value.trim()||a.name;if(old!==a.name&&isMac()&&scOk())scSend(['CMD:rename','O:'+old,'A:'+a.name]);a.dedic=f.d.value.trim();const r=edRange(),oc=a.trip&&a.trip.co;a.trip=r;if(r){const c=oc||mainCo(S.photos.filter(p=>p.date>=r.from&&p.date<r.to));if(c&&!a.fin)r.co=c}$('#ed').hidden=true;if(a.id===S.cur)selectAlb(a.id);changed();renderAll();toast('Voyage mis à jour.')});
 $('#ed').addEventListener('click',e=>{if(e.target.id==='ed')return $('#ed').hidden=true;const b=e.target.closest('[data-ed]');if(!b)return;if(b.dataset.ed==='x')return $('#ed').hidden=true;
   if(b.dataset.ed==='dup'&&edA){const c=JSON.parse(JSON.stringify(edA));c.id=uid();c.name=edA.name+' (copie)';c.ord=Date.now();S.albums.splice(S.albums.indexOf(edA)+1,0,c);$('#ed').hidden=true;changed();renderAll();toast(`Copie « ${c.name} » créée : tu peux la modifier sans toucher à l'original.`)}});
 $('#ed').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#ed').hidden=true}});
@@ -1336,7 +1338,7 @@ async function runShortcut(r){try{await navigator.clipboard.writeText(r.txt)}cat
   toast(`Envoyé à Photos : ${r.keep} photo${r.keep>1?'s':''} pour l'album${r.del?`, ${r.del} à supprimer`:''}. Le raccourci « Voyages » s'en occupe.`)}
 function autoName(ps){const co=new Map();ps.forEach(p=>{if(p.co)co.set(p.co,(co.get(p.co)||0)+1)});const c=[...co].sort((a,b)=>b[1]-a[1])[0],d=new Date(ps[0].date),y=d.getFullYear();
   const ml=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});let n=c?c[0]+' '+y:'Voyage '+(/^[aeiouéâ]/i.test(ml)?'d\'':'de ')+ml;if(S.albums.some(a=>a.name===n))n+=' ('+d.toLocaleDateString('fr-FR',{month:'long'})+')';return n}
-function newTripFrom(ps,name,dedic){ps=ps.slice().sort((a,b)=>a.date-b.date);const a={id:uid(),name:name||autoName(ps),format:AL().format||'square',pages:[],ord:Date.now(),trip:{from:ps[0].date,to:ps[ps.length-1].date+1},dedic:dedic||''};
+function newTripFrom(ps,name,dedic){ps=ps.slice().sort((a,b)=>a.date-b.date);const a={id:uid(),name:name||autoName(ps),format:AL().format||'square',pages:[],ord:Date.now(),trip:{from:ps[0].date,to:ps[ps.length-1].date+1},dedic:dedic||''};{const c=mainCo(ps);if(c)a.trip.co=c}
   const solo=S.albums.length===1&&!S.albums[0].pages.length&&!S.albums[0].trip&&!S.photos.some(p=>!ps.includes(p));if(solo)S.albums[0]=a;else S.albums.push(a);selectAlb(a.id);changed&&changed();return a}
 function openNv(){$('#nvf').reset();$('#nv').hidden=false;setTimeout(()=>$('#nvf [name=n]').focus(),30)}
 function nvRange(){const f=$('#nvf');if(!f.a.value||!f.b.value)return null;const a=new Date(f.a.value+'T00:00').getTime(),b=new Date(f.b.value+'T00:00').getTime()+864e5;return b>a?{from:a,to:b}:null}
