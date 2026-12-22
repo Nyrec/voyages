@@ -66,6 +66,15 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <li>Reviens ici et clique sur <b>C'est fait</b>. La première fois, macOS demande d'autoriser Raccourcis à utiliser Photos (et les touches pour la suppression) : accepte.</li></ol>
   <p class="mute" style="margin:0;font-size:13px">Les albums vont dans le dossier « Voyages » de Photos (un album par voyage). Les photos à supprimer passent par un album « À supprimer » ; Photos te demande toujours de confirmer, et elles restent 30 jours dans « Supprimés récemment ».</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button data-phx="1">Annuler</button><button class="pri" data-phgo="1">C'est fait</button></div></div></div>
+<div id="cm" hidden role="dialog" aria-modal="true" aria-labelledby="cmt" style="position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:300;padding:16px"><div class="card" style="background:var(--panel);border-radius:18px;padding:20px 22px;max-width:580px;width:100%;display:grid;gap:10px;max-height:92vh;overflow:auto">
+  <h2 id="cmt" style="margin:0;font-size:22px">Trier sur ordi, tablette et téléphone</h2>
+  <p style="margin:0">Ici, tes voyages sont enregistrés seulement dans ce navigateur. La <b>version synchronisée</b> du site les garde dans ton compte Claude : ouvre-la sur n'importe quel appareil connecté à ton compte, le tri suit partout.</p>
+  <ol style="margin:0;padding-left:20px;display:grid;gap:6px"><li><button class="pri" data-cm="dl">Télécharger mon tri</button> : un petit fichier avec tes voyages, ton tri et tes albums (sans les photos).</li>
+  <li><a href="https://claude.ai/artifact/WveG4qxRmLvg6udmCKXNub" target="_blank" rel="noopener"><b>Ouvrir la version synchronisée</b></a> sur ton Mac, puis en bas de « Mes voyages » : <b>Reprendre mon tri depuis un fichier…</b></li>
+  <li>Toujours là-bas : <b>Ajouter des photos → dossier</b> pour chaque dossier de photos (Images › « Voyages - … »). Les photos retrouvent leur tri et partent dans ton compte.</li></ol>
+  <p class="mute cmsz" style="margin:0;font-size:13px"></p>
+  <div style="display:flex;justify-content:flex-end"><button data-cm="x">Fermer</button></div></div></div>
+<input type="file" id="cmf" accept=".json,application/json" hidden>
 <div id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edt"><form class="card" id="edf">
   <h2 id="edt">Modifier le voyage</h2>
   <label>Nom <input type="text" name="n" required autocomplete="off"></label>
@@ -460,7 +469,7 @@ async function importFiles(fl){
   const files=[...fl].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
   if(!files.length){pendingTrip=null;toast('Aucune image trouvée dans cette sélection.');return}
   if(CL&&!cloudReady){toast('Patiente quelques secondes : tes photos se chargent depuis ton compte.');return}
-  const MAXF=CL?2000:2400;let full=false;
+  const MAXF=CL?1600:2400;let full=false;
   const favRe=/avec[ _-]*ang[eèé]le|coups?[ _-]*de[ _-]*c(oe|œ)ur|favori/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
   const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
@@ -468,16 +477,17 @@ async function importFiles(fl){
   let qi=0,lastUI=0;const upd=()=>{const t=performance.now();if(t-lastUI<120&&n<files.length)return;lastUI=t;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`};
   // 3 photos traitées en parallèle : l'import va 2 à 3 fois plus vite
   const one=async f=>{
-    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp)touched.add(kp);return}
+    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp&&!(CL&&!kp.t)){touched.add(kp);return}}
     try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);
       if(same&&same.edit&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
         if(CL){const fb=await scaleTo(bm,MAXF,.86),tb=await scaleTo(bm,420,.8);same.f=await upAsset(fb);same.t=await upAsset(tb)}
         else{await putBlob(same.id+'f',await scaleTo(bm,2400,.9));await putBlob(same.id+'t',await scaleTo(bm,420,.8));for(const k of ['t','f']){const u=urls[k].get(same.id);if(u){URL.revokeObjectURL(u);urls[k].delete(same.id)}}}
         same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;touched.add(same);return}
+      if(same&&CL&&!same.t){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));same.f=await upAsset(await scaleTo(bm,MAXF,.82));same.t=await upAsset(await scaleTo(bm,400,.78));same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);if(bm.close)bm.close();added++;touched.add(same);return}
       if(same){touched.add(same);if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}return}
       const bmp=await createImageBitmap(f);const s=Math.min(1,MAXF/Math.max(bmp.width,bmp.height));
       const id=uid();let ext={};
-      if(CL){const fb=await scaleTo(bmp,MAXF,.86),tb=await scaleTo(bmp,420,.8);ext={f:await upAsset(fb),t:await upAsset(tb)}}
+      if(CL){const fb=await scaleTo(bmp,MAXF,.82),tb=await scaleTo(bmp,400,.78);ext={f:await upAsset(fb),t:await upAsset(tb)}}
       else{await putBlob(id+'f',await scaleTo(bmp,2400,.9));await putBlob(id+'t',await scaleTo(bmp,420,.8))}
       const loc=ex.lat!=null?whereIs(ex.lat,ex.lon):{};if(ex.lat!=null)gps++;if(fav)favs++;
       const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
@@ -1072,7 +1082,7 @@ function renderHome(){const h=$('#v-home');
   if(!S.photos.length&&S.albums.every(a=>!a.pages.length)){h.innerHTML=`<div class="welcome"><h2>Bienvenue dans Voyages</h2><p class="mute">Ici, chaque voyage devient un album photo à imprimer, en trois étapes.</p>
     <div class="wsteps"><div><b>1. Ajoute les photos</b>Un dossier ou une sélection : dates et lieux sont repérés tout seuls.</div><div><b>2. Trie</b>Garde, écarte ou mets en coup de cœur, une photo à la fois (flèches du clavier).</div><div><b>3. L'album se fait</b>Pages, cartes et chapitres par ville sont créés automatiquement, tu ajustes si tu veux.</div></div>
     <div><button class="pri" data-h="new" style="min-height:52px;padding:0 26px;font-size:17px">Créer mon premier voyage</button></div>
-    <p class="mute" style="font-size:14px">Tes photos restent dans ce navigateur. Pense à « Exporter → Sauvegarder le projet » de temps en temps.</p></div>`;return}
+    ${CL?`<button data-h="cloudimp">Reprendre mon tri depuis un fichier…</button><p class="mute" style="font-size:14px">Tes photos et ton tri sont gardés dans ton compte Claude : ouvre ce site sur ton ordi, ta tablette ou ton téléphone, tout est synchronisé.</p>`:`<p class="mute" style="font-size:14px">Tes photos restent dans ce navigateur. Pense à « Exporter → Sauvegarder le projet » de temps en temps.</p>`}</div>`;return}
   const q=hq.trim().toLowerCase(),list=S.albums.map(a=>({a,r:albRange(a)})).filter(x=>!q||x.a.name.toLowerCase().includes(q)).sort((x,y)=>(!!x.a.fin-!!y.a.fin)||(y.r?y.r.from:9e15)-(x.r?x.r.from:9e15));let lastY=null,finH=false;
   const NEWC=`<button class="tcard new" data-h="new"><b style="font-size:18px">+ Nouveau voyage</b><span class="mute">Choisis les photos d'un autre voyage : l'album se prépare tout seul.</span></button>`;
   const cardA=list.map(({a,r})=>{const y=r?new Date(r.from).getFullYear():null;let yh='';if(a.fin&&!finH){finH=true;lastY=null;yh=`<div class="hsec" style="grid-column:1/-1;margin:14px 0 0">Terminés ✓</div>`}else if(!a.fin&&S.albums.length>3&&y!==lastY)yh=`<div class="hsec" style="grid-column:1/-1;margin:6px 0 0">${y||'Sans date'}</div>`;if(!a.fin)lastY=y;const st=albStats(a),cv=albCover(a,st.ps),[k,lab]=nextStep(st),done=st.pages&&!st.todo;
@@ -1090,7 +1100,7 @@ function renderHome(){const h=$('#v-home');
     <p class="mute" style="margin:-6px 0 14px;font-size:14px">Astuce : glisse un dossier de photos n'importe où sur cette page pour créer un voyage d'un coup.</p>
     <div class="hgrid">${cards}</div>
     ${''}${det.length?`<div class="hsec">Voyages repérés dans tes photos, sans album</div><div class="hgrid">${det.map((t,i)=>{const ps=S.photos.filter(p=>inTrip(p,t)),cv=(ps.find(p=>p.fav)||ps.find(p=>p.w>=p.h)||ps[0]||{}).id;return`<article class="tcard det"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}</div><div class="tbody"><h3>${esc(t.label)}</h3><div class="mute">${t.n} photos</div><div class="tacts"><button class="pri" data-h="mk" data-ti="${i}">Créer ce voyage →</button></div></div></article>`}).join('')}</div>`:''}
-    <p class="mute" style="margin-top:34px;font-size:13px">Sauvegarde : « Exporter → Sauvegarder le projet ». · <button data-h="scinst" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Relier à l'app Photos…</button> · <button data-h="reset" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;color:var(--mute);text-decoration:underline">Tout effacer et recommencer…</button></p>`;
+    <p class="mute" style="margin-top:34px;font-size:13px">Sauvegarde : « Exporter → Sauvegarder le projet ». · <button data-h="scinst" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Relier à l'app Photos…</button> · ${CL?`<button data-h="cloudimp" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Reprendre mon tri depuis un fichier…</button>`:`<button data-h="cloudmig" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">☁️ Trier aussi sur tablette et téléphone…</button>`} · <button data-h="reset" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;color:var(--mute);text-decoration:underline">Tout effacer et recommencer…</button></p>`;
   homeDet=det;hydrate(h)}
 let homeDet=[],pendingTrip=null,hq='';
 $('#v-home').addEventListener('input',e=>{if(e.target.id!=='hsearch')return;hq=e.target.value;const pos=e.target.selectionStart;renderHome();const i=$('#hsearch');if(i){i.focus();i.setSelectionRange(pos,pos)}});
@@ -1194,6 +1204,20 @@ document.querySelectorAll('.nvmac').forEach(x=>{if(!isMac())x.hidden=true});
 $('#nvf').addEventListener('submit',e=>{e.preventDefault();$('#nv [data-nv=f]').click()});
 $('#nv').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#nv').hidden=true}});
 $('#curtrip').onclick=()=>setTab('home');
+$('#cm').addEventListener('click',async e=>{if(e.target.id==='cm'||e.target.closest('[data-cm=x]'))return $('#cm').hidden=true;
+  if(e.target.closest('[data-cm=dl]')){const ps=S.photos.filter(p=>p.st!=='del').map(p=>{const o=Object.assign({id:p.id},p);delete o.t;delete o.f;return o});
+    const o={voyagesTri:1,date:Date.now(),photos:ps,albums:S.albums,cur:S.cur};
+    if(await saveFile('voyages-tri.json',new Blob([JSON.stringify(o)],{type:'application/json'})))toast('Fichier « voyages-tri.json » téléchargé. Ouvre maintenant la version synchronisée (étape 2).')}});
+$('#cmf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(err){return toast('Ce fichier n\'est pas un fichier de tri du site Voyages.')}
+  if(!o||!o.voyagesTri||!Array.isArray(o.photos))return toast('Ce fichier n\'est pas un fichier de tri du site Voyages.');
+  const byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p])),ids=new Set(S.photos.map(p=>p.id));let np=0,up=0;
+  for(const q of o.photos){const ex=byKey.get(q.name+'|'+q.date)||(ids.has(q.id)?S.photos.find(p=>p.id===q.id):null);
+    if(ex){for(const k of ['st','fav','edit','lat','lon','pl','co','est'])if(q[k]!==undefined)ex[k]=q[k];if(ex.id!==q.id){for(const a of o.albums)for(const pg of a.pages||[])for(const sl of pg.slots||[])if(sl&&sl.pid===q.id)sl.pid=ex.id}up++}
+    else{const n=Object.assign({},q);delete n.t;delete n.f;S.photos.push(n);ids.add(n.id);np++}}
+  const aids=new Set(S.albums.map(a=>a.id));for(const a of o.albums){if(aids.has(a.id))S.albums[S.albums.findIndex(x=>x.id===a.id)]=a;else S.albums.push(a)}
+  S.albums=S.albums.filter(a=>a.trip||(a.pages&&a.pages.length)||a.dedic||o.albums.some(x=>x.id===a.id));if(!S.albums.length)S.albums=o.albums;S.cur=o.cur&&S.albums.some(a=>a.id===o.cur)?o.cur:S.albums[0].id;
+  sortPhotos();changed();renderAll();
+  toast(`Tri repris : ${o.albums.length} voyage(s), ${np+up} photos. Ajoute maintenant tes dossiers de photos (Ajouter des photos) : chaque photo retrouvera son tri.`)};
 document.body.appendChild($('#prog'));
 new MutationObserver(()=>{let v=null;try{v=localStorage.getItem('voy-sc')}catch(e){}$('#ph .phup').hidden=!(v&&v!==SC_VER)}).observe($('#ph'),{attributes:true,attributeFilter:['hidden']});
 $('#ph').addEventListener('click',async e=>{if(e.target.id==='ph'||e.target.closest('[data-phx]'))return $('#ph').hidden=true;
@@ -1202,6 +1226,8 @@ $('#ph').addEventListener('click',async e=>{if(e.target.id==='ph'||e.target.clos
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,card=b.closest('[data-aid]'),a=card&&S.albums.find(x=>x.id===card.dataset.aid);
   if(k==='new')return openNv();
   if(k==='world')return setTab('world');
+  if(k==='cloudmig'){const n=S.photos.filter(p=>p.st!=='del').length;$('#cm .cmsz').textContent=`${n} photos à envoyer (environ ${mb(n*330e3)}). Ton compte garde jusqu'à 1 Go et 2 500 photos pour ce site : les photos « à supprimer » ne sont pas envoyées.`;$('#cm').hidden=false;return}
+  if(k==='cloudimp'){$('#cmf').click();return}
   if(k==='scinst'){phNext=null;$('#ph').hidden=false;return}
   if(k==='reset'){const t=prompt('Cela efface TOUTES les photos et TOUS les albums de ce navigateur (une sauvegarde exportée reste utilisable).\nPour confirmer, écris : EFFACER');if(t&&t.trim().toUpperCase()==='EFFACER'){resetArm=Date.now();$('#reset').click()}return}
   if(k==='imp'){pendingTrip=null;return $('#fi').click()}
