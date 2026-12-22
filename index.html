@@ -36,13 +36,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
 .tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
-.tabs button{border:0;background:transparent;min-height:36px}.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tabs button{border:0;background:transparent;min-height:36px;white-space:nowrap}.tabs .ls{display:none}@media(max-width:760px){.tabs{width:100%;overflow-x:auto;scrollbar-width:none}.tabs button{flex:1;padding:0 8px}.tabs .lf{display:none}.tabs .ls{display:inline}#bookb,#chkb{display:none}header h1{font-size:28px}}.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
 #stat{color:var(--mute);font-size:14px;margin-left:auto}#saved,#store{font-size:13px;color:var(--mute)}
 #exp{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 </style>
 <header>
   <h1>Voyages</h1>
-  <div class="tabs" role="tablist" aria-label="Étapes"><button id="t-home" class="on" data-tab="home" role="tab" aria-selected="true">Mes voyages</button><button id="t-tri" data-tab="tri" role="tab" aria-selected="false">1. Trier</button><button id="t-alb" data-tab="alb" role="tab" aria-selected="false">2. Composer l'album</button><button id="t-world" data-tab="world" role="tab" aria-selected="false">Ma carte</button></div>
+  <div class="tabs" role="tablist" aria-label="Étapes"><button id="t-home" class="on" data-tab="home" role="tab" aria-selected="true"><span class="lf">Mes voyages</span><span class="ls">Voyages</span></button><button id="t-tri" data-tab="tri" role="tab" aria-selected="false"><span class="lf">1. Trier</span><span class="ls">Trier</span></button><button id="t-alb" data-tab="alb" role="tab" aria-selected="false"><span class="lf">2. Composer l'album</span><span class="ls">Album</span></button><button id="t-world" data-tab="world" role="tab" aria-selected="false"><span class="lf">Ma carte</span><span class="ls">Carte</span></button></div>
   <button id="curtrip" hidden title="Changer de voyage"></button>
   <span id="stat"></span><span id="saved"></span><span id="store"></span>
   <button id="helpb" title="Aide et raccourcis clavier">?</button><button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
@@ -426,7 +426,10 @@ function startCloud(db,as){CL={db,as};S={photos:[],albums:[{id:'a1',name:'Mon al
 async function putBlob(k,b){if(idb&&await idbPut('blobs',k,b))return;mem.set(k,b)}
 async function getBlob(k){if(CL){const p=byId(k.slice(0,-1)),kind=k.slice(-1);if(!p||!p[kind])return null;try{const r=await fetch('/_blob/'+p[kind]);return r.ok?await r.blob():null}catch(e){return null}}return mem.get(k)||await idbGet('blobs',k)}
 async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);const b=await getBlob(id+k);if(!b)return'';const u=URL.createObjectURL(b);m.set(id,u);return u}
-function hydrate(root){root.querySelectorAll('img[data-id]:not([src])').forEach(im=>{const id=im.dataset.id;url(id,'t').then(u=>{if(u&&!im.src)im.src=u;if(im.dataset.k==='f')url(id,'f').then(f=>{if(f)im.src=f})})})}
+function loadImg(im){const id=im.dataset.id;url(id,'t').then(u=>{if(u&&!im.src)im.src=u;if(im.dataset.k==='f')url(id,'f').then(f=>{if(f)im.src=f})})}
+// les vignettes ne se chargent qu'à l'approche de l'écran : une grille de 2000 photos reste fluide
+const imgIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){imgIO.unobserve(e.target);loadImg(e.target)}},{rootMargin:'800px 0px'}):null;
+function hydrate(root){root.querySelectorAll('img[data-id]:not([src])').forEach(im=>{im.decoding='async';if(imgIO&&root.closest&&!root.closest('#book,#print,#pv'))imgIO.observe(im);else loadImg(im)})}
 let saveT,importing=false,saveFailNoted=false;
 let chan=null;try{chan=new BroadcastChannel('voyages')}catch(e){}
 async function pullIfNewer(){if(CL||!idb||drag||pdrag)return false;const st=await idbGet('kv','state');if(!st)return false;let o;try{o=JSON.parse(st)}catch(e){return false}
@@ -460,25 +463,29 @@ async function importFiles(fl){
   const MAXF=CL?2000:2400;let full=false;
   const favRe=/avec[ _-]*ang[eèé]le|coups?[ _-]*de[ _-]*c(oe|œ)ur|favori/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
-  const known=new Set(S.photos.map(p=>p.name+'|'+p.size)),byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
+  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
   $('#prog').hidden=false;
-  for(const f of files){n++;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`;
-    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=S.photos.find(p=>p.name===f.name&&p.size===f.size);if(kp)touched.add(kp);continue}
+  let qi=0,lastUI=0;const upd=()=>{const t=performance.now();if(t-lastUI<120&&n<files.length)return;lastUI=t;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`};
+  // 3 photos traitées en parallèle : l'import va 2 à 3 fois plus vite
+  const one=async f=>{
+    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp)touched.add(kp);return}
     try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);
       if(same&&same.edit&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
         if(CL){const fb=await scaleTo(bm,MAXF,.86),tb=await scaleTo(bm,420,.8);same.f=await upAsset(fb);same.t=await upAsset(tb)}
         else{await putBlob(same.id+'f',await scaleTo(bm,2400,.9));await putBlob(same.id+'t',await scaleTo(bm,420,.8));for(const k of ['t','f']){const u=urls[k].get(same.id);if(u){URL.revokeObjectURL(u);urls[k].delete(same.id)}}}
-        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;touched.add(same);continue}
-      if(same){touched.add(same);if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}continue}
+        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;touched.add(same);return}
+      if(same){touched.add(same);if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}return}
       const bmp=await createImageBitmap(f);const s=Math.min(1,MAXF/Math.max(bmp.width,bmp.height));
       const id=uid();let ext={};
       if(CL){const fb=await scaleTo(bmp,MAXF,.86),tb=await scaleTo(bmp,420,.8);ext={f:await upAsset(fb),t:await upAsset(tb)}}
       else{await putBlob(id+'f',await scaleTo(bmp,2400,.9));await putBlob(id+'t',await scaleTo(bmp,420,.8))}
       const loc=ex.lat!=null?whereIs(ex.lat,ex.lon):{};if(ex.lat!=null)gps++;if(fav)favs++;
       const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
-      if(bmp.close)bmp.close();added++;known.add(f.name+'|'+f.size);
-    }catch(e){if(e&&e.code==='quota_or_state'){full=true;break}fail++;if(/\.hei[cf]$/i.test(f.name))heic++}
-    if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();save()}}
+      if(bmp.close)bmp.close();added++;kmap.set(f.name+'|'+f.size,np);
+    }catch(e){if(e&&e.code==='quota_or_state'){full=true;return}fail++;if(/\.hei[cf]$/i.test(f.name))heic++}
+    if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();save()}
+  };
+  await Promise.all([0,1,2].map(async()=>{while(qi<files.length&&!full){const f=files[qi++];await one(f);n++;upd()}}));
   importing=false;{const ne=estimatePlaces();if(ne)gps+=0}
   if(full)toast('L\'espace de stockage de ton compte est plein : les photos restantes n\'ont pas été envoyées.');
   $('#prog').hidden=true;sortPhotos();save();if(CL)usage();
@@ -486,11 +493,12 @@ async function importFiles(fl){
   renderAll();
   toast(`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.'+(favs?` ${favs} photo${favs>1?'s':''} rangée${favs>1?'s':''} dans un dossier de favoris, marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):''));
   if(pt){if(!touched.size)return toast('Aucune photo n\'a pu être ajoutée : le voyage n\'a pas été créé.');
+    const prune=()=>{const keep=S.albums.filter(x=>x.trip||(x.pages&&x.pages.length)||x.dedic);if(keep.length&&keep.length<S.albums.length){S.albums=keep;if(!S.albums.some(x=>x.id===S.cur))S.cur=S.albums[0].id}};
     const all=[...touched].sort((a,b)=>a.date-b.date),grp=[];for(const q of all){const g=grp[grp.length-1],l=g&&g[g.length-1];if(!g||q.date-l.date>2.5*864e5||(q.co&&l.co&&q.co!==l.co))grp.push([q]);else g.push(q)}
     const big=grp.filter(g=>g.length>=3);
-    if(!pt.name&&!pt.range&&big.length>1&&big.reduce((n,g)=>n+g.length,0)>=all.length*.8){const made=big.map(g=>newTripFrom(g,'',pt.dedic));selectAlb(made[0].id);setTab('tri');
+    if(!pt.range&&big.length>1&&big.reduce((n,g)=>n+g.length,0)>=all.length*.8){const top=big.reduce((m,g)=>g.length>m.length?g:m);const made=big.map(g=>newTripFrom(g,g===top?pt.name:'',pt.dedic));prune();selectAlb((made[big.indexOf(top)]||made[0]).id);setTab('tri');
       toast(`Tes photos couvrent ${made.length} voyages différents : j'ai créé ${made.map(m=>'« '+m.name+' »').join(', ')}. Retrouve-les dans « Mes voyages ».`);return}
-    const al=newTripFrom(all,pt.name,pt.dedic);if(pt.range){al.trip=Object.assign({},pt.range);const c=mainCo(S.photos.filter(p=>p.date>=pt.range.from&&p.date<pt.range.to));if(c)al.trip.co=c}setTab(albStats(al).todo?'tri':'alb');
+    const al=newTripFrom(all,pt.name,pt.dedic);prune();if(pt.range){al.trip=Object.assign({},pt.range);const c=mainCo(S.photos.filter(p=>p.date>=pt.range.from&&p.date<pt.range.to));if(c)al.trip.co=c}setTab(albStats(al).todo?'tri':'alb');
     toast(`Voyage « ${al.name} » créé avec ${touched.size} photo${touched.size>1?'s':''}. Trie-les : garde (→), écarte (←), coup de cœur (↑). L'album se remplira ensuite tout seul.`);return}
   if(added&&tab==='home')renderHome();
 }
@@ -1152,173 +1160,6 @@ function estimatePlaces(){const G=S.photos.filter(p=>p.lat!=null&&!p.est).sort((
     if(c&&Math.abs(c.date-p.date)<3*36e5){p.lat=c.lat;p.lon=c.lon;if(c.pl)p.pl=c.pl;if(c.co)p.co=c.co;p.est=1;n++}}return n}
 function unestimate(){let n=0;for(const p of S.photos)if(p.est){delete p.lat;delete p.lon;delete p.pl;delete p.co;p.est=0;n++}return n}
 /* ---------- vers l'app Photos du Mac (AppleScript) ---------- */
-function photosScript(a){const r=albRange(a)||(S.photos.length?{from:Math.min(...S.photos.map(p=>p.date)),to:Math.max(...S.photos.map(p=>p.date))+1}:null);if(!r)return null;
-  const ps=S.photos.filter(p=>inTrip(p,r)),keep=ps.filter(p=>p.st==='keep'||p.st==='no').sort((x,y)=>x.date-y.date),del=ps.filter(p=>p.st==='del').sort((x,y)=>x.date-y.date);
-  const q=t=>'"'+String(t).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"',tup=d=>{const x=new Date(d);return`{${x.getFullYear()},${x.getMonth()+1},${x.getDate()},${x.getHours()*3600+x.getMinutes()*60+x.getSeconds()}}`},
-    base=n=>n.replace(/\.[^.]+$/,''),L=arr=>'{'+arr.map(p=>`{${q(base(p.name))},${tup(p.date)},${p.fav?'true':'false'}}`).join(', ')+'}';
-  const txt=`-- Voyages → Photos : « ${a.name.replace(/[\r\n]/g,' ')} »
--- Fichier créé par le site Voyages. Pour l'utiliser : double-clique dessus (il s'ouvre dans l'Éditeur de script), puis clique sur ▶ (Exécuter).
--- Ce script crée dans l'app Photos, dossier « Voyages » : un album avec tes photos gardées, un album avec tes coups de cœur,
--- et un album « à supprimer » avec les photos marquées « Supprimer de la galerie ». Rien n'est supprimé sans ta confirmation dans Photos.
-property voyageName : ${q(a.name)}
-property dFrom : ${tup(r.from)}
-property dTo : ${tup(r.to)}
-property keepL : ${L(keep)}
-property delL : ${L(del)}
-property fns : {}
-property dts : {}
-property ids : {}
-
-on mk(t)
-	set d to current date
-	set day of d to 1
-	set year of d to item 1 of t
-	set month of d to item 2 of t
-	set day of d to item 3 of t
-	set time of d to item 4 of t
-	return d
-end mk
-
-on baseOf(f)
-	set f to f as text
-	set od to AppleScript's text item delimiters
-	set AppleScript's text item delimiters to "."
-	set parts to text items of f
-	if (count parts) > 1 then set f to (items 1 thru -2 of parts) as text
-	set AppleScript's text item delimiters to od
-	return f
-end baseOf
-
-on findIdx(nm, t, strict)
-	-- 1) même nom de fichier, date la plus proche (48 h max, pour le décalage horaire)
-	set best to 0
-	set bestD to 999999999
-	repeat with i from 1 to count of my fns
-		if item i of my fns is nm then
-			set dd to (item i of my dts) - t
-			if dd < 0 then set dd to -dd
-			if dd < bestD then
-				set best to i
-				set bestD to dd
-			end if
-		end if
-	end repeat
-	if best > 0 and bestD ≤ 172800 then return best
-	-- pour supprimer, on ne se fie qu'au nom : jamais de risque de viser une autre photo
-	if strict then return 0
-	-- 2) sinon, une seule photo de la photothèque exactement à cette heure (± 2 s, ou décalée d'un nombre d'heures rond)
-	set found to 0
-	repeat with i from 1 to count of my dts
-		set dd to (item i of my dts) - t
-		if dd < 0 then set dd to -dd
-		set r to dd mod 3600
-		if dd ≤ 50400 and (r ≤ 2 or r ≥ 3598) then
-			if found > 0 then return 0
-			set found to i
-		end if
-	end repeat
-	return found
-end findIdx
-
-on getAlb(n, fo)
-	tell application "Photos"
-		try
-			return album n of fo
-		on error
-			return make new album named n at fo
-		end try
-	end tell
-end getAlb
-
-with timeout of 3600 seconds
-set t0 to (mk(dFrom)) - 2 * days
-set t1 to (mk(dTo)) + 2 * days
-display dialog "Je vais ranger les photos du voyage « " & voyageName & " » dans l'app Photos :" & return & return & "• " & (count keepL) & " photos gardées → album « " & voyageName & " »" & return & "• " & (count delL) & " photos à supprimer → album « " & voyageName & " – à supprimer »" & return & return & "Cela peut prendre une minute." buttons {"Annuler", "Continuer"} default button "Continuer" cancel button "Annuler" with title "Voyages → Photos"
-tell application "Photos"
-	activate
-	set allF to filename of every media item
-	set allD to date of every media item
-	set allI to id of every media item
-end tell
--- Photos ne sait pas filtrer par date : on garde ici seulement les photos du voyage (± 2 jours)
-set my fns to {}
-set my dts to {}
-set my ids to {}
-repeat with i from 1 to count allD
-	set d to item i of allD
-	if d ≥ t0 and d ≤ t1 then
-		set end of my fns to item i of allF
-		set end of my dts to d
-		set end of my ids to item i of allI
-	end if
-end repeat
-repeat with i from 1 to count of my fns
-	set item i of my fns to baseOf(item i of my fns)
-end repeat
-set kItems to {}
-set fItems to {}
-set dItems to {}
-set miss to 0
-set missD to 0
-repeat with e in keepL
-	set e to contents of e
-	set k to findIdx((item 1 of e) as text, mk(item 2 of e), false)
-	if k > 0 then
-		tell application "Photos" to set m to media item id (item k of my ids)
-		set end of kItems to m
-		if (item 3 of e) is true then set end of fItems to m
-	else
-		set miss to miss + 1
-	end if
-end repeat
-repeat with e in delL
-	set e to contents of e
-	set k to findIdx((item 1 of e) as text, mk(item 2 of e), true)
-	if k > 0 then
-		tell application "Photos" to set end of dItems to media item id (item k of my ids)
-	else
-		set missD to missD + 1
-	end if
-end repeat
-tell application "Photos"
-	try
-		set fo to folder "Voyages"
-	on error
-		set fo to make new folder named "Voyages"
-	end try
-end tell
-if (count kItems) > 0 then tell application "Photos" to add kItems to my getAlb(voyageName, fo)
-set msg to "C'est fait : " & (count kItems) & " photos dans l'album « " & voyageName & " »"
-set msg to msg & " (dossier Voyages de l'app Photos, et sur ton iPhone via iCloud)."
-if miss > 0 then set msg to msg & return & return & miss & " photo(s) n'ont pas été retrouvées dans ta photothèque (déjà supprimées, ou reçues sous un autre nom)."
-if missD > 0 then set msg to msg & return & return & missD & " photo(s) à supprimer n'ont pas été retrouvées par leur nom : par sécurité, elles ne sont pas dans l'album « à supprimer »."
-if (count dItems) = 0 then
-	display dialog msg buttons {"OK"} default button "OK" giving up after 60 with title "Voyages → Photos"
-	return
-end if
-set aDel to my getAlb(voyageName & " – à supprimer", fo)
-tell application "Photos" to add dItems to aDel
-set ans to button returned of (display dialog msg & return & return & (count dItems) & " photos à supprimer sont dans l'album « " & voyageName & " – à supprimer »." & return & return & "Les supprimer maintenant ? Photos te demandera de confirmer, et elles resteront 30 jours dans « Supprimés récemment »." buttons {"Plus tard", "Supprimer"} default button "Plus tard" with title "Voyages → Photos")
-if ans is "Supprimer" then
-	tell application "Photos"
-		activate
-		spotlight aDel
-	end tell
-	delay 2
-	try
-		tell application "System Events"
-			keystroke "a" using command down
-			delay 0.5
-			key code 51 using command down
-		end tell
-	on error
-		display dialog "Il manque une autorisation pour appuyer sur les touches à ta place. Dans Photos, l'album « " & voyageName & " – à supprimer » est ouvert : fais ⌘A puis ⌘⌫ (commande + effacer) et confirme." buttons {"OK"} default button "OK" with title "Voyages → Photos"
-	end try
-else
-	display dialog "Quand tu veux : dans Photos, ouvre l'album « " & voyageName & " – à supprimer », fais ⌘A puis ⌘⌫ (commande + effacer) et confirme." buttons {"OK"} default button "OK" with title "Voyages → Photos"
-end if
-end timeout
-`;return{txt,keep:keep.length,del:del.length}}
 const SC_VER='3',SC_CODE="-- Raccourci « Voyages » (v3) : reçoit du site Voyages, via le presse-papiers, une commande pour l'app Photos.\non run {input, parameters}\n\twith timeout of 14400 seconds\n\t\tset raw to \"\"\n\t\ttry\n\t\t\tset raw to the clipboard as text\n\t\tend try\n\t\tif raw does not start with \"VOYAGES\" then\n\t\t\tdisplay dialog \"Lance ce raccourci depuis le site Voyages (bouton « 📷 Vers Photos » ou « Prendre dans Photos »).\" buttons {\"OK\"} default button \"OK\" giving up after 30 with title \"Voyages\"\n\t\t\treturn input\n\t\tend if\n\t\tset the clipboard to \"\"\n\t\tset od to AppleScript's text item delimiters\n\t\tset AppleScript's text item delimiters to linefeed\n\t\tset L to text items of raw\n\t\tset AppleScript's text item delimiters to od\n\t\tset cmd to \"album\"\n\t\tset albName to \"Voyage\"\n\t\tset oldName to \"\"\n\t\tset keepTxt to \",\"\n\t\tset delTxt to \",\"\n\t\tset nKeep to 0\n\t\tset nDel to 0\n\t\tset t0 to missing value\n\t\tset t1 to missing value\n\t\trepeat with ln in L\n\t\t\tset ln to ln as text\n\t\t\tif ln starts with \"CMD:\" then\n\t\t\t\tset cmd to text 5 thru -1 of ln\n\t\t\telse if ln starts with \"A:\" then\n\t\t\t\tset albName to text 3 thru -1 of ln\n\t\t\telse if ln starts with \"O:\" then\n\t\t\t\tset oldName to text 3 thru -1 of ln\n\t\t\telse if ln starts with \"F:\" then\n\t\t\t\tset t0 to my mk(text 3 thru -1 of ln)\n\t\t\telse if ln starts with \"T:\" then\n\t\t\t\tset t1 to my mk(text 3 thru -1 of ln) + 1 * days\n\t\t\telse if ln starts with \"K:\" then\n\t\t\t\tset keepTxt to keepTxt & (text 3 thru -1 of ln) & \",\"\n\t\t\t\tset nKeep to nKeep + 1\n\t\t\telse if ln starts with \"D:\" then\n\t\t\t\tset delTxt to delTxt & (text 3 thru -1 of ln) & \",\"\n\t\t\t\tset nDel to nDel + 1\n\t\t\tend if\n\t\tend repeat\n\t\tif cmd is \"rename\" then\n\t\t\tmy renameAlbum(oldName, albName)\n\t\telse if cmd is \"delalbum\" then\n\t\t\tmy deleteAlbum(albName)\n\t\telse if cmd is \"export\" then\n\t\t\tmy exportTrip(albName, t0, t1)\n\t\telse\n\t\t\tif t0 is not missing value then set t0 to t0 - 2 * days\n\t\t\tif t1 is not missing value then set t1 to t1 + 2 * days\n\t\t\tmy sendAlbum(albName, t0, t1, keepTxt, delTxt, nKeep, nDel)\n\t\tend if\n\tend timeout\n\treturn input\nend run\n\non mk(s)\n\tset od to AppleScript's text item delimiters\n\tset AppleScript's text item delimiters to \"-\"\n\tset p to text items of s\n\tset AppleScript's text item delimiters to od\n\tset d to current date\n\tset day of d to 1\n\tset year of d to (item 1 of p) as integer\n\tset month of d to (item 2 of p) as integer\n\tset day of d to (item 3 of p) as integer\n\tset time of d to 0\n\treturn d\nend mk\n\non baseName(f)\n\tset od to AppleScript's text item delimiters\n\tset AppleScript's text item delimiters to \".\"\n\tset parts to text items of (f as text)\n\tset AppleScript's text item delimiters to od\n\tif (count parts) > 1 then\n\t\tset AppleScript's text item delimiters to \".\"\n\t\tset r to (items 1 thru -2 of parts) as text\n\t\tset AppleScript's text item delimiters to od\n\t\treturn r\n\tend if\n\treturn f as text\nend baseName\n\non voyFolder()\n\ttell application \"Photos\"\n\t\ttry\n\t\t\treturn folder \"Voyages\"\n\t\ton error\n\t\t\treturn make new folder named \"Voyages\"\n\t\tend try\n\tend tell\nend voyFolder\n\non renameAlbum(oldName, newName)\n\ttell application \"Photos\"\n\t\ttry\n\t\t\tset name of album oldName of my voyFolder() to newName\n\t\t\tdisplay notification \"Album renommé en « \" & newName & \" ».\" with title \"Voyages\"\n\t\tend try\n\tend tell\nend renameAlbum\n\non deleteAlbum(n)\n\ttell application \"Photos\"\n\t\ttry\n\t\t\tdelete album n of my voyFolder()\n\t\t\tdisplay notification \"Album « \" & n & \" » supprimé (les photos restent).\" with title \"Voyages\"\n\t\tend try\n\tend tell\nend deleteAlbum\n\non exportTrip(albName, t0, t1)\n\tset safe to do shell script \"printf %s \" & quoted form of albName & \" | tr '/:' '--'\"\n\tset dest to (POSIX path of (path to pictures folder)) & \"Voyages - \" & safe & \"/\"\n\tset tmp to (POSIX path of (path to pictures folder)) & \".voyages-tmp/\"\n\tdo shell script \"mkdir -p \" & quoted form of dest & \" \" & quoted form of tmp & \"; rm -f \" & quoted form of tmp & \"*\"\n\ttell application \"Photos\"\n\t\tset allF to filename of every media item\n\t\tset allD to date of every media item\n\t\tset allI to id of every media item\n\tend tell\n\tset have to \",\" & (do shell script \"ls \" & quoted form of dest & \" | sed 's/\\\\.[^.]*$//' | tr '\\\\n' ','\") & \",\"\n\tset todo to {}\n\tset nAll to 0\n\trepeat with i from 1 to count allD\n\t\tset d to item i of allD\n\t\tif (t0 is missing value or d ≥ t0) and (t1 is missing value or d < t1) then\n\t\t\tset f to item i of allF\n\t\t\tif not (f ends with \".mov\" or f ends with \".mp4\" or f ends with \".m4v\" or f ends with \".png\" or f ends with \".gif\" or f ends with \".aae\") then\n\t\t\t\tset nAll to nAll + 1\n\t\t\t\tif have does not contain (\",\" & my baseName(f) & \",\") then set end of todo to item i of allI\n\t\t\tend if\n\t\tend if\n\tend repeat\n\tset n to count todo\n\tif n > 0 then display notification \"Export de \" & n & \" photos pour « \" & albName & \" »… (environ \" & ((n div 60) + 1) & \" min)\" with title \"Voyages\"\n\tset i to 1\n\trepeat while i ≤ n\n\t\tset j to i + 29\n\t\tif j > n then set j to n\n\t\tset batch to {}\n\t\ttell application \"Photos\"\n\t\t\trepeat with k from i to j\n\t\t\t\tset end of batch to media item id (item k of todo)\n\t\t\tend repeat\n\t\t\ttry\n\t\t\t\texport batch to (POSIX file tmp as alias)\n\t\t\tend try\n\t\tend tell\n\t\tdo shell script \"cd \" & quoted form of tmp & \" && for f in *; do [ -f \\\"$f\\\" ] || continue; b=\\\"${f%.*}\\\"; case \\\"$b\\\" in *' ('[0-9]')') rm -f \\\"$f\\\"; continue;; esac; sips -Z 2400 -s format jpeg -s formatOptions 82 \\\"$f\\\" --out \" & quoted form of dest & \"\\\"$b.jpeg\\\" >/dev/null 2>&1; rm -f \\\"$f\\\"; done; true\"\n\t\tset i to j + 1\n\tend repeat\n\tdo shell script \"rmdir \" & quoted form of tmp & \" 2>/dev/null; open \" & quoted form of dest\n\tdisplay dialog \"« \" & albName & \" » : \" & nAll & \" photos prêtes dans Images › « Voyages - \" & safe & \" ».\" & return & return & \"Sur le site, clique sur « Choisir un dossier » et prends ce dossier.\" buttons {\"OK\"} default button \"OK\" giving up after 300 with title \"Voyages\"\nend exportTrip\n\non sendAlbum(albName, t0, t1, keepTxt, delTxt, nKeep, nDel)\n\ttell application \"Photos\"\n\t\tset allF to filename of every media item\n\t\tset allD to date of every media item\n\t\tset allI to id of every media item\n\tend tell\n\tset kIds to {}\n\tset dIds to {}\n\trepeat with i from 1 to count allD\n\t\tset d to item i of allD\n\t\tif (t0 is missing value or d ≥ t0) and (t1 is missing value or d ≤ t1) then\n\t\t\tset f to my baseName(item i of allF)\n\t\t\tif keepTxt contains (\",\" & f & \",\") then\n\t\t\t\tset end of kIds to item i of allI\n\t\t\telse if delTxt contains (\",\" & f & \",\") then\n\t\t\t\tset end of dIds to item i of allI\n\t\t\tend if\n\t\tend if\n\tend repeat\n\tset fo to my voyFolder()\n\ttell application \"Photos\"\n\t\ttry\n\t\t\tdelete album \"À supprimer\" of fo\n\t\tend try\n\t\tset msg to \"\"\n\t\tif (count kIds) > 0 then\n\t\t\ttry\n\t\t\t\tset alb to album albName of fo\n\t\t\ton error\n\t\t\t\tset alb to make new album named albName at fo\n\t\t\tend try\n\t\t\tset lst to {}\n\t\t\trepeat with k in kIds\n\t\t\t\tset end of lst to media item id (contents of k)\n\t\t\tend repeat\n\t\t\tadd lst to alb\n\t\t\tset msg to \"Album « \" & albName & \" » : \" & (count of media items of alb) & \" photos (dossier Voyages).\"\n\t\tend if\n\t\tif nKeep > (count kIds) then set msg to msg & return & (nKeep - (count kIds)) & \" photo(s) gardée(s) introuvable(s) dans ta photothèque.\"\n\tend tell\n\tif (count dIds) = 0 then\n\t\tif nDel > 0 then set msg to msg & return & return & \"Les \" & nDel & \" photos à supprimer ne sont déjà plus dans ta photothèque.\"\n\t\tdisplay dialog msg buttons {\"OK\"} default button \"OK\" giving up after 60 with title \"Voyages → Photos\"\n\t\treturn\n\tend if\n\ttell application \"Photos\"\n\t\tset aDel to make new album named \"À supprimer\" at fo\n\t\tset lst to {}\n\t\trepeat with k in dIds\n\t\t\tset end of lst to media item id (contents of k)\n\t\tend repeat\n\t\tadd lst to aDel\n\tend tell\n\tset ans to button returned of (display dialog msg & return & return & (count dIds) & \" photo(s) à supprimer de ta galerie. Les supprimer maintenant ? Photos te demandera de confirmer, et elles resteront 30 jours dans « Supprimés récemment ».\" buttons {\"Plus tard\", \"Supprimer\"} default button \"Supprimer\" giving up after 300 with title \"Voyages → Photos\")\n\tif ans is \"Supprimer\" then\n\t\ttell application \"Photos\"\n\t\t\tactivate\n\t\t\tspotlight aDel\n\t\tend tell\n\t\tdelay 2\n\t\ttry\n\t\t\ttell application \"System Events\"\n\t\t\t\tkeystroke \"a\" using command down\n\t\t\t\tdelay 0.5\n\t\t\t\tkey code 51 using command down\n\t\t\tend tell\n\t\ton error\n\t\t\tdisplay dialog \"Dans Photos, l'album « À supprimer » est ouvert : fais ⌘A puis ⌘⌫ et confirme.\" buttons {\"OK\"} default button \"OK\" giving up after 120 with title \"Voyages → Photos\"\n\t\tend try\n\telse\n\t\tdisplay dialog \"Les photos t'attendent dans l'album « À supprimer » (dossier Voyages).\" buttons {\"OK\"} default button \"OK\" giving up after 60 with title \"Voyages → Photos\"\n\tend if\nend sendAlbum\n";
 function photosPayload(a){const r=albRange(a)||(S.photos.length?{from:Math.min(...S.photos.map(p=>p.date)),to:Math.max(...S.photos.map(p=>p.date))+1}:null);if(!r)return null;
   const ps=S.photos.filter(p=>inTrip(p,r)),base=n=>n.replace(/\.[^.]+$/,''),ymd=d=>{const x=new Date(d);return`${x.getFullYear()}-${x.getMonth()+1}-${x.getDate()}`};
