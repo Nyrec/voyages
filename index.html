@@ -108,9 +108,9 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 #badge.keep{background:var(--keep)}#badge.no{background:#555}#badge.del{background:#b3261e}#badge.edit{background:#7a5af8}#badge.fav{background:var(--acc)}
 #done{position:relative;text-align:center;padding:24px}#done h2{font:600 44px/1.05 Caveat,cursive;margin:0 0 8px}
 .meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);flex-wrap:wrap}
-.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.acts2{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin-top:6px}.acts2 button{border:0;background:transparent;min-height:32px;padding:0 6px;font-size:14px;color:var(--mute)}.acts2 button:hover{color:var(--ink);background:var(--desk)}.acts2 .del{color:#c0392b}.acts2 .edit.on{color:var(--ink);font-weight:600}#trimore summary{min-width:40px;text-align:center}@media(hover:none){.acts kbd,.acts2 kbd{display:none}}@media(max-width:600px){#v-tri .bar{display:grid;grid-template-columns:1fr auto;gap:6px}#v-tri .bar .seg{grid-column:1/-1;order:-1}#v-tri .bar #addf{min-height:36px;order:1}#trimore{order:2}.chips{order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;grid-column:1/-1}.chips button{flex:none}.meta span:last-child{display:none}.acts button{padding:0 12px;min-height:48px;flex:1}.acts [data-a=prev]{flex:0}.acts2{gap:2px 6px}.acts2 button{font-size:13px}}
 .acts button{min-height:52px;padding:0 18px;font-weight:500}
-.acts .edit.on{background:#7a5af8;border-color:#7a5af8;color:#fff}.acts .del{color:#b3261e;border-color:#b3261e88}.acts .keep{background:var(--keep);border-color:var(--keep);color:#fff}.acts .fav{color:var(--acc);border-color:var(--acc)}
+.acts2 .edit.on{color:#7a5af8;font-weight:600}.acts .del{color:#b3261e;border-color:#b3261e88}.acts .keep{background:var(--keep);border-color:var(--keep);color:#fff}.acts .fav{color:var(--acc);border-color:var(--acc)}
 #map{height:min(72vh,720px);min-height:360px;border-radius:14px;overflow:hidden;background:var(--desk);border:1px solid var(--line)}
 .mpop{font:14px/1.4 "DM Sans",system-ui,sans-serif;min-width:220px}.mpop b{font-size:15px}.mpop .th{display:grid;grid-template-columns:repeat(3,64px);gap:4px;margin:8px 0}.mpop .th img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#ddd}
 .mpop button{min-height:34px;font-size:14px;width:100%;justify-content:center;background:#1b1a1f;color:#fff;border:0}
@@ -182,15 +182,13 @@ body.intri #toast{bottom:96px}
 </form></div>
 <section id="v-tri" hidden>
   <div class="bar">
-    <button class="pri" id="addf">Ajouter des photos</button>
-    <button id="addd">Ajouter un dossier</button>
+    <button class="pri" id="addf">＋ Ajouter des photos</button>
     <input type="file" id="fi" multiple accept="image/*" hidden>
     <input type="file" id="fd" webkitdirectory multiple hidden>
     <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button><button data-m="over">Aperçu</button><button data-m="map">Carte</button></div>
     <select id="plc" aria-label="Lieu" hidden></select>
     <div class="chips" id="chips"></div>
-    <button id="bulkkeep" hidden></button>
-    <button id="bulkno" hidden></button>
+    <details class="more" id="trimore"><summary title="Plus d'options">⋯</summary><div class="morel"><button id="addd">Ajouter un dossier entier</button><button id="bulkkeep" hidden></button><button id="bulkno" hidden></button></div></details>
     <button id="favlist" hidden></button>
     <button id="editlist" hidden></button>
     <button id="dellist" hidden></button>
@@ -213,9 +211,11 @@ body.intri #toast{bottom:96px}
       <button data-a="skip">Passer <kbd>espace</kbd></button>
       <button data-a="fav" class="fav">♥ Coup de cœur <kbd>↑</kbd></button>
       <button data-a="keep" class="keep">✓ Garder <kbd>→</kbd></button>
-      <button data-a="edit" class="edit">✎ À modifier <kbd>M</kbd></button>
-      <button data-a="out" title="Cette photo n'appartient pas à ce voyage : elle sort du voyage (et de son album) mais reste dans tes photos">Pas de ce voyage <kbd>H</kbd></button>
-      <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">Supprimer de la galerie <kbd>S</kbd></button>
+    </div>
+    <div class="acts2">
+      <button data-a="edit" class="edit" title="À retoucher plus tard">✎ À modifier <kbd>M</kbd></button>
+      <button data-a="out" title="Cette photo n'appartient pas à ce voyage : elle sort du voyage (et de son album) mais reste dans tes photos">⤴ Pas de ce voyage <kbd>H</kbd></button>
+      <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">🗑 Supprimer de la galerie <kbd>S</kbd></button>
       <button data-a="undo">↶ Annuler <kbd>Z</kbd></button>
     </div>
   </div>
@@ -548,7 +548,7 @@ function renderHead(){setTimeout(renderNext,0);const k=S.photos.filter(p=>p.st==
 function renderTri(){
   const has=S.photos.length>0;$('#empty').hidden=has;
   const inPl=S.photos.filter(inSel);
-  $('#chips').innerHTML=Object.keys(FILT).map(k=>`<button data-f="${k}" class="${tri.filter===k?'on':''}">${FLAB[k]} <b>${inPl.filter(FILT[k]).length}</b></button>`).join('');
+  $('#chips').innerHTML=Object.keys(FILT).map(k=>{const n=inPl.filter(FILT[k]).length;return n||k==='new'||k==='all'||tri.filter===k?`<button data-f="${k}" class="${tri.filter===k?'on':''}">${FLAB[k]} <b>${n}</b></button>`:''}).join('');
   $('#plc').hidden=true;
   const ts=has?trips().filter(t=>t.n>=5):[];$('#tripbar').hidden=!has;$('#trips').hidden=!ts.length;
   $('#trips').innerHTML='';if(ts.length){$('#trips').innerHTML=`<span class="lbl">Voyages</span><button data-trip="" class="${tri.pl?'':'on'}">Tout <b>${S.photos.length}</b></button>`+ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(t.label)} <b>${t.n}</b></button>`}).join('');
@@ -585,7 +585,7 @@ function renderOne(){
   url(id,'f').then(u=>{if(tri.cur===id){big.src=u;big.dataset.full='1'}});
   const nx=list[list.indexOf(p)+1];if(nx)url(nx.id,'f');
   badge.hidden=p.st==='new'&&!p.fav;badge.className=p.fav?'fav':p.st;badge.textContent=p.fav?'♥ Coup de cœur':p.st==='keep'?'✓ Gardée':p.st==='del'?'À supprimer de la galerie':'✕ Écartée';if(p.edit){badge.hidden=false;if(p.st==='new'&&!p.fav){badge.textContent='✎ À modifier';badge.className='edit'}else badge.textContent+=' · ✎ À modifier'}
-  $('.acts .edit').classList.toggle('on',!!p.edit);renderBurst(p);
+  $('.acts2 .edit').classList.toggle('on',!!p.edit);renderBurst(p);
   $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
 let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}')}catch(e){}
@@ -1168,7 +1168,7 @@ $('#ed').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation()
 function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classList.toggle('inalb',tab!=='home'&&tab!=='world'&&S.photos.length>0);document.body.classList.toggle('intri',tab==='tri');if(tab==='home'||tab==='world'||!S.photos.length){nb.hidden=true;return}const a=AL(),st=albStats(a);nb.hidden=false;
   if(tab==='tri'){const sorted=st.n-st.todo,pc=st.n?Math.round(sorted/st.n*100):0;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${sorted} / ${st.n} photos triées · ${st.fav} coup${st.fav>1?'s':''} de cœur</span><div class="pbar" aria-hidden="true"><i style="width:${pc}%"></i></div>
-      <span class="mute">${st.todo?'→ garder · ← écarter · ↑ coup de cœur · ↓ passer':'Tri terminé ✓'}</span>
+      ${st.todo?'':'<span class="mute">Tri terminé ✓</span>'}
       <span class="sp">${st.todo>=20?'<button data-nx="pre" title="Repère les rafales, doublons, photos floues ou trop sombres, et te propose de les écarter d\'un coup">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
   else{const np=st.pages,odd=np%2;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${np} page${np>1?'s':''}${np&&odd?' · <span title="La plupart des imprimeurs demandent un nombre pair de pages">nombre impair</span>':''}${st.todo?` · <a href="#" data-nx="tri">${st.todo} photo${st.todo>1?'s':''} encore à trier</a>`:''}</span>
@@ -1320,7 +1320,7 @@ $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const cb=t.closest('[data-city]');if(cb){tri.ids=null;tri.city=cb.dataset.city;tri.cur=null;tri.end=false;return renderTri()}
   const m=t.closest('[data-m]');if(m){tri.ids=null;tri.mode=m.dataset.m;return renderTri()}
   const f=t.closest('[data-f]');if(f){if(tri.mode==='over')tri.mode='grid';tri.filter=f.dataset.f;tri.cur=null;tri.end=false;return renderTri()}
-  const a=t.closest('.acts [data-a]');if(a)return act(a.dataset.a);
+  const a=t.closest('.acts [data-a],.acts2 [data-a]');if(a)return act(a.dataset.a);
   const go=t.closest('[data-go]');if(go)return setTab('alb');if(t.closest('[data-autogo]')){setTab('alb');return autofill()}
   const bb=t.closest('[data-bid]');if(bb){tri.cur=bb.dataset.bid;tri.end=false;const q=byId(tri.cur);if(q&&!F(q)){tri.filter='all'}renderTri();return}
   if(t.closest('[data-burstkeep]'))return burstKeep();
