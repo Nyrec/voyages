@@ -214,6 +214,7 @@ body.intri #toast{bottom:96px}
       <button data-a="fav" class="fav">♥ Coup de cœur <kbd>↑</kbd></button>
       <button data-a="keep" class="keep">✓ Garder <kbd>→</kbd></button>
       <button data-a="edit" class="edit">✎ À modifier <kbd>M</kbd></button>
+      <button data-a="out" title="Cette photo n'appartient pas à ce voyage : elle sort du voyage (et de son album) mais reste dans tes photos">Pas de ce voyage <kbd>H</kbd></button>
       <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">Supprimer de la galerie <kbd>S</kbd></button>
       <button data-a="undo">↶ Annuler <kbd>Z</kbd></button>
     </div>
@@ -298,6 +299,7 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 .preh{margin:8px 0 2px;font-size:16px}.preg{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
 .prei{position:relative;width:112px;height:112px;border-radius:9px;overflow:hidden;cursor:pointer;border:3px solid transparent;background:var(--desk);padding:0}.prei img{width:100%;height:100%;object-fit:cover;display:block}
 .prei.x{border-color:#c0392b}.prei.x img{opacity:.45}.prei.x::after{content:'✕';position:absolute;top:4px;right:6px;color:#fff;font-weight:800;text-shadow:0 0 3px #000}
+.prei.o{border-color:#b9770e}.prei.o img{opacity:.5}.prei.o::after{content:'hors voyage';position:absolute;left:4px;bottom:4px;font-size:10px;background:#b9770e;color:#fff;border-radius:6px;padding:1px 5px}
 .prei.best{border-color:#2e7d4f}.prei.best::after{content:'★ la plus nette';position:absolute;left:4px;bottom:4px;font-size:10px;background:#2e7d4f;color:#fff;border-radius:6px;padding:1px 5px}
 @media(max-width:600px){.prei{width:calc(33.3% - 4px);height:auto;aspect-ratio:1}}
 #chk{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:21}#chk[hidden]{display:none!important}
@@ -540,7 +542,7 @@ function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=
   return out.map(t=>{const top=[...t.cities].sort((a,b)=>b[1]-a[1]).map(c=>c[0].replace(/^Près de /,'')).filter((v,i,a)=>a.indexOf(v)===i&&!v.startsWith('Autre lieu')).slice(0,3);const m1=mo(t.from),m2=mo(t.to);
     return{from:t.from,to:t.to+1,n:t.n,name:(t.co||'Voyage')+' '+new Date(t.from).getFullYear(),label:`${t.co||'Lieu inconnu'}${top.length?' ('+top.join(', ')+')':''} · ${m1===m2?m1:m1+' – '+m2}`}})}
 // un voyage peut avoir un pays (t.co) : une photo localisée dans un autre pays n'en fait pas partie, et une photo du bon pays prise la veille ou le lendemain (jour de vol) en fait partie
-const inTrip=(p,t)=>!t||((t.co&&p.co?p.co===t.co&&p.date>=t.from-864e5&&p.date<t.to+864e5:p.date>=t.from&&p.date<t.to)&&!(t.ex&&t.ex.some(id=>{const o=S.albums.find(x=>x.id===id);return o&&o.trip&&!o.trip.ex&&inTrip(p,o.trip)})));
+const inTrip=(p,t)=>!t||(!(t.out&&t.out.includes(p.id))&&(t.co&&p.co?p.co===t.co&&p.date>=t.from-864e5&&p.date<t.to+864e5:p.date>=t.from&&p.date<t.to)&&!(t.ex&&t.ex.some(id=>{const o=S.albums.find(x=>x.id===id);return o&&o.trip&&!o.trip.ex&&inTrip(p,o.trip)})));
 function mainCo(ps){const m={};let n=0;for(const p of ps)if(p.co){m[p.co]=(m[p.co]||0)+1;n++}const b=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];return b&&n>=5&&b[1]>=n*.7?b[0]:''}
 function renderHead(){setTimeout(renderNext,0);const k=S.photos.filter(p=>p.st==='keep'&&!p.fav).length,f=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#stat').textContent=S.photos.length?`${S.photos.length} photos · ${f} coup${f>1?'s':''} de cœur · ${k} gardée${k>1?'s':''} · ${AL().pages.length} page${AL().pages.length>1?'s':''}`:''}
 function renderTri(){
@@ -638,9 +640,11 @@ function act(a){
   if(tri.end&&a==='prev'){tri.end=false;renderOne();return}
   if(tri.end&&a!=='undo')return;
   if(a==='undo'){const h=hist.pop();if(!h)return toast('Rien à annuler.');
+    if(h.out){const al=S.albums.find(x=>x.id===h.aid);if(al&&al.trip&&al.trip.out)al.trip.out=al.trip.out.filter(id=>id!==h.out);tri.cur=h.out;tri.end=false;changed();renderTri();return toast('La photo est revenue dans le voyage.')}
     if(h.batch){h.batch.forEach(b=>{const p=byId(b.id);if(p){p.st=b.st;p.fav=b.fav}});save();renderTri();renderHead();return toast(`${h.batch.length} photos remises comme avant.`)}const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;if('edit' in h)p.edit=h.edit;tri.cur=p.id;tri.end=false;if(!F(p)){tri.filter='all';tri.pl=''}}save();renderTri();renderHead();return}
   const p=byId(tri.cur);if(!p)return;
   if(a==='prev'){step(-1);renderOne();return}
+  if(a==='out'){const al=AL();if(!al.trip)return toast('Ce voyage n\'a pas de dates : rien à retirer.');step(1);al.trip.out=[...(al.trip.out||[]),p.id];hist.push({out:p.id,aid:al.id});al.pages.forEach(q=>{let hit=false;q.slots.forEach(x=>{if(x.pid===p.id){x.pid=null;hit=true}});if(hit)shrinkPage(q)});changed();renderTri();renderHead();return toast('Photo retirée de ce voyage (elle reste dans tes photos). Z pour annuler.')}
   if(a==='edit'){mark(p,a);save();renderTri();renderHead();return toast(p.edit?'Marquée « à modifier ».':'Marque « à modifier » retirée.')}
   if(a!=='skip'){mark(p,a);save()}
   step(1);renderTri();renderHead();
@@ -1079,7 +1083,7 @@ async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;try
     const s16=[];for(let y=0;y<8;y++)for(let xx=0;xx<8;xx++){const yy=Math.floor((y+.5)*H/8),x2=Math.floor((xx+.5)*W/8);s16.push(g[yy*W+x2])}const m16=s16.reduce((a,b)=>a+b,0)/64;
     q={sharp:lv/n,bright:sum/(W*H),v:s16.map(v=>v-m16)}}}catch(e){}QUAL.set(p.id,q);return q}
 const qdist=(a,b)=>{let d=0;for(let i=0;i<64;i++)d+=Math.abs(a.v[i]-b.v[i]);return d/64};
-let preSel=null;
+let preSel=null,preOut=null;
 async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip(p,a.trip)).sort((x,y)=>x.date-y.date);
   $('#pre').hidden=false;$('#prel').innerHTML='';$('#prego').disabled=true;const bar=$('#prebar');bar.hidden=false;const sum=$('#presum');
   const qs=[];for(let i=0;i<ps.length;i++){if(i%10===0){sum.textContent=`J'analyse tes photos… ${i} / ${ps.length}`;bar.firstChild.style.width=(i/ps.length*100)+'%';await new Promise(r=>setTimeout(r,0));if($('#pre').hidden)return}qs.push(await quality(ps[i]))}
@@ -1088,16 +1092,22 @@ async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip
   const groups=[];let cur=null;for(let i=0;i<ok.length;i++){const[p,q]=ok[i],prev=i?ok[i-1]:null;if(prev&&p.date-prev[0].date<=60000&&qdist(q,prev[1])<=22){if(!cur){cur=[prev];groups.push(cur)}cur.push(ok[i])}else cur=null}
   const inG=new Set(),X=new Set(),best=new Set();for(const g of groups){const b=g.reduce((m,x)=>x[1].sharp>m[1].sharp?x:m);best.add(b[0].id);for(const x of g){inG.add(x[0].id);if(x!==b)X.add(x[0].id)}}
   const dark=ok.filter(([p,q])=>!inG.has(p.id)&&q.bright<22).map(x=>x[0]),blur=ok.filter(([p,q])=>!inG.has(p.id)&&med&&q.sharp<med*.22&&!dark.includes(p)).map(x=>x[0]);
-  blur.forEach(p=>X.add(p.id));dark.forEach(p=>X.add(p.id));preSel=X;
+  blur.forEach(p=>X.add(p.id));dark.forEach(p=>X.add(p.id));
+  // photos très loin des autres photos du voyage : sans doute pas de ce voyage
+  const g=S.photos.filter(p=>p.lat!=null&&!p.est&&inTrip(p,a.trip)),km=(p,q)=>Math.hypot((p.lon-q.lon)*Math.cos(p.lat*Math.PI/180)*111.32,(p.lat-q.lat)*110.57);let far=[];
+  if(g.length>=10){const ml={lat:g.map(p=>p.lat).sort((x,y)=>x-y)[g.length>>1],lon:g.map(p=>p.lon).sort((x,y)=>x-y)[g.length>>1]},ds=g.map(p=>km(p,ml)).sort((x,y)=>x-y),lim=Math.max(400,ds[Math.floor(ds.length*.9)]*2.5);
+    far=ps.filter(p=>p.lat!=null&&!p.est&&km(p,ml)>lim&&!X.has(p.id))}
+  const O=new Set(far.map(p=>p.id));preSel=X;preOut=O;
   const tile=p=>`<button class="prei${X.has(p.id)?' x':''}${best.has(p.id)?' best':''}" data-pid="${p.id}" title="${esc(new Date(p.date).toLocaleString('fr-FR'))} — clique pour garder ou écarter"><img data-id="${p.id}" alt=""></button>`;
   let h='';if(groups.length)h+=`<h3 class="preh">Rafales et doublons (${groups.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Dans chaque groupe, je garde la plus nette (★) et je propose d'écarter les autres.</p>`+groups.map(g=>`<div class="preg">${g.map(x=>tile(x[0])).join('')}</div>`).join('');
   if(blur.length)h+=`<h3 class="preh">Probablement floues (${blur.length})</h3><div class="preg">${blur.map(tile).join('')}</div>`;
   if(dark.length)h+=`<h3 class="preh">Trop sombres (${dark.length})</h3><div class="preg">${dark.map(tile).join('')}</div>`;
+  if(far.length)h+=`<h3 class="preh">Pas de ce voyage ? (${far.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Prises très loin des autres photos du voyage : je propose de les sortir du voyage (elles restent dans tes photos).</p><div class="preg">${far.map(p=>`<button class="prei o" data-pid="${p.id}" data-o="1" title="${esc(plOf(p)||'')} — clique pour la garder dans le voyage"><img data-id="${p.id}" alt=""></button>`).join('')}</div>`;
   $('#prel').innerHTML=h||'<p>Rien à signaler : pas de rafale, ni de photo floue ou trop sombre. Tu peux trier tranquillement.</p>';hydrate($('#prel'));preUpd(ps.length)}
-function preUpd(n){const k=preSel?preSel.size:0;$('#presum').textContent=k?`${k} photo${k>1?'s':''} proposée${k>1?'s':''} à écarter. Clique sur une photo pour changer d'avis. Tout reste annulable.`:($('#prel .prei')?'Aucune photo sélectionnée.':'');const b=$('#prego');b.disabled=!k;b.textContent=k?`Écarter ces ${k} photo${k>1?'s':''}`:'Écarter'}
-$('#pre').addEventListener('click',e=>{if(e.target.id==='pre'||e.target.id==='prex'){$('#pre').hidden=true;return}const t=e.target.closest('.prei');if(t&&preSel){const id=t.dataset.pid;if(preSel.has(id)){preSel.delete(id);t.classList.remove('x')}else{preSel.add(id);t.classList.add('x')}preUpd();return}
-  if(e.target.id==='prego'&&preSel&&preSel.size){const done=[];for(const id of preSel){const p=byId(id);if(p&&p.st==='new'){done.push({id,st:p.st,fav:p.fav});p.st='no'}}$('#pre').hidden=true;changed();renderAll();
-    toast(`${done.length} photo${done.length>1?'s':''} écartée${done.length>1?'s':''}. Il t'en reste ${albStats(AL()).todo} à trier.`,'Annuler',()=>{for(const h of done){const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav}}changed();renderAll()})}});
+function preUpd(n){const k=(preSel?preSel.size:0)+(preOut?preOut.size:0);$('#presum').textContent=k?`${k} photo${k>1?'s':''} proposée${k>1?'s':''} à écarter. Clique sur une photo pour changer d'avis. Tout reste annulable.`:($('#prel .prei')?'Aucune photo sélectionnée.':'');const b=$('#prego');b.disabled=!k;b.textContent=k?`Écarter ces ${k} photo${k>1?'s':''}`:'Écarter'}
+$('#pre').addEventListener('click',e=>{if(e.target.id==='pre'||e.target.id==='prex'){$('#pre').hidden=true;return}const t=e.target.closest('.prei');if(t&&preSel){const id=t.dataset.pid,set=t.dataset.o?preOut:preSel,cl=t.dataset.o?'o':'x';if(set.has(id)){set.delete(id);t.classList.remove(cl)}else{set.add(id);t.classList.add(cl)}preUpd();return}
+  if(e.target.id==='prego'&&preSel&&(preSel.size||preOut.size)){const done=[];for(const id of preSel){const p=byId(id);if(p&&p.st==='new'){done.push({id,st:p.st,fav:p.fav});p.st='no'}}const al=AL(),outs=[...preOut];if(outs.length&&al.trip)al.trip.out=[...(al.trip.out||[]),...outs];$('#pre').hidden=true;changed();renderAll();
+    toast(`${done.length} photo${done.length>1?'s':''} écartée${done.length>1?'s':''}${outs.length?`, ${outs.length} sortie${outs.length>1?'s':''} du voyage`:''}. Il t'en reste ${albStats(AL()).todo} à trier.`,'Annuler',()=>{for(const h of done){const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav}}if(outs.length&&al.trip&&al.trip.out)al.trip.out=al.trip.out.filter(id=>!outs.includes(id));changed();renderAll()})}});
 
 /* ---------- interface ---------- */
 let toastT;
@@ -1337,7 +1347,7 @@ pgs.addEventListener('pointerup',pgEnd);pgs.addEventListener('pointercancel',pgE
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(!$('#dups').hidden&&e.key==='Escape'){$('#dups').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
+  if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',h:'out',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&AL().pages.length){e.preventDefault();const n=AL().pages.length,k=e.key;
     const j=k==='Home'?0:k==='End'?n-1:Math.max(0,Math.min(n-1,pi+(/Right|Down|PageDown/.test(k)?1:-1)));if(j===pi)return;pi=j;sel=null;renderPages();renderCtx();renderStage();const c=$(`#pages .pcard[data-p="${j}"]`);if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(tab==='alb'&&sel&&sel.type==='slot'&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();const s=curPage().slots[sel.i];if(s){s.pid=null;renderStage();renderCtx();changed()}}});
