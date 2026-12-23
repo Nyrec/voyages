@@ -294,6 +294,12 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 .bk-nav{position:absolute;top:50%;margin-top:-30px;width:46px;height:60px;font-size:30px;background:#2a2930;color:#eee;border:0;border-radius:12px}.bk-nav.l{left:12px}.bk-nav.r{right:12px}.bk-nav:disabled{opacity:.25}
 #dups{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:21}#dups[hidden]{display:none!important}#dups .card{max-width:760px}
 .dupg{display:flex;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}.dupi{display:grid;gap:4px;width:150px;font-size:12px}.dupi img{width:150px;height:150px;object-fit:cover;border-radius:8px;background:var(--desk)}.dupi button{min-height:28px;font-size:12px}.dupi.gone{opacity:.4}
+#pre{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:200;padding:12px}#pre[hidden]{display:none}#pre .card{max-height:92vh;overflow:auto;display:grid;gap:10px;width:min(980px,100%)}
+.preh{margin:8px 0 2px;font-size:16px}.preg{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+.prei{position:relative;width:112px;height:112px;border-radius:9px;overflow:hidden;cursor:pointer;border:3px solid transparent;background:var(--desk);padding:0}.prei img{width:100%;height:100%;object-fit:cover;display:block}
+.prei.x{border-color:#c0392b}.prei.x img{opacity:.45}.prei.x::after{content:'✕';position:absolute;top:4px;right:6px;color:#fff;font-weight:800;text-shadow:0 0 3px #000}
+.prei.best{border-color:#2e7d4f}.prei.best::after{content:'★ la plus nette';position:absolute;left:4px;bottom:4px;font-size:10px;background:#2e7d4f;color:#fff;border-radius:6px;padding:1px 5px}
+@media(max-width:600px){.prei{width:calc(33.3% - 4px);height:auto;aspect-ratio:1}}
 #chk{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:21}#chk[hidden]{display:none!important}
 .card.wide{max-width:640px;max-height:86vh;overflow:auto}#chkl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #chkl li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}#chkl li.info{opacity:.8}#chkl li button{min-height:30px}
@@ -343,6 +349,8 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 <h3>2. Composer l'album</h3><table><tr><td>← →</td><td>Page précédente / suivante</td></tr><tr><td>Cmd+Z / Cmd+Maj+Z</td><td>Annuler / rétablir</td></tr><tr><td>Glisser une page</td><td>Dans la colonne de gauche, pour la déplacer (appui long sur iPad)</td></tr><tr><td>Glisser une photo</td><td>Dans son cadre : recadrer. Maintenir ½ s puis lâcher sur une autre : échanger</td></tr><tr><td>Molette / Zoom</td><td>Agrandir la photo dans son cadre</td></tr><tr><td>Photo choisie</td><td>Filtre : noir et blanc, sépia, chaud, lumineux, doux, vif</td></tr><tr><td>Texte choisi</td><td>Police, taille, couleur, « Ombre » pour le lire sur une photo, idée de légende (lieu · date)</td></tr><tr><td>+ Décor</td><td>Tampon date, washi tape, coins photo, fleur, nuage, cœur, avion</td></tr><tr><td>Pointillé rouge</td><td>Zone de sécurité : garde les textes à l'intérieur</td></tr></table>
 <h3>Avant d'imprimer</h3><table><tr><td>Feuilleter</td><td>L'album en grand, en simple ou double page (← → , Échap)</td></tr><tr><td>Vérifier</td><td>Cases vides, photos floues, textes trop au bord, nombre de pages</td></tr><tr><td>Exporter</td><td>ZIP d'images ou PDF, 300 dpi, fond perdu 3 ou 5 mm, originaux du Mac pour la meilleure qualité</td></tr><tr><td>Sauvegarder</td><td>Exporter → Sauvegarder le projet : un fichier à garder dans iCloud Drive</td></tr></table>
 <div class="grp" style="justify-content:flex-end"><button id="helpx" class="pri">Fermer</button></div></div></div>
+<div id="pre" hidden><div class="card wide" role="dialog" aria-modal="true" aria-labelledby="pret"><h2 id="pret">✨ Pré-tri automatique</h2><p id="presum" style="margin:0"></p><div class="pbar" id="prebar"><i></i></div><div id="prel"></div>
+  <div class="grp" style="justify-content:flex-end;position:sticky;bottom:0;background:var(--panel);padding-top:8px"><button id="prex">Fermer</button><button id="prego" class="pri" disabled>Écarter</button></div></div></div>
 <div id="dups" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Doublons</h2><p id="dupsum" style="margin:0;font-weight:600"></p><div id="dupl"></div><div class="grp" style="justify-content:flex-end"><button id="dupx" class="pri">Fermer</button></div></div></div>
 <div id="chk" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Vérifier avant d'imprimer</h2><p id="chks" style="margin:0;font-weight:600"></p><ul id="chkl"></ul><div class="grp" style="justify-content:flex-end"><button id="chkx" class="pri">Fermer</button></div></div></div>
 <script>
@@ -1062,6 +1070,35 @@ function dupAct(a,id){const al=AL(),p=byId(id);let n=0;al.pages.forEach(q=>{let 
   sel=null;renderAlbum();renderHead();changed();toast(a==='del'?'Retirée de l\'album et ajoutée à la liste « À supprimer ».':'Retirée de l\'album (elle reste dans tes photos). Cmd+Z pour annuler.')}
 $('#dups').addEventListener('click',e=>{if(e.target.id==='dups'||e.target.id==='dupx'){$('#dups').hidden=true;return}const b=e.target.closest('[data-dup]');if(b)dupAct(b.dataset.dup,b.closest('.dupi').dataset.id)});
 
+/* ---------- pré-tri automatique ---------- */
+async function thumbBlob(p){if(CL){if(!p.t)return null;try{const r=await fetch('/_blob/'+p.t);return r.ok?await r.blob():null}catch(e){return null}}return getBlob(p.id+'t')}
+const QUAL=new Map();
+async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;try{const b=await thumbBlob(p);if(b){const bm=await createImageBitmap(b),W=96,H=Math.max(8,Math.round(96*bm.height/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,W,H);if(bm.close)bm.close();
+    const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let sum=0;for(let i=0;i<W*H;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i]}
+    let lv=0,lm=0,n=0;const L=[];for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx,v=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];L.push(v);lm+=v;n++}lm/=n;for(const v of L)lv+=(v-lm)*(v-lm);
+    const s16=[];for(let y=0;y<8;y++)for(let xx=0;xx<8;xx++){const yy=Math.floor((y+.5)*H/8),x2=Math.floor((xx+.5)*W/8);s16.push(g[yy*W+x2])}const m16=s16.reduce((a,b)=>a+b,0)/64;
+    q={sharp:lv/n,bright:sum/(W*H),v:s16.map(v=>v-m16)}}}catch(e){}QUAL.set(p.id,q);return q}
+const qdist=(a,b)=>{let d=0;for(let i=0;i<64;i++)d+=Math.abs(a.v[i]-b.v[i]);return d/64};
+let preSel=null;
+async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip(p,a.trip)).sort((x,y)=>x.date-y.date);
+  $('#pre').hidden=false;$('#prel').innerHTML='';$('#prego').disabled=true;const bar=$('#prebar');bar.hidden=false;const sum=$('#presum');
+  const qs=[];for(let i=0;i<ps.length;i++){if(i%10===0){sum.textContent=`J'analyse tes photos… ${i} / ${ps.length}`;bar.firstChild.style.width=(i/ps.length*100)+'%';await new Promise(r=>setTimeout(r,0));if($('#pre').hidden)return}qs.push(await quality(ps[i]))}
+  bar.hidden=true;const ok=ps.map((p,i)=>[p,qs[i]]).filter(x=>x[1]);const sh=ok.map(x=>x[1].sharp).sort((a,b)=>a-b),med=sh[Math.floor(sh.length/2)]||0;
+  // rafales : photos prises à moins d'une minute d'écart et qui se ressemblent
+  const groups=[];let cur=null;for(let i=0;i<ok.length;i++){const[p,q]=ok[i],prev=i?ok[i-1]:null;if(prev&&p.date-prev[0].date<=60000&&qdist(q,prev[1])<=22){if(!cur){cur=[prev];groups.push(cur)}cur.push(ok[i])}else cur=null}
+  const inG=new Set(),X=new Set(),best=new Set();for(const g of groups){const b=g.reduce((m,x)=>x[1].sharp>m[1].sharp?x:m);best.add(b[0].id);for(const x of g){inG.add(x[0].id);if(x!==b)X.add(x[0].id)}}
+  const dark=ok.filter(([p,q])=>!inG.has(p.id)&&q.bright<22).map(x=>x[0]),blur=ok.filter(([p,q])=>!inG.has(p.id)&&med&&q.sharp<med*.22&&!dark.includes(p)).map(x=>x[0]);
+  blur.forEach(p=>X.add(p.id));dark.forEach(p=>X.add(p.id));preSel=X;
+  const tile=p=>`<button class="prei${X.has(p.id)?' x':''}${best.has(p.id)?' best':''}" data-pid="${p.id}" title="${esc(new Date(p.date).toLocaleString('fr-FR'))} — clique pour garder ou écarter"><img data-id="${p.id}" alt=""></button>`;
+  let h='';if(groups.length)h+=`<h3 class="preh">Rafales et doublons (${groups.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Dans chaque groupe, je garde la plus nette (★) et je propose d'écarter les autres.</p>`+groups.map(g=>`<div class="preg">${g.map(x=>tile(x[0])).join('')}</div>`).join('');
+  if(blur.length)h+=`<h3 class="preh">Probablement floues (${blur.length})</h3><div class="preg">${blur.map(tile).join('')}</div>`;
+  if(dark.length)h+=`<h3 class="preh">Trop sombres (${dark.length})</h3><div class="preg">${dark.map(tile).join('')}</div>`;
+  $('#prel').innerHTML=h||'<p>Rien à signaler : pas de rafale, ni de photo floue ou trop sombre. Tu peux trier tranquillement.</p>';hydrate($('#prel'));preUpd(ps.length)}
+function preUpd(n){const k=preSel?preSel.size:0;$('#presum').textContent=k?`${k} photo${k>1?'s':''} proposée${k>1?'s':''} à écarter. Clique sur une photo pour changer d'avis. Tout reste annulable.`:($('#prel .prei')?'Aucune photo sélectionnée.':'');const b=$('#prego');b.disabled=!k;b.textContent=k?`Écarter ces ${k} photo${k>1?'s':''}`:'Écarter'}
+$('#pre').addEventListener('click',e=>{if(e.target.id==='pre'||e.target.id==='prex'){$('#pre').hidden=true;return}const t=e.target.closest('.prei');if(t&&preSel){const id=t.dataset.pid;if(preSel.has(id)){preSel.delete(id);t.classList.remove('x')}else{preSel.add(id);t.classList.add('x')}preUpd();return}
+  if(e.target.id==='prego'&&preSel&&preSel.size){const done=[];for(const id of preSel){const p=byId(id);if(p&&p.st==='new'){done.push({id,st:p.st,fav:p.fav});p.st='no'}}$('#pre').hidden=true;changed();renderAll();
+    toast(`${done.length} photo${done.length>1?'s':''} écartée${done.length>1?'s':''}. Il t'en reste ${albStats(AL()).todo} à trier.`,'Annuler',()=>{for(const h of done){const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav}}changed();renderAll()})}});
+
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
@@ -1122,11 +1159,11 @@ function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classLi
   if(tab==='tri'){const sorted=st.n-st.todo,pc=st.n?Math.round(sorted/st.n*100):0;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${sorted} / ${st.n} photos triées · ${st.fav} coup${st.fav>1?'s':''} de cœur</span><div class="pbar" aria-hidden="true"><i style="width:${pc}%"></i></div>
       <span class="mute">${st.todo?'→ garder · ← écarter · ↑ coup de cœur · ↓ passer':'Tri terminé ✓'}</span>
-      <span class="sp">${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
+      <span class="sp">${st.todo>=20?'<button data-nx="pre" title="Repère les rafales, doublons, photos floues ou trop sombres, et te propose de les écarter d\'un coup">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
   else{const np=st.pages,odd=np%2;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${np} page${np>1?'s':''}${np&&odd?' · <span title="La plupart des imprimeurs demandent un nombre pair de pages">nombre impair</span>':''}${st.todo?` · <a href="#" data-nx="tri">${st.todo} photo${st.todo>1?'s':''} encore à trier</a>`:''}</span>
       <span class="sp">${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier avant d\'imprimer</button>':st.keep?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
-$('#nextbar').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.preventDefault();const k=b.dataset.nx;
+$('#nextbar').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.preventDefault();const k=b.dataset.nx;if(k==='pre')return openPre();
   if(k==='tri')return setTab('tri');if(k==='alb')return setTab('alb');if(k==='auto'){if(tab!=='alb')setTab('alb');return autofill()}if(k==='photos')return toPhotos(AL());if(k==='even'){const P=AL().pages,i=Math.max(1,P.length-1);P.splice(i,0,newPage('text'));pi=i;changed();renderAlbum();return toast('Page libre ajoutée avant la dernière : écris-y un mot ou ajoute une photo.')}if(k==='book')return bkOpen();if(k==='chk')return openCheck();if(k==='exp')return $('#exp').click()});
 /* ---------- ma carte ---------- */
 let WM=null,WMg=null,wOff=new Set(),wFit=true;const WCOL=['#e8492f','#2f6fe8','#1e9e5a','#a54be0','#e89a2f','#0fa3b1','#d6336c','#6b7a1f','#7a5af8','#8a5a2b'];
