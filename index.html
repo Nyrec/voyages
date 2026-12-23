@@ -141,7 +141,7 @@ body.dropping #empty,body.dropping .view{outline:3px solid var(--acc);outline-of
 .tsteps{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}.tsteps span{padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute)}.tsteps span.done{background:#e6f4ea;color:#1e6b34}
 .tacts{display:flex;flex-direction:column;gap:8px;margin-top:auto}.tacts .pri{justify-content:center;min-height:44px;white-space:normal}.tacts .pri.ok{background:#2e7d4f;border-color:#2e7d4f;color:#fff}.ttools{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}.ttools .tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:6px 2px;font-size:12px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ttools .tool span{font-size:18px;line-height:1}.tcard.fin .tcov{aspect-ratio:16/7}.tcard.fin{opacity:.92}
 .tcard.new{border-style:dashed;border-width:2px;background:transparent;box-shadow:none;display:grid;place-content:center;text-align:center;padding:22px;gap:10px;min-height:220px;white-space:normal;cursor:pointer;font:inherit;color:inherit}
-@media(max-width:1500px){#stat{display:none}}@media(max-width:1320px){#saved,#store{display:none}}#bookb,#chkb{display:none}
+@media(max-width:1500px){#stat{display:none}}@media(max-width:1320px){#saved{display:none}}#bookb,#chkb{display:none}
 .tcard.det{border-style:dashed}
 .hsec{margin:26px 0 10px;font-size:17px;font-weight:600}
 .welcome{max-width:640px;margin:30px auto;text-align:center;display:grid;gap:14px}.welcome h2{margin:0;font:600 clamp(38px,6vw,56px)/1 Caveat,cursive}
@@ -392,6 +392,7 @@ let tri={mode:'one',filter:'new',cur:null,pl:'',city:'',end:false},tfilt='fav',t
 
 /* ---------- stockage ---------- */
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('album-angele',1);r.onupgradeneeded=()=>{r.result.createObjectStore('blobs');r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function idbDelK(st,k){if(!idb)return Promise.resolve();return new Promise(res=>{try{const tx=idb.transaction(st,'readwrite');tx.objectStore(st).delete(k);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(e){res(false)}})}
 function idbPut(st,k,v){if(!idb)return Promise.resolve();return new Promise(res=>{try{const tx=idb.transaction(st,'readwrite');tx.objectStore(st).put(v,k);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(e){res(false)}})}
 function idbGet(st,k){if(!idb)return Promise.resolve(null);return new Promise(res=>{try{const r=idb.transaction(st).objectStore(st).get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function idbClear(){if(!idb)return Promise.resolve();return new Promise(res=>{try{const tx=idb.transaction(['blobs','kv'],'readwrite');tx.objectStore('blobs').clear();tx.objectStore('kv').clear();tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
@@ -444,7 +445,7 @@ function startCloud(db,as){CL={db,as};S={photos:[],albums:[{id:'a1',name:'Mon al
   renderAll()}
 async function putBlob(k,b){if(idb&&await idbPut('blobs',k,b))return;mem.set(k,b)}
 async function getBlob(k){if(CL){const p=byId(k.slice(0,-1)),kind=k.slice(-1);if(!p||!p[kind])return null;try{const r=await fetch('/_blob/'+p[kind]);return r.ok?await r.blob():null}catch(e){return null}}return mem.get(k)||await idbGet('blobs',k)}
-async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);const b=await getBlob(id+k);if(!b)return'';const u=URL.createObjectURL(b);m.set(id,u);return u}
+async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);const b=await getBlob(id+k);if(!b)return k==='f'?url(id,'t'):'';const u=URL.createObjectURL(b);m.set(id,u);return u}
 function loadImg(im){const id=im.dataset.id;url(id,'t').then(u=>{if(u&&!im.src)im.src=u;if(im.dataset.k==='f')url(id,'f').then(f=>{if(f)im.src=f})})}
 // les vignettes ne se chargent qu'à l'approche de l'écran : une grille de 2000 photos reste fluide
 const imgIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){imgIO.unobserve(e.target);loadImg(e.target)}},{rootMargin:'800px 0px'}):null;
@@ -1251,6 +1252,13 @@ document.querySelectorAll('.nvmac').forEach(x=>{if(!isMac())x.hidden=true});
 $('#nvf').addEventListener('submit',e=>{e.preventDefault();$('#nv [data-nv=f]').click()});
 $('#nv').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#nv').hidden=true}});
 $('#curtrip').onclick=()=>setTab('home');
+// libérer de la place : les photos écartées/supprimées gardent leur vignette, les autres hors album sont allégées ; celles des albums restent en pleine qualité
+$('#store').addEventListener('click',async e=>{if(!e.target.closest('#freeb')||busy||CL)return;busy=true;const b=e.target.closest('#freeb');const before=(await navigator.storage.estimate()).usage;
+  const inAlb=new Set();S.albums.forEach(a=>a.pages.forEach(pg=>pg.slots.forEach(x=>x&&x.pid&&inAlb.add(x.pid))));let n=0;const ps=S.photos.slice();
+  try{for(let i=0;i<ps.length;i++){const p=ps[i];if(i%10===0){b.textContent=`Je fais de la place… ${i} / ${ps.length}`;await new Promise(r=>setTimeout(r,0))}if(inAlb.has(p.id)||p.fav)continue;
+      if(p.st==='del'||p.st==='no'){if(await idbGet('blobs',p.id+'f')){await idbDelK('blobs',p.id+'f');urls.f.delete(p.id);n++}continue}
+      const f=await idbGet('blobs',p.id+'f');if(f&&f.size>650e3){try{const bm=await createImageBitmap(f),nb=await scaleTo(bm,1800,.82);if(bm.close)bm.close();if(nb&&nb.size<f.size){await idbPut('blobs',p.id+'f',nb);urls.f.delete(p.id);n++}}catch(err){}}}}
+  finally{busy=false}const es2=await navigator.storage.estimate(),after=es2.usage;if(after<es2.quota*.75)$('#store').innerHTML='';else b.textContent=`⚠ Stockage presque plein (${mb(after)} / ${mb(es2.quota)}) · Libérer de la place`;toast(`${n} photo${n>1?'s':''} allégée${n>1?'s':''} : ${mb(Math.max(0,before-after))} libérés. Les photos de tes albums et tes coups de cœur gardent leur pleine qualité.`)});
 $('#cm').addEventListener('click',async e=>{if(e.target.id==='cm'||e.target.closest('[data-cm=x]'))return $('#cm').hidden=true;
   if(e.target.closest('[data-cm=dl]')){const ps=S.photos.filter(p=>p.st!=='del').map(p=>{const o=Object.assign({id:p.id},p);delete o.t;delete o.f;return o});
     const o={voyagesTri:1,date:Date.now(),photos:ps,albums:S.albums,cur:S.cur};
@@ -1457,7 +1465,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!busy)$('#mod
   idb=await idbOpen();const st=await idbGet('kv','state');if(st){try{const o=JSON.parse(st);if(o&&o.photos&&o.album&&!o.albums){o.albums=[{id:'a1',name:'Album 1',format:o.album.format||'square',pages:o.album.pages||[]}];o.cur='a1';delete o.album}if(o&&o.photos&&o.albums&&o.albums.length)S=o}catch(e){}}
   if(S.photos.some(p=>p.st==='new'))tri.filter='new';else if(S.photos.length)tri.filter='keep';
   renderAll();backupNudge();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter';
-  try{if(navigator.storage&&navigator.storage.persist){const pe=await navigator.storage.persisted()||await navigator.storage.persist();const es=navigator.storage.estimate?await navigator.storage.estimate():null;$('#store').textContent=es&&es.quota&&es.usage>es.quota*.8?'· Stockage presque plein ('+mb(es.usage)+')':'';$('#store').title=pe?'Le navigateur ne supprimera pas tes photos pour faire de la place.':'Le navigateur pourrait libérer cet espace s\'il manque de place : garde une sauvegarde du projet.'}}catch(e){}})();
+  try{if(navigator.storage&&navigator.storage.persist){const pe=await navigator.storage.persisted()||await navigator.storage.persist();const es=navigator.storage.estimate?await navigator.storage.estimate():null;$('#store').innerHTML=es&&es.quota&&es.usage>es.quota*.75?`<button id="freeb" title="Réduit les photos écartées, supprimées ou hors album pour libérer de la place" style="min-height:28px;padding:0 10px;font-size:13px;border-color:var(--acc);color:var(--acc)">⚠ Stockage presque plein (${mb(es.usage)} / ${mb(es.quota)}) · Libérer de la place</button>`:'';$('#store').title=pe?'Le navigateur ne supprimera pas tes photos pour faire de la place.':'Le navigateur pourrait libérer cet espace s\'il manque de place : garde une sauvegarde du projet.'}}catch(e){}})();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.morel button'))d.open=false})});
 window.addEventListener('beforeunload',e=>{if(importing||busy||$('#saved').textContent==='…'){e.preventDefault();e.returnValue=''}});
