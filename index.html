@@ -45,7 +45,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <div class="tabs" role="tablist" aria-label="Étapes"><button id="t-home" class="on" data-tab="home" role="tab" aria-selected="true"><span class="lf">Mes voyages</span><span class="ls">Voyages</span></button><button id="t-tri" data-tab="tri" role="tab" aria-selected="false"><span class="lf">1. Trier</span><span class="ls">Trier</span></button><button id="t-alb" data-tab="alb" role="tab" aria-selected="false"><span class="lf">2. Composer l'album</span><span class="ls">Album</span></button><button id="t-plan" data-tab="plan" role="tab" aria-selected="false"><span class="lf">Planning</span><span class="ls">Plan</span></button><button id="t-world" data-tab="world" role="tab" aria-selected="false"><span class="lf">Ma carte</span><span class="ls">Carte</span></button></div>
   <button id="curtrip" hidden title="Changer de voyage"></button>
   <span id="stat"></span><span id="saved"></span><span id="store"></span>
-  <button id="helpb" title="Aide et raccourcis clavier">?</button><button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
+  <button id="sbi" hidden title="Synchronisation">☁︎</button><button id="helpb" title="Aide et raccourcis clavier">?</button><button id="bookb" title="Voir l'album en grand, page par page (flèches du clavier)">Feuilleter</button><button id="chkb" title="Repérer ce qui pourrait poser problème à l'impression">Vérifier</button><button id="exp">Exporter</button>
 </header>
 <div id="nextbar" hidden role="region" aria-label="Prochaine étape"></div>
 <style>
@@ -170,6 +170,34 @@ body.intri #toast{bottom:96px}
 .wcountries{display:flex;flex-wrap:wrap;gap:6px}.wcountries span{padding:3px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px}
 @media(max-width:900px){#v-world{grid-template-columns:1fr;overflow:auto}#wmap{min-height:60vh}}
 .tcov.upc{background:linear-gradient(135deg,#ff8a5b,#e8492f 55%,#9c2a5a)}.tcov .upi{position:absolute;right:18px;top:12px;font-size:64px;color:#fff;opacity:.35;transform:rotate(-12deg)}
+.pseg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--line);padding:3px;border-radius:12px}.pseg button{min-height:34px;font-size:13px;padding:0 4px;border:0;background:transparent;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pseg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0003;font-weight:600}.pseg small{color:var(--mute);font-weight:500}.pseg small.warn{color:#fff;background:var(--acc);border-radius:9px;padding:0 6px}
+.nhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.nhead small{margin-left:auto;color:var(--mute);font-size:12px}
+.stay{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px}.stay.ok{border-color:#17945f99;background:color-mix(in srgb,#17945f 6%,transparent)}
+.srow1{display:flex;gap:6px;align-items:center}.srow1 .sn{flex:1;min-width:0;font-weight:600;min-height:32px}.srow1 button{min-height:30px;padding:0 8px}
+.srow2{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:13px}.srow2 select{min-height:30px;font-size:13px;width:auto}
+label.eur{display:inline-flex;align-items:center;gap:4px}label.eur input{width:80px;min-height:30px}label.chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.sgap{font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sgap button{margin-left:auto;min-height:30px;font-size:13px}
+.cost{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cost input[data-cf=n]{flex:1 1 150px;min-width:0}.cost select{flex:0 1 auto}.cost select,.cost input{min-height:30px;font-size:13px}.cost button{min-height:30px;padding:0 8px}.cost.ok input[data-cf=n]{opacity:.7}
+.brow{display:flex;justify-content:space-between;font-size:14px}.btot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12px;color:var(--mute)}.btot b{display:block;font-size:15px;color:var(--ink)}
+.bgt{display:flex;align-items:center;gap:6px;font-size:13px}.bgt input{width:100px;min-height:30px}.pbox .pbar{max-width:none;width:100%;height:8px;flex:none}
+.todo{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:6px;align-items:center}.todo .tn{min-width:0;border:0;background:transparent;font-weight:600;min-height:30px;padding:0}.todo.ok .tn{text-decoration:line-through;opacity:.55}.todo input[type=date]{min-height:30px;font-size:12px;width:128px}.todo button{min-height:28px;padding:0 8px}
+.due{font-size:12px;color:var(--mute);white-space:nowrap}.due.soon{color:#b9770e;font-weight:600}.due.late{color:var(--acc);font-weight:700}
+.bedpin{background:none;border:0}.bedpin b{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#fff;box-shadow:0 2px 6px #0006;font-size:16px}
+.sadd{justify-self:start}.tup{font-size:13px;color:var(--mute);margin-top:4px}.tup b.warn{color:var(--acc)}
+.hurg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--acc);border-radius:14px;padding:10px 14px;margin:0 0 16px;background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:14px}.hurg button{margin-left:auto}
+@media(max-width:600px){.todo{grid-template-columns:auto minmax(0,1fr) auto}.todo input[type=date]{grid-column:2}}
+.sbsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}.sbsteps code{font-size:12px;background:var(--line);padding:1px 5px;border-radius:5px;word-break:break-all}.sbsteps button{min-height:28px;font-size:13px;margin-left:4px}
+.sbform{display:flex;gap:8px;flex-wrap:wrap}.sbform input{flex:1;min-width:180px;min-height:40px}.sberr{margin:0;color:var(--acc);font-weight:600;font-size:14px}.sbst{display:grid;gap:6px}
+.sbdev{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}#sbqr svg{display:block;background:#fff;border-radius:8px}
+button.lnk{border:0;background:none;text-decoration:underline;min-height:0;padding:0 4px;font-size:13px;color:inherit}
+#sbi{min-height:30px;padding:0 10px;font-size:14px}#sbi.ok{color:#17945f}#sbi.busy{color:var(--mute)}#sbi.err{color:var(--acc);border-color:var(--acc)}#sbi.off{opacity:.6}
+body.viewer>*:not(#viewer):not(#toast){display:none!important}#viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+.vhead{display:flex;align-items:baseline;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}.vhead h1{margin:0;font:600 32px/1.1 Caveat,cursive}.vhead button{margin-left:auto;min-height:32px}
+.vbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px}#vmap{border-radius:16px;overflow:hidden;border:1px solid var(--line);min-height:300px}
+.vlist{overflow:auto;display:flex;flex-direction:column;gap:12px}.vlist>*{flex:none}.vit{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}.vit:last-child{border-bottom:0}
+.vit .n{width:22px;height:22px;border-radius:50%;color:#fff;font:600 12px/22px 'DM Sans',sans-serif;text-align:center}.vit small{display:block;color:var(--mute)}.vit.ok b{text-decoration:line-through;opacity:.6}.vit a{text-decoration:none}
+.vnight{padding:6px 12px;font-size:13px;color:var(--mute);border-top:1px dashed var(--line)}.vempty{max-width:420px;margin:15vh auto;text-align:center;padding:0 20px}
+@media(max-width:900px){.vbody{grid-template-columns:1fr;overflow:auto}#vmap{min-height:45vh}}
 #v-plan{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px 16px;min-height:0;overflow:hidden;flex:1}#v-plan[hidden]{display:none}
 #pmap{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--desk);min-height:420px}#pside{overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:20px;min-height:0}#pside>*{flex:none}
 .phd h2{margin:0;font:600 30px/1.1 Caveat,cursive}.phd .mute{font-size:13px}
@@ -184,8 +212,8 @@ body.intri #toast{bottom:96px}
 .ptools{display:flex;gap:6px;flex-wrap:wrap}.ptools button{min-height:32px;font-size:13px;padding:0 10px}.ptools button.on{background:transparent;border-color:var(--acc);color:var(--acc)}
 .pbox{border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;background:var(--panel)}.pbox>button{justify-content:flex-start;text-align:left;min-height:36px;height:auto;padding:7px 10px;font-size:13px;white-space:normal;line-height:1.3}
 .pbox textarea{width:100%;min-height:150px;font:13px/1.45 'DM Sans',sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(#pmap,#wmap) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}:root:not([data-theme=light]) .leaflet-control-attribution{background:#000a!important;color:#bbb}}
-:root[data-theme=dark] :is(#pmap,#wmap) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}:root[data-theme=dark] .leaflet-control-attribution{background:#000a!important;color:#bbb}.pin b{display:grid;place-items:center;width:26px;height:26px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);color:#fff;font:700 12px 'DM Sans';box-shadow:0 2px 6px #0006;border:2px solid #fff}.pin b span{transform:rotate(45deg)}.pin.ok b{opacity:.55}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(#pmap,#wmap,#vmap) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}:root:not([data-theme=light]) .leaflet-control-attribution{background:#000a!important;color:#bbb}}
+:root[data-theme=dark] :is(#pmap,#wmap,#vmap) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}:root[data-theme=dark] .leaflet-control-attribution{background:#000a!important;color:#bbb}.pin b{display:grid;place-items:center;width:26px;height:26px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);color:#fff;font:700 12px 'DM Sans';box-shadow:0 2px 6px #0006;border:2px solid #fff}.pin b span{transform:rotate(45deg)}.pin.ok b{opacity:.55}
 @media(max-width:900px){#v-plan{grid-template-columns:1fr;overflow:auto}#pmap{min-height:50vh}}
 </style>
 <section id="v-plan" hidden aria-label="Planning du voyage"><div id="pmap" role="application" aria-label="Carte des lieux à voir"></div><aside id="pside"></aside></section>
@@ -420,7 +448,7 @@ let CL=null,cloudReady=false;const synced={p:new Map(),a:new Map()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
 const pickP=p=>({name:p.name,size:p.size,date:p.date,w:p.w,h:p.h,st:p.st,fav:!!p.fav,edit:!!p.edit,lat:p.lat,lon:p.lon,pl:p.pl,co:p.co,est:p.est||0,t:p.t,f:p.f});
-const pickA=a=>({name:a.name,format:a.format,pages:a.pages,trip:a.trip||null,dedic:a.dedic,ord:a.ord||0,plan:a.plan||[],fin:!!a.fin});
+const pickA=a=>({name:a.name,format:a.format,pages:a.pages,trip:a.trip||null,dedic:a.dedic,ord:a.ord||0,plan:a.plan||[],fin:!!a.fin,stays:a.stays||[],costs:a.costs||[],todos:a.todos||[],budget:a.budget||0});
 const setStat=t=>{$('#saved').textContent=t};
 async function withRetry(fn){for(let i=0;;i++){try{return await fn()}catch(e){const c=e&&e.code;if(i<4&&(c==='resource_exhausted'||c==='unavailable'||c==='rate_limited'||c==='store_unavailable')){await sleep(800*(i+1)+Math.random()*400);continue}throw e}}}
 const upAsset=b=>withRetry(async()=>(await CL.as.upload(b,{type:'image/jpeg'})).id);
@@ -464,7 +492,7 @@ function startCloud(db,as){CL={db,as};S={photos:[],albums:[{id:'a1',name:'Mon al
   renderAll()}
 async function putBlob(k,b){if(idb&&await idbPut('blobs',k,b))return;mem.set(k,b)}
 async function getBlob(k){if(CL){const p=byId(k.slice(0,-1)),kind=k.slice(-1);if(!p||!p[kind])return null;try{const r=await fetch('/_blob/'+p[kind]);return r.ok?await r.blob():null}catch(e){return null}}return mem.get(k)||await idbGet('blobs',k)}
-async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);const b=await getBlob(id+k);if(!b)return k==='f'?url(id,'t'):'';const u=URL.createObjectURL(b);m.set(id,u);return u}
+async function url(id,k){if(CL){const p=byId(id);return p&&p[k]?'/_blob/'+p[k]:''}const m=urls[k];if(m.has(id))return m.get(id);let b=await getBlob(id+k);if(!b&&sbOn())b=await sbGetBlob(id,k);if(!b)return k==='f'?url(id,'t'):'';const u=URL.createObjectURL(b);m.set(id,u);return u}
 function loadImg(im){const id=im.dataset.id;url(id,'t').then(u=>{if(u&&!im.src)im.src=u;if(im.dataset.k==='f')url(id,'f').then(f=>{if(f)im.src=f})})}
 // les vignettes ne se chargent qu'à l'approche de l'écran : une grille de 2000 photos reste fluide
 const imgIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){imgIO.unobserve(e.target);loadImg(e.target)}},{rootMargin:'800px 0px'}):null;
@@ -474,7 +502,7 @@ let chan=null;try{chan=new BroadcastChannel('voyages')}catch(e){}
 async function pullIfNewer(){if(CL||!idb||drag||pdrag)return false;const st=await idbGet('kv','state');if(!st)return false;let o;try{o=JSON.parse(st)}catch(e){return false}
   if((o.rev||0)>(S.rev||0)){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#stage .tx'))return false;S=o;sel=null;if(!S.albums.some(a=>a.id===S.cur))S.cur=S.albums[0].id;if(pi>=AL().pages.length)pi=0;U.aid=null;renderAll();return true}return false}
 if(chan)chan.onmessage=()=>pullIfNewer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIfNewer()});window.addEventListener('focus',()=>pullIfNewer());
-function save(){snapUndo();if(CL){try{localStorage.setItem('voy-cur',S.cur)}catch(e){}if(cloudReady)queueFlush();return}clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(async()=>{if(await pullIfNewer()){toast('L\'album avait été modifié dans un autre onglet : je l\'ai rechargé. Refais ta dernière modification si elle n\'apparaît pas.');return}S.rev=(S.rev||0)+1;const ok=idb&&await idbPut('kv','state',JSON.stringify(S));if(ok&&chan)try{chan.postMessage(S.rev)}catch(e){}$('#saved').textContent=ok?'Enregistré dans ce navigateur ✓':'Non enregistré : stockage indisponible';if(!ok&&!saveFailNoted){saveFailNoted=true;toast('Attention : ce navigateur refuse d\'enregistrer (stockage plein ou navigation privée). Fais « Exporter → Sauvegarder le projet » pour ne rien perdre.')}if(ok)saveFailNoted=false;renderHead()},500)}
+function save(){snapUndo();if(CL){try{localStorage.setItem('voy-cur',S.cur)}catch(e){}if(cloudReady)queueFlush();return}clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(async()=>{if(await pullIfNewer()){toast('L\'album avait été modifié dans un autre onglet : je l\'ai rechargé. Refais ta dernière modification si elle n\'apparaît pas.');return}S.rev=(S.rev||0)+1;const ok=idb&&await idbPut('kv','state',JSON.stringify(S));if(ok&&chan)try{chan.postMessage(S.rev)}catch(e){}$('#saved').textContent=ok?'Enregistré dans ce navigateur ✓':'Non enregistré : stockage indisponible';if(ok)sbSoon();if(!ok&&!saveFailNoted){saveFailNoted=true;toast('Attention : ce navigateur refuse d\'enregistrer (stockage plein ou navigation privée). Fais « Exporter → Sauvegarder le projet » pour ne rien perdre.')}if(ok)saveFailNoted=false;renderHead()},500)}
 
 /* ---------- import ---------- */
 async function exifInfo(f){const out={};try{const v=new DataView(await f.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return out;let o=2;
@@ -696,7 +724,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
     <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><span class="lbl">Format</span><select id="fmt">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
   <div class="grp"><button class="${al.pages.length?'':'pri'}" data-a="auto" title="Place tes coups de cœur (1 à 4 par page) avec une page de titre et une carte à chaque ville">${al.pages.length?'Compléter automatiquement':'Remplir automatiquement'}</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button><button data-a="add">+ Ajouter une page</button>
-    <details class="more"><summary>Plus ▾</summary><div class="morel"><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte du trajet</button><button data-a="stats" title="Jours, villes, kilomètres, photos…">+ Page « Le voyage en chiffres »</button><button data-a="chapmaps" title="Ajoute (ou refait) une carte zoomée sur chaque ville dans les pages de chapitre">Cartes des étapes</button><button data-a="dups" title="Trouve les photos presque identiques dans l'album">Chercher les doublons</button></div></details></div>
+    <details class="more"><summary>Plus ▾</summary><div class="morel"><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte du trajet</button>${(al.plan||[]).length?'<button data-a="plancap" title="Écrit le nom du lieu du planning dans les légendes vides des pages">📍 Légendes depuis le planning</button>':''}<button data-a="stats" title="Jours, villes, kilomètres, photos…">+ Page « Le voyage en chiffres »</button><button data-a="chapmaps" title="Ajoute (ou refait) une carte zoomée sur chaque ville dans les pages de chapitre">Cartes des étapes</button><button data-a="dups" title="Trouve les photos presque identiques dans l'album">Chercher les doublons</button></div></details></div>
   <span class="mute">Garde les textes à l'intérieur du pointillé rouge : le bord peut être rogné à l'impression.</span>`}
 function renderPages(){const[W,H]=dims(),k=118/Math.max(W,H);const el=$('#pages');
   el.innerHTML=AL().pages.length?'<p class="mute" style="font-size:12px;margin:0;text-align:center">Glisse une page pour la déplacer</p>'+AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':pg.back?'Dos':'Page '+(i+1)}</span></button>`).join(''):'<p class="mute">Aucune page pour l\'instant.</p>';
@@ -784,7 +812,7 @@ function autofill(){const used=usedSet(),al=AL(),anyFav=S.photos.some(p=>p.st===
       grp.sort((a,b)=>a.date-b.date);
       const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
-      const capt=(c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id)}
+      const ppn=planPlaceFor(grp,al),capt=(ppn||c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id);if(ppn&&pg.texts[0])pg.texts[0].text=ppn}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
    pages.push(bk0||backPage(ps))}
@@ -795,7 +823,7 @@ function autofill(){const used=usedSet(),al=AL(),anyFav=S.photos.some(p=>p.st===
 function wrap(ctx,text,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const w of para.split(' ')){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxW&&line){out.push(line);line=w}else line=tt}out.push(line)}return out}
 async function renderCanvas(pg,dpi){const[W,H]=dims(),kk=dpi/25.4,CW=Math.round(W*kk),CH=Math.round(H*kk),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
   x.fillStyle=pg.bg;x.fillRect(0,0,CW,CH);
-  const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const b=ORIG.get(ph.name+'|'+ph.size)||await getBlob(ph.id+'f');if(!b)continue;
+  const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const b=ORIG.get(ph.name+'|'+ph.size)||await getBlob(ph.id+'f')||(sbOn()?await sbGetBlob(ph.id,'f'):null);if(!b)continue;
     const bmp=await createImageBitmap(b),r=rs[i],rx=r[0]/100*CW,ry=r[1]/100*CH,rw=r[2]/100*CW,rh=r[3]/100*CH,bx=box(r,ph,s);
     x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();if(s.fx&&canFilter)x.filter=FX[s.fx][1];x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(s.fx&&!canFilter)fxPixels(x,rx,ry,rw,rh,s.fx);if(bmp.close)bmp.close()}
   for(const t of pg.texts){if(t.deco){await drawDeco(x,t,CW,CH);continue}if(!t.text.trim())continue;const fp=t.size*.3528*kk,lh=fp*1.25,f=`${fp}px "${t.font}"`;try{await document.fonts.load(f,t.text)}catch(e){}
@@ -940,7 +968,7 @@ async function restorePick(f){const msg=$('#mmsg');if(CL){msg.textContent='Resta
 async function restoreGo(){if(!rstZip||busy)return;busy=true;const{z,o}=rstZip,bar=$('#mprog'),sp=bar.querySelector('span'),bi=bar.querySelector('i'),msg=$('#mmsg');bar.hidden=false;
   try{const fs=Object.values(z.files).filter(f=>!f.dir&&f.name.startsWith('img/'));for(let i=0;i<fs.length;i++){if(i%20===0){sp.textContent=`Images ${i} / ${fs.length}…`;bi.style.width=(i/fs.length*100)+'%';await new Promise(r=>setTimeout(r,0))}
       const ab=await fs[i].async('arraybuffer');await putBlob(fs[i].name.slice(4),new Blob([ab],{type:'image/jpeg'}))}
-    const rev=(S.rev||0)+1;S=o.state;S.rev=rev;urls.t.clear();urls.f.clear();await idbPut('kv','state',JSON.stringify(S));if(chan)try{chan.postMessage(S.rev)}catch(e){}
+    const rev=(S.rev||0)+1;S=o.state;S.rev=rev;SB.synced=new Map();SB.cursor='';sbPersist();urls.t.clear();urls.f.clear();await idbPut('kv','state',JSON.stringify(S));if(chan)try{chan.postMessage(S.rev)}catch(e){}
     rstZip=null;bi.style.width='100%';sp.textContent='Restauré.';msg.textContent='La sauvegarde est restaurée.';pi=0;sel=null;renderAll()}
   catch(e){msg.textContent='La restauration a échoué : '+(e&&e.message||e)}busy=false}
 
@@ -978,7 +1006,7 @@ function geoLookup(k,lat,lon){return geoBusy=geoBusy.then(async()=>{if(geoCache[
   geoCache[k]=j.name||a.tourism||a.attraction||a.leisure||a.amenity||a.natural||a.beach||a.neighbourhood||a.suburb||a.quarter||a.village||a.town||'';try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}await sleep(1100)})}
 function suggestFor(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return null;ps.sort((a,b)=>a.date-b.date);
   const g=ps.find(p=>p.lat!=null),k=g&&('s'+g.lat.toFixed(3)+','+g.lon.toFixed(3)),poi=k&&geoCache[k]||'';const city=cityOf(ps[0])||(g&&cityOf(g))||'';
-  const d=new Date(ps[0].date),ds=d.getDate()+' '+d.toLocaleDateString('fr-FR',{month:'long'});const place=poi&&poi!==city?poi:city;
+  const d=new Date(ps[0].date),ds=d.getDate()+' '+d.toLocaleDateString('fr-FR',{month:'long'});const place=planPlaceFor(ps,AL())||(poi&&poi!==city?poi:city);
   if(g&&geoCache[k]===undefined)geoLookup(k,g.lat,g.lon).then(()=>{if(curPage()===pg&&sel&&sel.type==='text')renderCtx()});return(place?place+' · ':'')+ds}
 
 /* ---------- glisser les pages au toucher (iPad) ---------- */
@@ -1106,7 +1134,7 @@ const inKR=x=>x.lat>33&&x.lat<38.7&&x.lon>124.5&&x.lon<131.2;
 const pCol=d=>d==null?'#6c6a73':DCOL[d%DCOL.length];
 const pDist=items=>{let k=0;for(let i=1;i<items.length;i++)k+=kmLL(items[i-1],items[i]);return k};
 const gUrl=x=>`https://www.google.com/maps/search/?api=1&query=${x.lat.toFixed(6)},${x.lon.toFixed(6)}`;
-const kUrl=x=>`https://map.kakao.com/link/map/${encodeURIComponent(x.n.replace(/,/g,' '))},${x.lat.toFixed(6)},${x.lon.toFixed(6)}`;
+const kUrl=x=>`https://map.kakao.com/link/map/${encodeURIComponent(String(x.n||'Lieu').replace(/,/g,' '))},${x.lat.toFixed(6)},${x.lon.toFixed(6)}`;
 const pl$=n=>n>1?'x':'';
 function pSave(){save();renderHead()}
 function planOrdered(a){const days=planDays(a),pl=a.plan||[];return{days,groups:[...days.map((t,i)=>({i,t,items:pl.filter(x=>x.d===i)})),{i:null,items:pl.filter(x=>x.d==null||x.d>=days.length)}]}}
@@ -1146,21 +1174,23 @@ async function renderPlan(side=true){const LF=()=>window.L;
   if(side){const it=x=>{const ph=near.get(x.id).length,seen=!up&&ph;return`<div class="pit${x.ok?' ok':''}${seen?' seen':''}" data-pid="${x.id}"><span class="n" draggable="true" title="Glisse pour déplacer" style="background:${pCol(x.d)}">${nums.get(x.id)}</span><input class="pn" value="${esc(x.n)}" aria-label="Nom du lieu">${days.length?`<select data-pp="day" aria-label="Jour"><option value="">À placer</option>${days.map((t,i)=>`<option value="${i}"${x.d===i?' selected':''}>Jour ${i+1}</option>`).join('')}</select>`:'<span></span>'}
     <input class="pnote" value="${esc(x.note||'')}" placeholder="Note : horaires, réservation, à manger…" aria-label="Note"><span class="pa">${ph?`<button data-pp="ph" class="pph" title="${up?`Tu y es déjà allé : ${ph} photo${ph>1?'s':''} prise${ph>1?'s':''} ici`:`${ph} photo${ph>1?'s':''} prise${ph>1?'s':''} ici pendant le voyage`}">📷 ${ph}</button>`:''}<button data-pp="up" title="Monter">▲</button><button data-pp="dn" title="Descendre">▼</button><button data-pp="ok" title="${x.ok?'Pas encore fait':'Fait ✓'}">${x.ok?'↺':'✓'}</button><button data-pp="go" title="Voir sur la carte">◎</button><button data-pp="rm" title="Retirer">✕</button></span></div>`};
     const route=items=>items.length>1?`https://www.google.com/maps/dir/${items.map(x=>x.lat.toFixed(5)+','+x.lon.toFixed(5)).join('/')}`:gUrl(items[0]);
-    $('#pside').innerHTML=`<div class="phd"><h2>${esc(a.name)}</h2><div class="mute">${days.length?esc(dRange(a,[]))+' · '+days.length+' jour'+(days.length>1?'s':'')+' · ':''}${a.plan.length} lieu${pl$(a.plan.length)} à voir</div><div class="ptools" style="margin-top:6px">${S.albums.length>1?`<button id="pcur">Changer de voyage ▾</button>`:''}<button id="pnext">＋ Prochain voyage</button></div>${up?'':`<div class="mute" style="font-size:12px;margin-top:6px">Ce voyage est déjà fait : les lieux où tu as pris des photos sont cerclés de vert.</div>`}</div>
+    const fk=pFocusKey(),sc=$('#pside').scrollTop;$('#pside').innerHTML=`<div class="phd"><h2>${esc(a.name)}</h2><div class="mute">${days.length?esc(dRange(a,[]))+' · '+days.length+' jour'+(days.length>1?'s':'')+' · ':''}${a.plan.length} lieu${pl$(a.plan.length)} à voir</div><div class="ptools" style="margin-top:6px">${S.albums.length>1?`<button id="pcur">Changer de voyage ▾</button>`:''}<button id="pnext">＋ Prochain voyage</button></div>${up?'':`<div class="mute" style="font-size:12px;margin-top:6px">Ce voyage est déjà fait : les lieux où tu as pris des photos sont cerclés de vert.</div>`}</div>
     ${days.length?'':`<form class="psearch" id="pdf"><input type="date" name="a" aria-label="Du"><input type="date" name="b" aria-label="Au"><button>Fixer les dates</button></form><p class="mute" style="margin:-6px 0 0;font-size:12px">Avec les dates, le planning se range jour par jour.</p>`}
-    <form class="psearch" id="psf"><input id="psq" type="search" placeholder="Ajouter un lieu : Gyeongbokgung, Séoul…" autocomplete="off" aria-label="Chercher un lieu"><button class="pri">Chercher</button></form>
+    ${pTabsHTML(a)}
+    ${pTab==='nuits'?planNuitsHTML(a,days):pTab==='todo'?planTodoHTML(a):`<form class="psearch" id="psf"><input id="psq" type="search" placeholder="Ajouter un lieu : Gyeongbokgung, Séoul…" autocomplete="off" aria-label="Chercher un lieu"><button class="pri">Chercher</button></form>
     <ul class="pres" id="pres"></ul>
     <div class="ptools"><button data-pt="imp" class="${pPanel==='imp'?'on':''}">📋 Importer une liste</button>${a.plan.length?`<button data-pt="share" class="${pPanel==='share'?'on':''}">↗ Partager</button>`:''}${days.length&&nU?`<button data-pt="auto" title="Range les lieux « À placer » par jour, en regroupant ceux qui sont proches">✨ Répartir dans les jours</button>`:''}</div>
     ${pPanel==='imp'?`<div class="pbox"><span class="mute" style="font-size:12px">Un lieu par ligne. Une ligne « Jour 3 » range les lieux suivants au jour 3 ; une ligne qui finit par « : » (ex. « Busan : ») aide à trouver ceux qui suivent.</span><textarea id="pimpt" placeholder="Jour 1&#10;Gyeongbokgung&#10;Bukchon Hanok Village&#10;Jour 5&#10;Busan :&#10;Beomeosa&#10;Igidae">${esc(pImpTxt)}</textarea><div class="ptools">${pImpRun?`<button data-pt="impstop">Arrêter</button>`:`<button class="pri" data-pt="impgo">Ajouter ces lieux</button>`}<span id="pimpst" class="mute" style="font-size:12px;align-self:center">${pImpRun?esc(pImpRun.msg):''}</span></div></div>`:''}
-    ${pPanel==='share'?`<div class="pbox"><button data-pt="copy">📋 Copier le planning (pour l'envoyer par message)</button><button data-pt="kml">🗺 Fichier pour Google My Maps ou Organic Maps (.kml)</button><span class="mute" style="font-size:12px">Le fichier .kml s'importe dans Google My Maps (puis s'affiche dans Google Maps sur ton téléphone) ou dans Organic Maps, qui marche sans connexion.</span></div>`:''}
+    ${pPanel==='share'?`<div class="pbox"><button data-pt="copy">📋 Copier le planning (pour l'envoyer par message)</button><button data-pt="kml">🗺 Fichier pour Google My Maps ou Organic Maps (.kml)</button><button data-pt="icsplan">📅 Le planning jour par jour dans mon calendrier (.ics)</button>${sbOn()?'<button data-pt="link">🔗 Lien de lecture à envoyer (Angèle…)</button>':'<span class="mute" style="font-size:12px">🔗 Pour envoyer un lien qui montre le planning à jour (sans pouvoir le modifier), active la synchronisation : en bas de « Mes voyages ».</span>'}<span class="mute" style="font-size:12px">Le fichier .kml s'importe dans Google My Maps (puis s'affiche dans Google Maps sur ton téléphone) ou dans Organic Maps, qui marche sans connexion.</span></div>`:''}
     <p class="mute" style="margin:-2px 0 0;font-size:12px">Clique sur la carte pour ajouter un point. Glisse le numéro d'un lieu pour le changer de jour ou d'ordre.</p>
     ${groups.map(g=>g.i==null&&!g.items.length?'':`<div class="pday${g.items.length?'':' empty'}" data-day="${g.i==null?'':g.i}"><header><i style="background:${pCol(g.i)}"></i>${g.i==null?'À placer':`Jour ${g.i+1} · ${dLab(g.t)}`}<small>${g.items.length?`${g.items.length} lieu${pl$(g.items.length)}${g.items.length>1?' · '+Math.round(pDist(g.items))+' km':''}`:'libre'}</small>${g.i!=null&&g.items.length>2?`<button class="popt" data-pt="opt" data-d="${g.i}" title="Optimiser l'ordre : garde le 1er lieu comme départ et range les autres par le chemin le plus court">⇅</button>`:''}${g.items.length?`<a href="${route(g.items)}" target="_blank" rel="noopener" title="Itinéraire de la journée dans Google Maps">Maps ↗</a>`:''}</header>${g.items.map(it).join('')}</div>`).join('')}
-    ${a.plan.length?'':'<p class="mute">Commence par chercher les endroits que tu veux faire, ou colle-les tous d\'un coup avec « Importer une liste ». Ils s\'afficheront sur la carte, puis tu les répartis par jour.</p>'}`}
+    ${a.plan.length?'':'<p class="mute">Commence par chercher les endroits que tu veux faire, ou colle-les tous d\'un coup avec « Importer une liste ». Ils s\'afficheront sur la carte, puis tu les répartis par jour.</p>'}`}`;$('#pside').scrollTop=sc;pFocusRestore(fk)}
   try{await loadLeaflet()}catch(e){$('#pmap').innerHTML='<p style="padding:20px">La carte n\'a pas pu se charger (connexion ?).</p>';return}
   if(!PM){PM=LF().map('pmap',{zoomControl:true,worldCopyJump:true}).setView([36,128],4);LF().tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(PM);PG=LF().layerGroup().addTo(PM);PM.on('click',planMapClick)}
   setTimeout(()=>PM.invalidateSize(),0);PG.clearLayers();pMk.clear();const pts=[];
   groups.forEach(g=>{const ll=g.items.map(x=>[x.lat,x.lon]);if(g.i!=null&&ll.length>1)LF().polyline(ll,{color:pCol(g.i),weight:3,opacity:.75,dashArray:'6 6'}).addTo(PG);
     g.items.forEach(x=>{pts.push([x.lat,x.lon]);const ph=near.get(x.id).length;const m=LF().marker([x.lat,x.lon],{icon:LF().divIcon({className:'pin'+(x.ok?' ok':'')+(!up&&ph?' seen':''),html:`<b style="background:${pCol(x.d)}"><span>${nums.get(x.id)}</span></b>`,iconSize:[26,26],iconAnchor:[13,26],popupAnchor:[0,-24]}),title:x.n}).bindPopup(`<b>${esc(x.n)}</b>${x.note?'<br>'+esc(x.note):''}<br><small>${g.i==null?'À placer':'Jour '+(g.i+1)+' · '+dLab(g.t)}${ph?` · 📷 ${ph}`:''}</small><br><a href="${gUrl(x)}" target="_blank" rel="noopener">Google Maps</a>${inKR(x)?` · <a href="${kUrl(x)}" target="_blank" rel="noopener">KakaoMap</a>`:''}`).addTo(PG);pMk.set(x.id,m)})});
+  (a.stays||[]).forEach(s=>{if(s.lat==null)return;pts.push([s.lat,s.lon]);const d0=days[s.from],d1=days[s.to];LF().marker([s.lat,s.lon],{icon:LF().divIcon({className:'bedpin',html:'<b>🛏</b>',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-12]}),title:s.n||'Hébergement',zIndexOffset:-100}).bindPopup(`<b>🛏 ${esc(s.n||'Hébergement')}</b><br><small>${d0?dLab(d0):''}${d1?' → '+dLab(d1):''} · ${s.to-s.from} nuit${s.to-s.from>1?'s':''}${s.price?' · '+EUR(s.price):''}${s.ok?' · réservé ✓':''}</small><br><a href="${gUrl(s)}" target="_blank" rel="noopener">Google Maps</a>${inKR(s)?` · <a href="${kUrl(s)}" target="_blank" rel="noopener">KakaoMap</a>`:''}`).addTo(PG)});
   if(pFit&&pts.length){PM.fitBounds(pts,{padding:[40,40],maxZoom:14})}
   else if(pFit){const g=albPhotos(a).filter(p=>p.lat!=null);if(g.length){const la=g.map(p=>p.lat).sort((x,y)=>x-y),lo=g.map(p=>p.lon).sort((x,y)=>x-y),q=v=>v[Math.floor(v.length*.03)],Q=v=>v[Math.ceil(v.length*.97)-1];PM.fitBounds([[q(la),q(lo)],[Q(la),Q(lo)]],{padding:[30,30],maxZoom:12})}}
   pFit=true}
@@ -1195,6 +1225,9 @@ $('#pside').addEventListener('click',async e=>{const po=e.target.closest('[data-
     if(k==='auto'){const r=autoPlace(a);if(!r)return;pSave();renderPlan();return toast(`${r.n} lieu${pl$(r.n)} réparti${r.n>1?'s':''} sur ${r.days} jour${r.days>1?'s':''}${r.n<a.plan.length&&a.plan.some(x=>x.d==null)?' (plus de jour libre pour les autres)':''}.`,'Annuler',()=>{a.plan=JSON.parse(r.before);pSave();renderPlan()})}
     if(k==='opt'){const d=+t.dataset.d,it=a.plan.filter(x=>x.d===d),o=bestOrder(it),km0=pDist(it),km1=pDist(o);if(km1>=km0-.05)return toast('Cet ordre est déjà le plus court.');const before=JSON.stringify(a.plan);setDayOrder(a,it,o);pSave();pFit=false;renderPlan();return toast(`Jour ${d+1} : ${Math.round(km0*10)/10} → ${Math.round(km1*10)/10} km.`,'Annuler',()=>{a.plan=JSON.parse(before);pSave();renderPlan()})}
     if(k==='copy'){const s=planText(a);try{await navigator.clipboard.writeText(s);toast('Planning copié : colle-le dans un message.')}catch(err){prompt('Copie ce texte :',s)}return}
+    if(k==='icsplan'){const{days:D0,groups:G0}=planOrdered(a);if(!D0.length)return toast('Fixe d\'abord les dates du voyage.');const ev=G0.filter(g=>g.i!=null).map(g=>{const st=(a.stays||[]).find(s=>s.from<=g.i&&g.i<s.to);if(!g.items.length&&!st)return null;return{uid:'j-'+a.id+'-'+g.i,d:g.t,t:`${a.name} · Jour ${g.i+1}${g.items.length?' : '+g.items.slice(0,3).map(x=>x.n).join(', ')+(g.items.length>3?'…':''):''}`,desc:[...g.items.map((x,j)=>`${j+1}. ${x.n}${x.note?' — '+x.note:''}`),st?`Nuit : ${st.n||'hébergement'}`:''].filter(Boolean).join('\n')}}).filter(Boolean);
+      if(!ev.length)return toast('Rien à mettre dans le calendrier pour l\'instant : place des lieux dans les jours.');const nm=fileSafe(a.name)+' - planning.ics';if(await saveFile(nm,new Blob([icsFile(ev)],{type:'text/calendar'})))toast(`« ${nm} » téléchargé : ouvre-le pour l'ajouter à ton calendrier.`);return}
+    if(k==='link'){t.disabled=true;try{const L0=await sbShare(a);try{await navigator.clipboard.writeText(L0);toast('Lien copié : envoie-le à qui tu veux. Il montre le planning à jour, sans pouvoir le modifier.','Arrêter ce partage',()=>sbUnshare(a))}catch(err){prompt('Copie ce lien :',L0)}}catch(err){toast('Partage impossible : '+(err&&err.message||err))}finally{t.disabled=false}return}
     if(k==='kml'){const nm=(a.name||'planning').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'planning';if(await saveFile(nm+'.kml',new Blob([planKml(a)],{type:'application/vnd.google-earth.kml+xml'})))toast(`« ${nm}.kml » téléchargé.`);return}
     return}
   const b=e.target.closest('[data-pp]');if(!b||b.tagName==='SELECT')return;const row=b.closest('.pit'),x=planItem(row.dataset.pid);if(!x)return;const k=b.dataset.pp;
@@ -1217,8 +1250,311 @@ $('#pside').addEventListener('drop',e=>{if(!pDrag)return;e.preventDefault();cons
   const day=d.dataset.day===''?null:+d.dataset.day;if(r&&r.dataset.pid===x.id)return;if(r){const b=r.getBoundingClientRect();planMove(a,x,day,r.dataset.pid,e.clientY>=b.top+b.height/2)}else planMove(a,x,day);pSave();pFit=false;renderPlan()});
 $('#pside').addEventListener('dragend',()=>{pDrag=null;pClr()});
 
+/* ---------- planning : nuits, budget, réservations ---------- */
+const EUR=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{maximumFractionDigits:2})+' €';
+const CATS={vol:'✈️ Vol',transport:'🚆 Transport',activite:'🎟 Activités',repas:'🍜 Repas',achats:'🛍 Achats',autre:'• Autre'};
+const fileSafe=n=>String(n||'voyage').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'voyage';
+let pTab='lieux';
+function planNights(a){return Math.max(0,planDays(a).length-1)}
+function stayList(a){return(a.stays=a.stays||[]).slice().sort((x,y)=>x.from-y.from||x.to-y.to)}
+function stayGaps(a){const n=planNights(a),cov=new Array(n).fill(false);(a.stays||[]).forEach(s=>{for(let i=Math.max(0,s.from);i<Math.min(n,s.to);i++)cov[i]=true});const g=[];let i=0;while(i<n){if(cov[i]){i++;continue}let j=i;while(j<n&&!cov[j])j++;g.push([i,j]);i=j}return g}
+const nightsCovered=a=>{const n=planNights(a);return n-stayGaps(a).reduce((s,[i,j])=>s+j-i,0)};
+function planMoney(a){const S0=(a.stays||[]),C0=(a.costs||[]),sum=(l,k)=>l.reduce((s,x)=>s+(+x[k]||0),0),st=sum(S0,'price'),co=sum(C0,'amount');return{total:st+co,ok:sum(S0.filter(x=>x.ok),'price')+sum(C0.filter(x=>x.ok),'amount'),stays:st,costs:co,cat:Object.fromEntries(Object.keys(CATS).map(k=>[k,sum(C0.filter(x=>(x.cat||'autre')===k),'amount')]))}}
+function planTodos(a){const T=(a.todos||[]).map(t=>Object.assign({src:'t'},t));(a.stays||[]).filter(s=>!s.ok&&s.n).forEach(s=>T.push({id:'s:'+s.id,n:'Réserver : '+s.n,due:s.due||0,ok:false,src:'s'}));return T}
+const todoOpen=a=>planTodos(a).filter(t=>!t.ok);
+function dueTxt(t){if(!t.due||t.ok)return'';const d=Math.round((new Date(t.due).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);return d<0?`<span class="due late">en retard de ${-d} j</span>`:d===0?'<span class="due late">aujourd\'hui</span>':d<=7?`<span class="due soon">dans ${d} j</span>`:`<span class="due">avant le ${new Date(t.due).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span>`}
+function pTabsHTML(a){const M=planMoney(a),T=todoOpen(a).length,n=planNights(a),cov=nightsCovered(a),np=(a.plan||[]).length;
+  const b=(k,lab,sm,cls='')=>`<button data-ptab="${k}" role="tab" aria-selected="${pTab===k}" class="${pTab===k?'on':''}">${lab}${sm!==''&&sm!=null?` <small class="${cls}">${sm}</small>`:''}</button>`;
+  return`<div class="pseg" role="tablist" aria-label="Partie du planning">${b('lieux','📍 Lieux',np||'')}${b('nuits','🛏 Nuits · €',M.total?EUR(M.total):n&&(a.stays||[]).length?`${cov}/${n}`:'')}${b('todo','⏰ À réserver',T||'',T?'warn':'')}</div>`}
+function planNuitsHTML(a,days){if(!days.length)return'<p class="mute">Fixe d\'abord les dates du voyage (au-dessus) pour prévoir les nuits et le budget.</p>';
+  const n=planNights(a),dOpt=(sel,min,max)=>days.map((t,i)=>i>=min&&i<=max?`<option value="${i}"${i===sel?' selected':''}>${dLab(t)}</option>`:'').join(''),st=stayList(a),gaps=stayGaps(a),cov=nightsCovered(a),okN=st.filter(s=>s.ok).reduce((s,x)=>s+Math.max(0,x.to-x.from),0);
+  const rows=[...st.map(s=>[s.from,0,s]),...gaps.map(g=>[g[0],1,g])].sort((x,y)=>x[0]-y[0]||x[1]-y[1]),ov=s=>st.find(o=>o!==s&&o.from<s.to&&s.from<o.to),M=planMoney(a),B=+a.budget||0;
+  const stay=s=>`<div class="stay${s.ok?' ok':''}" data-sid="${s.id}"><div class="srow1"><span aria-hidden="true">🛏</span><input class="sn" value="${esc(s.n||'')}" placeholder="Hôtel, auberge, refuge… et la ville" aria-label="Hébergement"><button data-sa="loc" title="${s.lat!=null?'Voir sur la carte':'Placer sur la carte (cherche le nom)'}">${s.lat!=null?'◎':'📍'}</button><button data-sa="rm" title="Retirer">✕</button></div>
+    <div class="srow2"><label>Arrivée <select data-sf="from">${dOpt(s.from,0,n-1)}</select></label><label>Départ <select data-sf="to">${dOpt(s.to,s.from+1,n)}</select></label><label class="eur"><input type="number" data-sf="price" min="0" step="1" value="${s.price||''}" placeholder="0" inputmode="decimal" aria-label="Prix total"> €</label><label class="chk"><input type="checkbox" data-sf="ok"${s.ok?' checked':''}> Réservé</label></div>
+    <small class="mute">${s.to-s.from} nuit${s.to-s.from>1?'s':''}${s.price?` · ${EUR(s.price/Math.max(1,s.to-s.from))} la nuit`:''}${ov(s)?` · <b style="color:var(--acc)">⚠ chevauche « ${esc(ov(s).n||'un autre')} »</b>`:''}</small></div>`;
+  const gap=g=>`<div class="sgap"><span>${g[1]-g[0]>1?`${g[1]-g[0]} nuits, du ${dLab(days[g[0]])} au ${dLab(days[g[1]])}`:`Nuit du ${dLab(days[g[0]])}`} : rien de prévu</span><button data-sa="add" data-f="${g[0]}" data-t="${g[1]}">＋ Hébergement</button></div>`;
+  const cost=c=>`<div class="cost${c.ok?' ok':''}" data-cid="${c.id}"><select data-cf="cat" aria-label="Catégorie">${Object.entries(CATS).map(([k,v])=>`<option value="${k}"${(c.cat||'autre')===k?' selected':''}>${v}</option>`).join('')}</select><input data-cf="n" value="${esc(c.n||'')}" placeholder="Ex. Vol Paris – Séoul" aria-label="Dépense"><label class="eur"><input type="number" data-cf="amount" min="0" step="1" value="${c.amount||''}" placeholder="0" inputmode="decimal" aria-label="Montant"> €</label><label class="chk"><input type="checkbox" data-cf="ok"${c.ok?' checked':''}> Payé</label><button data-ca="rm" title="Retirer">✕</button></div>`;
+  const cats=Object.entries(M.cat).filter(([,v])=>v).map(([k,v])=>`${CATS[k].split(' ')[0]} ${EUR(v)}`);
+  return`<div class="pbox"><div class="nhead"><b>🛏 Hébergements</b><small>${cov} / ${n} nuit${n>1?'s':''} prévue${cov>1?'s':''}${okN?` · ${okN} réservée${okN>1?'s':''}`:''}</small></div>${rows.map(([,k,x])=>k?gap(x):stay(x)).join('')}</div>
+  <div class="pbox"><div class="nhead"><b>💶 Budget</b><small>${EUR(M.total)} · ≈ ${EUR(M.total/days.length)} par jour</small></div>
+    <div class="brow"><span>🛏 Hébergements (ci-dessus)</span><b>${EUR(M.stays)}</b></div>
+    ${(a.costs||[]).map(cost).join('')}
+    <div class="ptools"><button data-ca="add">＋ Dépense</button>${(a.costs||[]).some(c=>c.cat==='vol')?'':'<button data-ca="vol">✈️ ＋ Le vol</button>'}</div>
+    <div class="btot"><div>Total<b>${EUR(M.total)}</b></div><div>Réservé ou payé<b>${EUR(M.ok)}</b></div><div>Reste à payer<b>${EUR(M.total-M.ok)}</b></div></div>
+    ${cats.length?`<small class="mute">${cats.join(' · ')}${M.stays?` · 🛏 ${EUR(M.stays)}`:''}</small>`:''}
+    <label class="bgt">Budget prévu <input type="number" data-bf="budget" min="0" step="10" value="${B||''}" placeholder="—" inputmode="decimal"> €</label>
+    ${B?`<div class="pbar"><i style="width:${Math.min(100,Math.round(M.total/B*100))}%${M.total>B?';background:var(--acc)':''}"></i></div><small class="mute">${M.total>B?`<b style="color:var(--acc)">Dépassé de ${EUR(M.total-B)}</b>`:`Il reste ${EUR(B-M.total)} dans le budget`}</small>`:''}</div>`}
+function planTodoHTML(a){const T=planTodos(a).sort((x,y)=>(!!x.ok-!!y.ok)||((x.due||9e15)-(y.due||9e15))),open=T.filter(t=>!t.ok);
+  return`<div class="pbox"><div class="nhead"><b>⏰ À réserver</b><small>${open.length?`${open.length} à faire`:'rien en attente ✓'}</small></div>
+    <form class="psearch" id="ptodo"><input name="n" placeholder="Ex. Refuge de Jungcheong, KTX, musée…" autocomplete="off" aria-label="À réserver"><input type="date" name="d" aria-label="Avant le" title="Date limite (facultative)"><button class="pri" title="Ajouter">＋</button></form>
+    ${T.length?T.map(t=>`<div class="todo${t.ok?' ok':''}" data-tid="${t.id}"><input type="checkbox" data-tf="ok"${t.ok?' checked':''} aria-label="Fait"><input class="tn" data-tf="n" value="${esc(t.n)}"${t.src==='s'?' readonly title="Vient des hébergements : coche « Réservé » ici ou dans Nuits"':''} aria-label="Quoi"><input type="date" data-tf="due" value="${t.due?dIn(t.due):''}" aria-label="Avant le" title="Date limite">${dueTxt(t)||'<span></span>'}${t.src==='t'?'<button data-ta="rm" title="Retirer">✕</button>':'<span></span>'}</div>`).join(''):'<p class="mute" style="margin:0;font-size:13px">Rien pour l\'instant. Note ce qu\'il faut réserver à l\'avance (refuge, train, visite…) avec sa date limite. Les hébergements pas encore réservés s\'ajoutent tout seuls.</p>'}
+    ${open.some(t=>t.due)?'<button data-ta="ics" class="sadd">📅 Mettre les rappels dans mon calendrier</button><small class="mute">Un fichier .ics à ouvrir : ton calendrier (iPhone, Mac, Google) te préviendra la veille et le jour même à 9 h.</small>':''}</div>`}
+function planCardExtra(a){const n=planNights(a),M=planMoney(a),T=todoOpen(a).length,bits=[];if(n&&(a.stays||[]).length)bits.push(`🛏 ${nightsCovered(a)}/${n} nuits`);if(M.total)bits.push(`💶 ${EUR(M.total)}`);if(T)bits.push(`<b class="warn">⏰ ${T} à réserver</b>`);return bits.length?`<div class="tup">${bits.join(' · ')}</div>`:''}
+function homeUrgent(){const L0=S.albums.filter(x=>!x.fin).flatMap(x=>todoOpen(x).filter(t=>t.due&&t.due-Date.now()<8*864e5).map(t=>({t,a:x}))).sort((p,q)=>p.t.due-q.t.due);if(!L0.length)return'';
+  return`<div class="hurg" data-aid="${L0[0].a.id}"><span>⏰ ${L0.slice(0,3).map(({t,a})=>`<b>${esc(t.n)}</b> ${dueTxt(t)}${S.albums.length>1?` <small class="mute">(${esc(a.name)})</small>`:''}`).join(' · ')}${L0.length>3?` · et ${L0.length-3} autre${L0.length>4?'s':''}`:''}</span><button data-h="todo">Voir</button></div>`}
+/* calendrier : fichier .ics (rappels la veille et le jour même à 9 h) */
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+function icsFold(l){const enc=new TextEncoder();let out='',cur='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>74){out+=cur+'\r\n ';cur='';n=1}cur+=ch;n+=b}return out+cur}
+const icsD=(t,add=0)=>{const d=new Date(t);d.setDate(d.getDate()+add);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+function icsFile(evs){const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),L0=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Voyages//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  evs.forEach(e=>{L0.push('BEGIN:VEVENT','UID:'+e.uid+'@voyages','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+icsD(e.d),'DTEND;VALUE=DATE:'+icsD(e.d,e.days||1),'SUMMARY:'+icsEsc(e.t));if(e.desc)L0.push('DESCRIPTION:'+icsEsc(e.desc));(e.alarms||[]).forEach(tr=>L0.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.t),'TRIGGER:'+tr,'END:VALARM'));L0.push('END:VEVENT')});
+  L0.push('END:VCALENDAR');return L0.map(icsFold).join('\r\n')+'\r\n'}
+/* garde le champ actif et la position de défilement quand la colonne se redessine */
+function pFocusKey(){const el=document.activeElement,side=$('#pside');if(!el||el===side||!side.contains(el))return null;const row=el.closest('[data-sid],[data-cid],[data-tid],[data-pid]');let rs='';if(row)for(const k of['sid','cid','tid','pid'])if(row.dataset[k]){rs=`[data-${k}="${row.dataset[k]}"] `;break}
+  let fs='';for(const k of['sf','cf','tf','bf','pp','sa','ca','ta','pt','ptab'])if(el.dataset[k]){fs=`[data-${k}="${el.dataset[k]}"]`;break}if(!fs){if(el.id)fs='#'+el.id;else if(el.classList.length)fs='.'+el.classList[0];else if(el.name)fs=`[name="${el.name}"]`}return fs?rs+fs:null}
+function pFocusRestore(k){if(!k)return;try{const el=$('#pside').querySelector(k);if(el&&el.focus)el.focus({preventScroll:true})}catch(e){}}
+/* légendes de l'album : le nom du lieu du planning le plus proche des photos (350 m) */
+function planPlaceFor(ps,al){const PP=((al&&al.plan)||[]).filter(x=>x.lat!=null);if(!PP.length)return'';const cnt=new Map();let n=0;
+  for(const g of ps){if(!g||g.lat==null||g.est)continue;n++;let b=null,bd=.35;for(const x of PP){const d=kmLL(g,x);if(d<bd){bd=d;b=x}}if(b)cnt.set(b,(cnt.get(b)||0)+1)}
+  let best=null,bc=0;cnt.forEach((c,x)=>{if(c>bc){bc=c;best=x}});return best&&bc*2>=n?best.n:''}
+$('#pside').addEventListener('click',async e=>{const tb=e.target.closest('[data-ptab]');if(tb){pTab=tb.dataset.ptab;pFit=false;return renderPlan()}
+  const a=AL(),sa=e.target.closest('[data-sa]');
+  if(sa){const k=sa.dataset.sa;a.stays=a.stays||[];
+    if(k==='add'){const s={id:uid(),n:'',from:+sa.dataset.f,to:+sa.dataset.t,price:0,ok:false};a.stays.push(s);pSave();pFit=false;await renderPlan();const i=document.querySelector(`#pside .stay[data-sid="${s.id}"] .sn`);if(i)i.focus();return}
+    const row=sa.closest('.stay'),s=row&&a.stays.find(x=>x.id===row.dataset.sid);if(!s)return;
+    if(k==='rm'){const i=a.stays.indexOf(s);a.stays.splice(i,1);pSave();pFit=false;renderPlan();return toast(`Hébergement « ${s.n||'sans nom'} » retiré.`,'Annuler',()=>{a.stays.splice(i,0,s);pSave();renderPlan()})}
+    if(k==='loc'){if(s.lat!=null){if(PM){PM.setView([s.lat,s.lon],15)}return}if(!s.n)return toast('Écris d\'abord le nom de l\'hébergement, avec la ville.');sa.disabled=true;
+      try{const j=(await geocode(s.n))[0];if(!j)return toast('Introuvable : ajoute la ville au nom (ex. « Hotel X, Busan »).');s.lat=+(+j.lat).toFixed(6);s.lon=+(+j.lon).toFixed(6);pSave();pFit=false;await renderPlan();if(PM)PM.setView([s.lat,s.lon],14)}catch(err){toast('Recherche impossible (connexion ?).')}finally{sa.disabled=false}return}
+    return}
+  const ca=e.target.closest('[data-ca]');
+  if(ca){const k=ca.dataset.ca;a.costs=a.costs||[];
+    if(k==='add'||k==='vol'){const c={id:uid(),cat:k==='vol'?'vol':'autre',n:k==='vol'?'Vol aller-retour':'',amount:0,ok:false};a.costs.push(c);pSave();pFit=false;await renderPlan();const i=document.querySelector(`#pside .cost[data-cid="${c.id}"] [data-cf="${k==='vol'?'amount':'n'}"]`);if(i)i.focus();return}
+    const row=ca.closest('.cost'),c=row&&a.costs.find(x=>x.id===row.dataset.cid);if(c&&k==='rm'){const i=a.costs.indexOf(c);a.costs.splice(i,1);pSave();pFit=false;renderPlan();toast(`Dépense « ${c.n||CATS[c.cat||'autre']} » retirée.`,'Annuler',()=>{a.costs.splice(i,0,c);pSave();renderPlan()})}return}
+  const ta=e.target.closest('[data-ta]');
+  if(ta){const k=ta.dataset.ta;
+    if(k==='ics'){const ev=todoOpen(a).filter(t=>t.due).map(t=>({uid:'r-'+String(t.id).replace(/[^\w-]/g,''),d:t.due,t:`⏰ ${t.n} (${a.name})`,desc:`À faire avant le ${new Date(t.due).toLocaleDateString('fr-FR')} pour « ${a.name} ».`,alarms:['-PT15H','PT9H']}));if(!ev.length)return;const nm=fileSafe(a.name)+' - rappels.ics';if(await saveFile(nm,new Blob([icsFile(ev)],{type:'text/calendar'})))toast(`« ${nm} » téléchargé : ouvre-le pour l'ajouter à ton calendrier.`);return}
+    const row=ta.closest('.todo'),t=row&&(a.todos||[]).find(x=>x.id===row.dataset.tid);if(t&&k==='rm'){const i=a.todos.indexOf(t);a.todos.splice(i,1);pSave();pFit=false;renderPlan();toast(`« ${t.n} » retiré.`,'Annuler',()=>{a.todos.splice(i,0,t);pSave();renderPlan()})}return}});
+const pLater=()=>setTimeout(()=>{pFit=false;renderPlan()},0); // après le déplacement du focus (Tab)
+$('#pside').addEventListener('change',e=>{const a=AL(),el=e.target,d=el.dataset,num=v=>Math.max(0,+String(v).replace(',','.')||0);
+  if(d.sf||el.classList.contains('sn')){const row=el.closest('.stay'),s=row&&(a.stays||[]).find(x=>x.id===row.dataset.sid);if(!s)return;
+    if(el.classList.contains('sn')){const nv=el.value.trim();if(nv!==s.n&&s.lat!=null){delete s.lat;delete s.lon}s.n=nv}
+    else if(d.sf==='ok')s.ok=el.checked;else if(d.sf==='price')s.price=num(el.value);else{s[d.sf]=+el.value;if(s.to<=s.from)s.to=Math.min(planNights(a),s.from+1)}
+    pSave();return pLater()}
+  if(d.cf){const row=el.closest('.cost'),c=row&&(a.costs||[]).find(x=>x.id===row.dataset.cid);if(!c)return;if(d.cf==='ok')c.ok=el.checked;else if(d.cf==='amount')c.amount=num(el.value);else c[d.cf]=String(el.value).trim();pSave();return pLater()}
+  if(d.bf==='budget'){a.budget=num(el.value);pSave();return pLater()}
+  if(d.tf){const row=el.closest('.todo');if(!row)return;const id=row.dataset.tid,dt=()=>el.value?new Date(el.value+'T00:00').getTime():0;
+    if(id.startsWith('s:')){const s=(a.stays||[]).find(x=>x.id===id.slice(2));if(!s)return;if(d.tf==='ok')s.ok=el.checked;else if(d.tf==='due')s.due=dt()}
+    else{const t=(a.todos||[]).find(x=>x.id===id);if(!t)return;if(d.tf==='ok')t.ok=el.checked;else if(d.tf==='due')t.due=dt();else if(d.tf==='n')t.n=el.value.trim()||t.n}
+    pSave();return pLater()}});
+$('#pside').addEventListener('submit',e=>{if(e.target.id!=='ptodo')return;e.preventDefault();const f=e.target,n=f.n.value.trim();if(!n)return f.n.focus();const a=AL();a.todos=a.todos||[];a.todos.push({id:uid(),n,due:f.d.value?new Date(f.d.value+'T00:00').getTime():0,ok:false});pSave();pFit=false;renderPlan().then(()=>{const i=$('#ptodo [name=n]');if(i)i.focus()})});
+/* ---------- synchronisation entre appareils : ton espace Supabase gratuit ----------
+   Chaque appareil garde tout chez lui (IndexedDB) ; Supabase reçoit le tri, les albums, les plannings
+   (table voy_items, une ligne par élément) et deux tailles de chaque photo (vignette + 1600 px). */
+const SITE=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin+location.pathname:'https://nyrec.github.io/voyages/';
+const SB={cfg:null,ses:null,synced:new Map(),cursor:'',up:new Set(),miss:new Map(),noLoc:new Set(),busy:false,again:false,last:0,err:'',sent:'',upRun:false,upDone:0,upTotal:0,upErr:0,refP:null,needRender:false,loadedFor:'',holdDel:0,allowDel:false};
+try{SB.cfg=JSON.parse(localStorage.getItem('voy-sb')||'null');SB.ses=JSON.parse(localStorage.getItem('voy-sbs')||'null')}catch(e){}
+const sbOn=()=>!CL&&!!(SB.cfg&&SB.ses&&SB.ses.uid&&SB.ses.at);
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+const h53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const sbHash=o=>h53(stable(o));
+const sbKeyH=k=>Object.assign({apikey:k},/^eyJ/.test(k)?{Authorization:'Bearer '+k}:{});
+const sbLink=()=>SB.cfg?`${SITE}#sb=${b64u(JSON.stringify({u:SB.cfg.url,k:SB.cfg.key}))}`:'';
+function sbSetCfg(c){SB.cfg=c;try{c?localStorage.setItem('voy-sb',JSON.stringify(c)):localStorage.removeItem('voy-sb')}catch(e){}}
+function sbSetSes(j){if(!j)SB.ses=null;else{const u=j.user||{};SB.ses={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000,uid:u.id||(SB.ses&&SB.ses.uid),email:u.email||(SB.ses&&SB.ses.email)||''}}try{SB.ses?localStorage.setItem('voy-sbs',JSON.stringify(SB.ses)):localStorage.removeItem('voy-sbs')}catch(e){}}
+async function sbErrMsg(r){let j=null;try{j=await r.json()}catch(e){}const m=String(j&&(j.msg||j.message||j.error_description||j.error)||('Erreur '+r.status));
+  if(/does not exist|PGRST20\d|schema cache|Could not find the table/i.test(m)||(r.status===404&&/rest\/v1/.test(r.url||'')))return'Table introuvable : lance le script SQL dans ton projet Supabase (étape 2).';
+  if(/bucket not found/i.test(m))return'Dossier « voyages » introuvable : relance le script SQL (étape 2).';
+  if(r.status===403||/row-level security|permission denied/i.test(m))return'Accès refusé : relance le script SQL (étape 2), il pose les règles de sécurité.';
+  if(r.status===429||/rate limit|too many/i.test(m))return'Trop de demandes d\'un coup : réessaie dans quelques minutes.';
+  return m}
+const sbNetMsg=()=>navigator.onLine?'Ton espace Supabase ne répond pas. S\'il n\'a pas servi depuis une semaine, il est en pause : ouvre supabase.com, ton projet, et clique « Resume project ».':'Hors ligne : la synchronisation reprendra toute seule.';
+async function sbRefresh(force){if(!SB.ses||!SB.ses.rt)return false;if(!force&&SB.ses.exp-Date.now()>9e4)return true;if(SB.refP)return SB.refP;
+  SB.refP=(async()=>{try{const r=await fetch(SB.cfg.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:Object.assign(sbKeyH(SB.cfg.key),{'Content-Type':'application/json'}),body:JSON.stringify({refresh_token:SB.ses.rt})});
+      if(!r.ok){if(r.status>=400&&r.status<500){SB.err='Connexion expirée : reconnecte-toi (☁︎ en haut).';sbSetSes(null);sbUI()}return false}sbSetSes(await r.json());return true}catch(e){return false}finally{setTimeout(()=>{SB.refP=null},0)}})();return SB.refP}
+async function sbFetch(path,opt={},again=true){await sbRefresh(false);if(!SB.ses)throw new Error('Connexion expirée : reconnecte-toi (☁︎ en haut).');
+  const r=await fetch(SB.cfg.url+path,Object.assign({},opt,{headers:Object.assign({apikey:SB.cfg.key,Authorization:'Bearer '+SB.ses.at},opt.headers||{})}));
+  if(r.status===401&&again&&await sbRefresh(true))return sbFetch(path,opt,false);return r}
+let sbPT=0;function sbPersist(){clearTimeout(sbPT);sbPT=setTimeout(()=>{if(SB.ses&&SB.ses.uid&&idb)idbPut('kv','sb:'+SB.ses.uid,JSON.stringify({s:[...SB.synced],c:SB.cursor,u:[...SB.up]}))},700)}
+async function sbLoad(){if(!SB.ses||SB.loadedFor===SB.ses.uid)return;SB.loadedFor=SB.ses.uid;SB.synced=new Map();SB.cursor='';SB.up=new Set();
+  try{const v=idb&&await idbGet('kv','sb:'+SB.ses.uid);if(v){const o=JSON.parse(v);SB.synced=new Map(o.s||[]);SB.cursor=o.c||'';SB.up=new Set(o.u||[])}}catch(e){}}
+const sbPh=a=>!a.trip&&!(a.pages&&a.pages.length)&&!a.dedic&&!(a.plan&&a.plan.length);
+function sbItems(){const m=new Map();for(const p of S.photos){const o=Object.assign({},p);delete o.t;delete o.f;m.set('p:'+p.id,o)}for(const a of S.albums)if(!sbPh(a))m.set('a:'+a.id,a);for(const x of S.extra||[])m.set('x:'+x.id,x);return m}
+const sbColl=k=>k==='p'?S.photos:k==='a'?S.albums:k==='x'?(S.extra=S.extra||[]):null;
+function sbApply(row){const key=row.kind+':'+row.id,rh=row.deleted?'-':sbHash(row.data),sh=SB.synced.get(key),coll=sbColl(row.kind);if(!coll||sh===rh)return 0;
+  const i=coll.findIndex(o=>o.id===row.id),loc=i>=0?coll[i]:null;let lo=loc;if(loc&&row.kind==='p'){lo=Object.assign({},loc);delete lo.t;delete lo.f}
+  const lh=loc?sbHash(lo):'-';if(lh===rh){SB.synced.set(key,rh);return 0}
+  if(sh!==undefined&&lh!==sh)return 0; // aussi modifié sur cet appareil : sa version part au prochain envoi
+  if(row.deleted){if(i>=0)coll.splice(i,1)}
+  else if(loc){for(const k of Object.keys(loc))if(!(row.kind==='p'&&(k==='t'||k==='f')))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(row.data)))}
+  else coll.push(JSON.parse(JSON.stringify(row.data)));
+  SB.synced.set(key,rh);return 1}
+async function sbPull(){let n=0,off=0;SB.hadPh=S.photos.length>0;const since=SB.cursor?new Date(Date.parse(SB.cursor.replace(/(\.\d{3})\d+/,'$1'))-2e4).toISOString():'';
+  for(;;){const r=await sbFetch(`/rest/v1/voy_items?select=kind,id,data,deleted,updated_at&order=updated_at.asc,kind.asc,id.asc&limit=1000&offset=${off}${since?'&updated_at=gte.'+encodeURIComponent(since):''}`);if(!r.ok)throw new Error(await sbErrMsg(r));
+    const rows=await r.json();for(const row of rows){n+=sbApply(row);if(!SB.cursor||row.updated_at>SB.cursor)SB.cursor=row.updated_at}if(rows.length<1000)break;off+=1000}
+  if(n){const had=SB.hadPh;sortPhotos();if(!had&&S.photos.length)tri.filter=S.photos.some(p=>p.st==='new')?'new':'keep';if(S.albums.some(a=>!sbPh(a)))S.albums=S.albums.filter(a=>!sbPh(a));if(!S.albums.length)S.albums=freshS().albums;if(!S.albums.some(a=>a.id===S.cur))S.cur=S.albums[0].id;save();sbRender()}
+  sbPersist();return n}
+async function sbPush(){const items=sbItems(),rows=[],hs=[],chA=new Set();
+  for(const[key,o]of items){const h=sbHash(o);if(SB.synced.get(key)!==h){rows.push({user_id:SB.ses.uid,kind:key[0],id:key.slice(2),data:o,deleted:false});hs.push([key,h]);if(key[0]==='a')chA.add(key.slice(2))}}
+  const dels=[];for(const[key,h]of SB.synced)if(h!=='-'&&!items.has(key))dels.push(key);
+  SB.holdDel=0;if(dels.length>40&&!SB.allowDel)SB.holdDel=dels.length; // garde-fou : jamais de grosse suppression sans confirmation
+  else dels.forEach(key=>{rows.push({user_id:SB.ses.uid,kind:key[0],id:key.slice(2),data:null,deleted:true});hs.push([key,'-'])});
+  for(let i=0;i<rows.length;i+=300){const r=await sbFetch('/rest/v1/voy_items?on_conflict=user_id,kind,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.slice(i,i+300))});if(!r.ok)throw new Error(await sbErrMsg(r));hs.slice(i,i+300).forEach(([k,h])=>SB.synced.set(k,h));sbPersist()}
+  if(SB.allowDel&&!SB.holdDel)SB.allowDel=false;
+  for(const a of S.albums)if(a.shareTok&&chA.has(a.id))sbShare(a).catch(()=>{});return rows.length}
+function sbRender(){const ae=document.activeElement;if(drag||pdrag||(ae&&ae!==document.body&&ae.closest&&ae.closest('input,textarea,select,[contenteditable],#stage'))){SB.needRender=true;return}SB.needRender=false;if(tab==='plan')pFit=false;renderAll()}
+document.addEventListener('focusout',()=>{if(SB.needRender)setTimeout(()=>{if(SB.needRender)sbRender()},400)});
+let sbT=0;function sbSoon(){if(!sbOn())return;clearTimeout(sbT);sbT=setTimeout(sbSync,1500)}
+async function sbSync(){if(!sbOn())return;if(SB.busy){SB.again=true;return}SB.busy=true;sbUI();
+  try{await sbLoad();await sbPull();await sbPush();SB.err='';SB.last=Date.now()}
+  catch(e){const m=e&&e.message||String(e);SB.err=/Failed to fetch|NetworkError|Load failed|network/i.test(m)?sbNetMsg():m}
+  finally{SB.busy=false;sbUI();if(SB.again){SB.again=false;setTimeout(sbSync,300)}}
+  if(!SB.err)sbUploadLoop()}
+/* photos : vignette (t) et version 1600 px (f) dans le dossier privé « voyages/<ton id>/ » */
+const sbPath=(id,k)=>`/storage/v1/object/voyages/${SB.ses.uid}/${encodeURIComponent(id)}_${k}.jpg`;
+async function sbMedium(b){if(b.size<=450e3)return b;try{const bm=await createImageBitmap(b),o=await scaleTo(bm,1600,.82);if(bm.close)bm.close();return o&&o.size<b.size?o:b}catch(e){return b}}
+const getBlobLocal=k=>Promise.resolve(mem.get(k)).then(v=>v||(idb?idbGet('blobs',k):null));
+async function sbUploadLoop(){if(SB.upRun||!sbOn())return;SB.upRun=true;
+  try{const list=[...S.photos.filter(p=>p.st!=='del'),...(S.extra||[])],todo=[];for(const p of list)for(const k of['t','f'])if(!SB.up.has(p.id+k)&&!SB.noLoc.has(p.id+k))todo.push([p,k]);
+    if(!todo.length)return;SB.upTotal=todo.length;SB.upDone=0;SB.upErr=0;let i=0;sbUI();
+    const worker=async()=>{while(i<todo.length&&sbOn()){const[p,k]=todo[i++];try{let b=await getBlobLocal(p.id+k);if(!b){SB.noLoc.add(p.id+k)}else{if(k==='f')b=await sbMedium(b);
+          const r=await sbFetch(sbPath(p.id,k),{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=31536000'},body:b});
+          if(r.ok)SB.up.add(p.id+k);else{SB.upErr++;const m=await sbErrMsg(r);if(/introuvable|refusé|quota|exceed|limit/i.test(m)){SB.err='Envoi des photos : '+m;break}}}}
+        catch(e){SB.upErr++;await sleep(2500)}SB.upDone++;if(SB.upDone%10===0){sbUI();sbPersist()}}};
+    await Promise.all([worker(),worker(),worker()])}finally{SB.upRun=false;sbPersist();sbUI()}}
+let sbDlN=0;const sbDlQ=[],sbDl=new Map();
+const sbSlot=()=>sbDlN<6?(sbDlN++,Promise.resolve()):new Promise(r=>sbDlQ.push(r)),sbRel=()=>{const n=sbDlQ.shift();if(n)n();else sbDlN--};
+function sbGetBlob(id,k){if(!sbOn())return Promise.resolve(null);const key=id+k,m=SB.miss.get(key);if(m&&Date.now()-m<3e5)return Promise.resolve(null);if(sbDl.has(key))return sbDl.get(key);
+  const pr=(async()=>{await sbSlot();try{const r=await sbFetch(sbPath(id,k));if(!r.ok){SB.miss.set(key,Date.now());return null}const b=await r.blob();if(!b.size)return null;if(k==='t')await putBlob(key,b);SB.up.add(key);return b}catch(e){return null}finally{sbRel()}})();
+  sbDl.set(key,pr);pr.finally(()=>sbDl.delete(key));return pr}
+/* lien de lecture du planning (pour Angèle…) : une copie du planning, sans budget ni réservations */
+function sbShareData(a){return{v:1,name:a.name,range:dRange(a,[]),from:a.trip&&!a.trip.nod&&a.trip.from||0,to:a.trip&&!a.trip.nod&&a.trip.to||0,plan:(a.plan||[]).map(x=>({n:x.n,lat:x.lat,lon:x.lon,d:x.d==null?null:x.d,note:x.note||'',ok:!!x.ok})),stays:(a.stays||[]).filter(s=>s.n).map(s=>({n:s.n,from:s.from,to:s.to,lat:s.lat,lon:s.lon})),at:Date.now()}}
+async function sbShare(a){if(!sbOn())throw new Error('active d\'abord la synchronisation');if(!a.shareTok){const r=new Uint8Array(16);crypto.getRandomValues(r);a.shareTok=[...r].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,24);changed()}
+  const r=await sbFetch('/rest/v1/voy_shares?on_conflict=token',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{token:a.shareTok,user_id:SB.ses.uid,data:sbShareData(a)}])});if(!r.ok)throw new Error(await sbErrMsg(r));
+  return`${SITE}#voir=${b64u(JSON.stringify({u:SB.cfg.url,k:SB.cfg.key,t:a.shareTok}))}`}
+async function sbUnshare(a){const t=a.shareTok;if(!t)return;delete a.shareTok;changed();try{await sbFetch('/rest/v1/voy_shares?token=eq.'+encodeURIComponent(t),{method:'DELETE'})}catch(e){}toast('Partage arrêté : le lien ne montre plus rien.')}
+/* fenêtre « Synchroniser » */
+const SB_SQL=`-- Voyages : synchronisation entre appareils. À coller dans Supabase › SQL Editor, puis « Run ».
+create table if not exists public.voy_items (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null,
+  id text not null,
+  data jsonb,
+  deleted boolean not null default false,
+  updated_at timestamptz not null default clock_timestamp(),
+  primary key (user_id, kind, id)
+);
+create index if not exists voy_items_maj on public.voy_items (user_id, updated_at);
+alter table public.voy_items enable row level security;
+drop policy if exists voy_items_moi on public.voy_items;
+create policy voy_items_moi on public.voy_items for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.voy_items to authenticated;
+create or replace function public.voy_maj() returns trigger language plpgsql as $$
+begin new.updated_at := clock_timestamp(); return new; end $$;
+drop trigger if exists voy_items_maj on public.voy_items;
+create trigger voy_items_maj before insert or update on public.voy_items
+  for each row execute function public.voy_maj();
+
+create table if not exists public.voy_shares (
+  token text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  data jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.voy_shares enable row level security;
+drop policy if exists voy_shares_moi on public.voy_shares;
+create policy voy_shares_moi on public.voy_shares for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.voy_shares to authenticated;
+create or replace function public.voy_share(t text) returns jsonb
+  language sql stable security definer set search_path = public as $$
+  select data from public.voy_shares where token = t and length(t) >= 16 $$;
+revoke all on function public.voy_share(text) from public;
+grant execute on function public.voy_share(text) to anon, authenticated;
+
+insert into storage.buckets (id, name, public) values ('voyages', 'voyages', false)
+  on conflict (id) do nothing;
+drop policy if exists voy_photos_lire on storage.objects;
+drop policy if exists voy_photos_ajouter on storage.objects;
+drop policy if exists voy_photos_modifier on storage.objects;
+drop policy if exists voy_photos_supprimer on storage.objects;
+create policy voy_photos_lire on storage.objects for select to authenticated
+  using (bucket_id = 'voyages' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy voy_photos_ajouter on storage.objects for insert to authenticated
+  with check (bucket_id = 'voyages' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy voy_photos_modifier on storage.objects for update to authenticated
+  using (bucket_id = 'voyages' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy voy_photos_supprimer on storage.objects for delete to authenticated
+  using (bucket_id = 'voyages' and (storage.foldername(name))[1] = auth.uid()::text);
+`;
+function sbAgo(t){const s=Math.round((Date.now()-t)/1e3);return s<10?'à l\'instant':s<60?`il y a ${s} s`:s<3600?`il y a ${Math.round(s/60)} min`:`à ${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`}
+function sbUI(){const b=$('#sbi');if(b){b.hidden=!!CL;const pct=SB.upRun&&SB.upTotal?Math.floor(SB.upDone/SB.upTotal*100):null;b.className=!sbOn()?'off':SB.err?'err':SB.busy||SB.upRun?'busy':'ok';
+    b.textContent=pct!=null?`☁︎ ${pct} %`:'☁︎';b.title=!sbOn()?'Synchronisation : pas connecté sur cet appareil':SB.err?'Synchronisation : '+SB.err:SB.upRun?`Envoi des photos vers ton espace : ${SB.upDone} / ${SB.upTotal}`:SB.last?'Synchronisé '+sbAgo(SB.last):'Synchronisation…'}
+  if(sbOn())setStat(SB.err?'⚠ Synchro en attente':SB.busy?'Synchronisation…':'Synchronisé ✓');
+  if(!$('#cm').hidden&&$('#cm').dataset.sb)sbDlgStatus()}
+function sbOpen(){const c=$('#cm');c.dataset.sb='1';sbDlg();c.hidden=false}
+function sbDlg(){const card=$('#cm .card'),on=sbOn();let h=`<h2 id="cmt" style="margin:0;font-size:22px">☁︎ Synchroniser ordi, tablette et téléphone</h2>`;
+  if(!SB.cfg){h+=`<p style="margin:0">Tes voyages, ton tri, tes albums et tes plannings suivent sur tous tes appareils, photos comprises. Tout passe par <b>ton propre espace Supabase</b>, gratuit (1 Go), que toi seul peux lire. À faire une seule fois, environ 5 minutes :</p>
+    <ol class="sbsteps"><li>Crée un compte sur <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a> <b>avec ton e-mail habituel</b>, puis <b>New project</b> : nom « voyages », région Europe (Paris ou Francfort). Note le mot de passe de la base quelque part (il ne servira plus).</li>
+    <li>Dans le projet : <b>SQL Editor</b> → colle ce script → <b>Run</b>. <button data-sb="sql">📋 Copier le script</button></li>
+    <li><b>Authentication → URL Configuration</b> : « Site URL » = <code>${SITE}</code>, et dans « Redirect URLs » ajoute <code>${SITE}**</code>.</li>
+    <li>Bouton <b>Connect</b> en haut du projet (ou <b>Project Settings → API Keys</b>) : copie l'adresse du projet et la clé <b>publishable</b> (ou « anon public »), puis colle-les ici :</li></ol>
+    <form id="sbcfg" class="sbform"><input name="u" placeholder="https://xxxx.supabase.co" autocomplete="off" aria-label="Adresse du projet"><input name="k" placeholder="sb_publishable_… ou eyJ…" autocomplete="off" aria-label="Clé publique"><button class="pri">Enregistrer</button></form>`}
+  else if(!on){h+=`<p style="margin:0">Espace : <b>${esc(SB.cfg.url.replace(/^https?:\/\//,''))}</b> <button data-sb="chg" class="lnk">changer</button></p>
+    ${SB.err?`<p class="sberr">${esc(SB.err)}</p>`:''}
+    <form id="sbmail" class="sbform"><input type="email" name="e" placeholder="Ton e-mail (celui du compte Supabase)" value="${esc(SB.sent||(SB.ses&&SB.ses.email)||'')}" autocomplete="email" aria-label="E-mail" required><button class="pri">${SB.sent?'Renvoyer':'Recevoir le lien de connexion'}</button></form>
+    ${SB.sent?`<p style="margin:0">📧 E-mail envoyé à <b>${esc(SB.sent)}</b>. Ouvre le lien <b>dans ce navigateur</b>. Si l'e-mail contient un code, tape-le ici :</p><form id="sbcode" class="sbform"><input name="c" inputmode="numeric" autocomplete="one-time-code" placeholder="Code à 6 chiffres" aria-label="Code" maxlength="10"><button>Valider</button></form><p class="mute" style="margin:0;font-size:12px">Rien reçu ? Regarde les spams, et attends quelques minutes avant de redemander (Supabase limite les e-mails par heure).</p>`:''}`}
+  else{h+=`<p style="margin:0">✓ Connecté : <b>${esc(SB.ses.email||'')}</b> · espace ${esc(SB.cfg.url.replace(/^https?:\/\//,'').split('.')[0])}</p>
+    <div id="sbst" class="sbst"></div>
+    <div class="sbdev"><b>Ajouter ta tablette ou ton téléphone</b><span class="mute" style="font-size:13px">Ouvre ce lien sur l'appareil (scanne le QR code, ou envoie-toi le lien par message), puis connecte-toi avec ton e-mail. Tout arrive tout seul.</span><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div id="sbqr"></div><button data-sb="link">📋 Copier le lien de l'appareil</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-sb="now">↻ Synchroniser maintenant</button><button data-sb="out">Se déconnecter de cet appareil</button></div>`}
+  h+=`<p class="mute" style="margin:0;font-size:12px">Gratuit : 1 Go de photos (environ 2 500 photos en vignette + 1600 px) ; les originaux en pleine qualité restent sur ton Mac. Un projet Supabase gratuit se met en pause après une semaine sans aucune utilisation : il suffit alors de cliquer « Resume project » sur supabase.com.</p>
+    <div style="display:flex;justify-content:flex-end"><button data-sb="x">Fermer</button></div>`;
+  card.innerHTML=h;if(on){sbDlgStatus();sbQR()}}
+function sbDlgStatus(){const st=$('#sbst');if(!st)return;const nP=S.photos.filter(p=>p.st!=='del').length,upP=S.photos.filter(p=>p.st!=='del'&&SB.up.has(p.id+'t')).length;
+  st.innerHTML=`${SB.err?`<p class="sberr">${esc(SB.err)}</p>`:`<p style="margin:0">${SB.busy?'Synchronisation…':SB.last?'Synchronisé '+sbAgo(SB.last)+' ✓':'Connexion…'}</p>`}
+    <p class="mute" style="margin:0;font-size:13px">Photos dans ton espace : <b>${upP.toLocaleString('fr-FR')}</b> / ${nP.toLocaleString('fr-FR')}${SB.upRun?` · envoi en cours (${SB.upDone} / ${SB.upTotal})`:''}</p>
+    ${SB.upRun&&SB.upTotal?`<div class="pbar"><i style="width:${Math.round(SB.upDone/SB.upTotal*100)}%"></i></div><p class="mute" style="margin:0;font-size:12px">Laisse cette page ouverte pendant l'envoi (tu peux continuer à trier).</p>`:''}
+    ${SB.holdDel?`<p class="sberr">${SB.holdDel} éléments ont été supprimés sur cet appareil. Par sécurité, ils ne sont pas encore supprimés des autres. <button data-sb="del">Les supprimer partout</button></p>`:''}`}
+let qrLib=null;function sbQR(){const box=$('#sbqr');if(!box)return;const draw=()=>{try{const q=window.qrcode(0,'M');q.addData(sbLink());q.make();box.innerHTML=q.createSvgTag(3,6)}catch(e){box.innerHTML=''}};
+  if(window.qrcode)return draw();if(!qrLib)qrLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});qrLib.then(draw).catch(()=>{})}
+$('#cm').addEventListener('click',async e=>{if(!$('#cm').dataset.sb)return;const b=e.target.closest('[data-sb]');if(e.target.id==='cm'||(b&&b.dataset.sb==='x')){$('#cm').hidden=true;return}if(!b)return;const k=b.dataset.sb;
+  if(k==='sql'){try{await navigator.clipboard.writeText(SB_SQL);toast('Script copié : colle-le dans Supabase › SQL Editor, puis « Run ».')}catch(err){prompt('Copie ce script :',SB_SQL)}return}
+  if(k==='chg'){sbSetCfg(null);sbSetSes(null);SB.sent='';SB.err='';sbDlg();sbUI();return}
+  if(k==='link'){const L0=sbLink();try{await navigator.clipboard.writeText(L0);toast('Lien copié : ouvre-le sur ta tablette ou ton téléphone.')}catch(err){prompt('Copie ce lien :',L0)}return}
+  if(k==='now'){SB.err='';sbSync();return}
+  if(k==='del'){SB.allowDel=true;sbSync();return}
+  if(k==='out'){if(!confirm('Se déconnecter sur cet appareil ? Tes voyages restent ici et dans ton espace ; tu pourras te reconnecter avec ton e-mail.'))return;const rt=SB.ses&&SB.ses.at;sbSetSes(null);SB.loadedFor='';SB.sent='';try{fetch(SB.cfg.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.cfg.key,Authorization:'Bearer '+rt}})}catch(err){}sbDlg();sbUI();setStat('Enregistré dans ce navigateur ✓');return}});
+$('#cm').addEventListener('submit',async e=>{if(!$('#cm').dataset.sb)return;e.preventDefault();const f=e.target,btn=f.querySelector('button');
+  if(f.id==='sbcfg'){let u=f.u.value.trim().replace(/\/+$/,'').replace(/\/(rest|auth)\/v1.*$/,''),k=f.k.value.trim();if(u&&!/^https?:\/\//.test(u))u='https://'+u;if(!/^https?:\/\/[^\s/]+$/.test(u))return toast('L\'adresse ressemble à https://xxxx.supabase.co');if(k.length<20)return toast('Colle la clé « publishable » (ou « anon public ») en entier.');
+    btn.disabled=true;try{const r=await fetch(u+'/auth/v1/settings',{headers:sbKeyH(k)});if(!r.ok&&r.status!==404)throw new Error(r.status===401?'clé refusée':'erreur '+r.status)}catch(err){btn.disabled=false;return toast('Impossible de joindre ce projet : '+(err.message||err)+'. Vérifie l\'adresse et la clé.')}
+    sbSetCfg({url:u,key:k});SB.err='';sbDlg();sbUI();return}
+  if(f.id==='sbmail'){const em=f.e.value.trim();if(!em)return;btn.disabled=true;
+    try{const r=await fetch(SB.cfg.url+'/auth/v1/otp?redirect_to='+encodeURIComponent(SITE+'?sbc='+b64u(JSON.stringify({u:SB.cfg.url,k:SB.cfg.key}))),{method:'POST',headers:Object.assign(sbKeyH(SB.cfg.key),{'Content-Type':'application/json'}),body:JSON.stringify({email:em,create_user:true})});
+      if(!r.ok)throw new Error(await sbErrMsg(r));SB.sent=em;SB.err=''}catch(err){SB.err=/Failed to fetch|NetworkError|Load failed/i.test(err.message)?sbNetMsg():'E-mail pas envoyé : '+(err.message||err)}sbDlg();return}
+  if(f.id==='sbcode'){const c=f.c.value.replace(/\s/g,'');if(!c)return;btn.disabled=true;
+    try{const r=await fetch(SB.cfg.url+'/auth/v1/verify',{method:'POST',headers:Object.assign(sbKeyH(SB.cfg.key),{'Content-Type':'application/json'}),body:JSON.stringify({type:'email',email:SB.sent,token:c})});if(!r.ok)throw new Error(r.status>=400&&r.status<500?'code faux ou expiré':await sbErrMsg(r));const j=await r.json();sbSetSes(j);SB.err='';SB.loadedFor='';toast('Connecté ✓ : la synchronisation démarre.');sbDlg();sbUI();sbStart()}
+    catch(err){btn.disabled=false;SB.err='Connexion : '+(err.message||err);sbDlg()}return}});
+let sbIv=0;function sbStart(){if(!sbOn())return;sbSync();if(!sbIv){sbIv=setInterval(()=>{if(!document.hidden)sbSync();sbUI()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbSync()});window.addEventListener('online',()=>sbSync());window.addEventListener('focus',()=>sbSoon())}}
+async function sbBoot(){if(CL)return;const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/,''));let clean=false;
+  const cs=q.get('sbc')||h.get('sb');if(cs){try{const c=JSON.parse(ub64(cs));if(c&&c.u&&c.k&&!(SB.cfg&&SB.cfg.url===c.u&&SB.cfg.key===c.k)){sbSetCfg({url:c.u,key:c.k});sbSetSes(null)}}catch(e){}clean=true}
+  if(h.get('access_token')){clean=true;if(!SB.cfg)toast('Ouvre d\'abord le lien « appareil » dans ce navigateur, puis redemande l\'e-mail de connexion.');
+    else{const j={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600};try{const r=await fetch(SB.cfg.url+'/auth/v1/user',{headers:{apikey:SB.cfg.key,Authorization:'Bearer '+j.access_token}});if(r.ok){j.user=await r.json();sbSetSes(j);SB.loadedFor='';toast('Connecté ✓ : la synchronisation démarre.')}else toast('Ce lien de connexion n\'est plus valable : redemande un e-mail (☁︎ en haut).')}catch(e){toast('Connexion impossible pour l\'instant (réseau ?).')}}}
+  else if(h.get('error_description')){clean=true;toast('Connexion : '+h.get('error_description').replace(/\+/g,' ')+'. Redemande un e-mail.')}
+  if(clean)try{history.replaceState(null,'',location.pathname)}catch(e){}
+  sbUI();if(sbOn())sbStart();else if(cs)sbOpen()}
+/* ---------- vue « lecture seule » d'un planning partagé (#voir=…) ---------- */
+async function shareView(code){let c;try{c=JSON.parse(ub64(code))}catch(e){return false}document.body.classList.add('viewer');let box=$('#viewer');if(!box){box=document.createElement('div');box.id='viewer';document.body.appendChild(box)}
+  box.innerHTML='<p style="padding:40px;text-align:center" class="mute">Chargement du planning…</p>';
+  try{const r=await fetch(c.u+'/rest/v1/rpc/voy_share',{method:'POST',headers:Object.assign(sbKeyH(c.k),{'Content-Type':'application/json'}),body:JSON.stringify({t:c.t})});const d=r.ok?await r.json():null;
+    if(!d||!d.name){box.innerHTML='<div class="vempty"><h2>Planning introuvable</h2><p class="mute">Ce lien n\'est plus partagé. Demande un nouveau lien.</p></div>';return true}renderShared(box,d,code)}
+  catch(e){box.innerHTML='<div class="vempty"><h2>Impossible de charger le planning</h2><p class="mute">Vérifie ta connexion, puis recharge la page.</p></div>'}return true}
+async function renderShared(box,d,code){const days=[];if(d.from&&d.to){const n=Math.max(1,Math.min(60,Math.round((d.to-d.from)/864e5)));for(let i=0;i<n;i++)days.push(d.from+i*864e5)}
+  const pl=d.plan||[],groups=[...days.map((t,i)=>({i,t,items:pl.filter(x=>x.d===i)})),{i:null,items:pl.filter(x=>x.d==null||x.d>=days.length)}];let num=0;const nums=new Map();groups.forEach(g=>g.items.forEach(x=>nums.set(x,++num)));
+  const stOf=i=>(d.stays||[]).find(s=>s.from<=i&&i<s.to);
+  box.innerHTML=`<div class="vhead"><h1>${esc(d.name)}</h1><span class="mute">${esc(d.range||'')}${pl.length?` · ${pl.length} lieu${pl.length>1?'x':''}`:''} · mis à jour ${new Date(d.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</span><button id="vre">↻</button></div>
+    <div class="vbody"><div id="vmap"></div><div class="vlist"><p class="mute" style="margin:0;font-size:12px">Planning partagé en lecture seule. Il se met à jour tout seul : recharge la page pour voir les derniers changements.</p>${groups.map(g=>!g.items.length&&(g.i==null||!stOf(g.i))?'':`<div class="pday"><header><i style="background:${pCol(g.i)}"></i>${g.i==null?(days.length?'Autres lieux':'Lieux'):`Jour ${g.i+1} · ${dLab(g.t)}`}<small>${g.items.length} lieu${g.items.length>1?'x':''}</small></header>
+      ${g.items.map(x=>`<div class="vit${x.ok?' ok':''}"><span class="n" style="background:${pCol(x.d)}">${nums.get(x)}</span><div><b>${esc(x.n)}</b>${x.note?`<small>${esc(x.note)}</small>`:''}</div><a href="${gUrl(x)}" target="_blank" rel="noopener" title="Google Maps">↗</a></div>`).join('')}
+      ${g.i!=null&&stOf(g.i)?`<div class="vnight">🛏 ${esc(stOf(g.i).n)}</div>`:''}</div>`).join('')||'<p class="mute">Aucun lieu pour l\'instant.</p>'}</div></div>`;
+  $('#vre').onclick=()=>shareView(code);
+  try{await loadLeaflet()}catch(e){return}const LF=window.L,m=LF.map('vmap',{worldCopyJump:true});LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);const pts=[];
+  groups.forEach(g=>{const ll=g.items.filter(x=>x.lat!=null).map(x=>[x.lat,x.lon]);if(g.i!=null&&ll.length>1)LF.polyline(ll,{color:pCol(g.i),weight:3,opacity:.75,dashArray:'6 6'}).addTo(m);g.items.forEach(x=>{if(x.lat==null)return;pts.push([x.lat,x.lon]);LF.marker([x.lat,x.lon],{icon:LF.divIcon({className:'pin'+(x.ok?' ok':''),html:`<b style="background:${pCol(x.d)}"><span>${nums.get(x)}</span></b>`,iconSize:[26,26],iconAnchor:[13,26],popupAnchor:[0,-24]}),title:x.n}).bindPopup(`<b>${esc(x.n)}</b>${x.note?'<br>'+esc(x.note):''}<br><a href="${gUrl(x)}" target="_blank" rel="noopener">Google Maps</a>${inKR(x)?` · <a href="${kUrl(x)}" target="_blank" rel="noopener">KakaoMap</a>`:''}`).addTo(m)})});
+  (d.stays||[]).forEach(s=>{if(s.lat==null)return;pts.push([s.lat,s.lon]);LF.marker([s.lat,s.lon],{icon:LF.divIcon({className:'bedpin',html:'<b>🛏</b>',iconSize:[28,28],iconAnchor:[14,14]}),title:s.n}).bindPopup(`<b>🛏 ${esc(s.n)}</b>`).addTo(m)});
+  if(pts.length)m.fitBounds(pts,{padding:[40,40],maxZoom:14});else m.setView([30,60],2)}
+
 /* ---------- pré-tri automatique ---------- */
-async function thumbBlob(p){if(CL){if(!p.t)return null;try{const r=await fetch('/_blob/'+p.t);return r.ok?await r.blob():null}catch(e){return null}}return getBlob(p.id+'t')}
+async function thumbBlob(p){if(CL){if(!p.t)return null;try{const r=await fetch('/_blob/'+p.t);return r.ok?await r.blob():null}catch(e){return null}}return(await getBlob(p.id+'t'))||(sbOn()?await sbGetBlob(p.id,'t'):null)}
 const QUAL=new Map();
 async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;try{const b=await thumbBlob(p);if(b){const bm=await createImageBitmap(b),W=96,H=Math.max(8,Math.round(96*bm.height/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,W,H);if(bm.close)bm.close();
     const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let sum=0;for(let i=0;i<W*H;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i]}
@@ -1282,16 +1618,16 @@ function renderHome(){const h=$('#v-home');
       :[done?T('alb','✏️','Modifier','Continuer à modifier l\'album'):'',st.pages?T('book','📖','Feuilleter','Feuilleter l\'album'):'',st.pages?T('exp','🖨️','Imprimer','Exporter pour l\'imprimer'):'',st.keep||st.del?T('photos','📷','Photos','Créer l\'album dans l\'app Photos et préparer la suppression des photos marquées'):'',np?T('plan','🗺','Planning','Les lieux à voir sur la carte'):'',T('ren','✎','Infos','Nom, dates, dédicace'),T('del','✕','Supprimer','Supprimer ce voyage','danger')];
     const prim=up?`<button class="pri" data-h="plan">🗺 Planning${np?` · ${np} lieu${np>1?'x':''}`:''} →</button>`:a.fin?'':done?`<button class="pri ok" data-h="fin">✓ C'est terminé</button>`:`<button class="pri" data-h="${k}">${lab} →</button>`;
     return yh+`<article class="tcard${a.id===S.cur?' cur':''}${a.fin?' fin':''}" data-aid="${a.id}"><div class="tcov${up?' upc':''}">${cv?`<img data-id="${cv}" alt="">`:up?`<span class="upi">✈︎</span>`:''}<span class="pill ${a.fin||done?'ok':st.todo?'todo':''}">${up?'À venir':a.fin?'Terminé ✓':done?'Album prêt':st.todo?'À trier':st.pages?'En cours':'À composer'}</span><div class="tcap"><h3>${esc(a.name)}</h3><span>${esc(dRange(a,st.ps)||'Toutes les dates')}</span></div></div>
-      <div class="tbody">${a.fin?'':up?`<div class="tprog"><div>${np?`<b>${np}</b> lieu${np>1?'x':''} à voir`:'Ajoute les endroits que tu veux faire'}${nd?` · ${nd} jour${nd>1?'s':''}`:''}</div></div>`:`<div class="tprog"><div><b>${st.n-st.todo}</b> / ${st.n} triées${st.todo?'':' ✓'}</div><div class="pbar"><i style="width:${st.n?Math.round((st.n-st.todo)/st.n*100):0}%"></i></div></div>`}
+      <div class="tbody">${a.fin?'':up?`<div class="tprog"><div>${np?`<b>${np}</b> lieu${np>1?'x':''} à voir`:'Ajoute les endroits que tu veux faire'}${nd?` · ${nd} jour${nd>1?'s':''}`:''}</div>${planCardExtra(a)}</div>`:`<div class="tprog"><div><b>${st.n-st.todo}</b> / ${st.n} triées${st.todo?'':' ✓'}</div><div class="pbar"><i style="width:${st.n?Math.round((st.n-st.todo)/st.n*100):0}%"></i></div></div>`}
       ${up?'':`<div class="tmeta"><span title="Photos">🖼 ${st.n}</span><span title="Coups de cœur">♥ ${st.fav}</span><span title="Pages de l'album">📖 ${st.pages} p.</span>${np?`<span title="Lieux du planning">📍 ${np}</span>`:''}${a.trip&&a.trip.co?`<span>${esc(a.trip.co)}</span>`:''}</div>`}
       <div class="tacts">${prim}<div class="ttools">${tools.join('')}</div></div></div></article>`});const fi=list.findIndex(x=>x.a.fin);if(fi<0)cardA.push(NEWC);else cardA.splice(fi,0,NEWC);const cards=cardA.join('');
   const det=trips().filter(t=>t.n>=5&&!S.albums.some(a=>a.trip?ovl(a.trip,t):a.pages.some(pg=>pg.slots.some(x=>{const q=x.pid&&byId(x.pid);return q&&inTrip(q,t)}))));
   h.innerHTML=`<div class="hhead"><h2>Mes voyages</h2><button data-h="world">🌍 Ma carte</button><button data-h="imp">Ajouter des photos</button><button class="pri" data-h="new">+ Nouveau voyage</button></div>
     ${S.albums.length>4?`<input id="hsearch" type="search" placeholder="Chercher un voyage…" aria-label="Chercher un voyage" value="${esc(hq)}" style="min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px;background:var(--panel);color:var(--ink);width:min(360px,100%);margin-bottom:12px">`:''}
     <p class="mute" style="margin:-6px 0 16px;font-size:14px">${(()=>{const tr=S.albums.filter(x=>x.trip).length,cos=new Set(S.photos.map(p=>p.co).filter(Boolean)),todo=S.photos.filter(p=>p.st==='new').length;return `${tr} voyage${tr>1?'s':''} · ${S.photos.length.toLocaleString('fr-FR')} photos${cos.size?` · ${cos.size} pays`:''}${todo?` · <b style="color:var(--ink)">${todo.toLocaleString('fr-FR')} à trier</b>`:' · tout est trié ✓'}`})()}</p>
-    <div class="hgrid">${cards}</div>
+    ${homeUrgent()}<div class="hgrid">${cards}</div>
     ${''}${det.length?`<div class="hsec">Voyages repérés dans tes photos, sans album</div><div class="hgrid">${det.map((t,i)=>{const ps=S.photos.filter(p=>inTrip(p,t)),cv=(ps.find(p=>p.fav)||ps.find(p=>p.w>=p.h)||ps[0]||{}).id;return`<article class="tcard det"><div class="tcov">${cv?`<img data-id="${cv}" alt="">`:''}</div><div class="tbody"><h3>${esc(t.label)}</h3><div class="mute">${t.n} photos</div><div class="tacts"><button class="pri" data-h="mk" data-ti="${i}">Créer ce voyage →</button></div></div></article>`}).join('')}</div>`:''}
-    <p class="mute" style="margin-top:34px;font-size:13px">Sauvegarde : « Exporter → Sauvegarder le projet ». · <button data-h="scinst" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Relier à l'app Photos…</button> · ${CL?`<button data-h="cloudimp" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Reprendre mon tri depuis un fichier…</button>`:`<button data-h="cloudmig" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">☁️ Trier aussi sur tablette et téléphone…</button>`} · <button data-h="reset" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;color:var(--mute);text-decoration:underline">Tout effacer et recommencer…</button></p>`;
+    <p class="mute" style="margin-top:34px;font-size:13px">Sauvegarde : « Exporter → Sauvegarder le projet ». · <button data-h="scinst" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Relier à l'app Photos…</button> · ${CL?`<button data-h="cloudimp" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">Reprendre mon tri depuis un fichier…</button>`:`<button data-h="cloudmig" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;text-decoration:underline;color:inherit">☁︎ ${sbOn()?'Synchronisation : '+esc(SB.ses.email||'activée'):'Synchroniser ordi, tablette et téléphone…'}</button>`} · <button data-h="reset" style="min-height:0;padding:2px 8px;font-size:13px;border:0;background:none;color:var(--mute);text-decoration:underline">Tout effacer et recommencer…</button></p>`;
   homeDet=det;hydrate(h)}
 let homeDet=[],pendingTrip=null,hq='';
 $('#v-home').addEventListener('input',e=>{if(e.target.id!=='hsearch')return;hq=e.target.value;const pos=e.target.selectionStart;renderHome();const i=$('#hsearch');if(i){i.focus();i.setSelectionRange(pos,pos)}});
@@ -1426,14 +1762,15 @@ $('#ph').addEventListener('click',async e=>{if(e.target.id==='ph'||e.target.clos
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,card=b.closest('[data-aid]'),a=card&&S.albums.find(x=>x.id===card.dataset.aid);
   if(k==='new')return openNv();
   if(k==='world')return setTab('world');
-  if(k==='cloudmig'){const n=S.photos.filter(p=>p.st!=='del').length;$('#cm .cmsz').textContent=`${n} photos à envoyer (environ ${mb(n*330e3)}). Ton compte garde jusqu'à 1 Go et 2 500 photos pour ce site : les photos « à supprimer » ne sont pas envoyées.`;$('#cm').hidden=false;return}
+  if(k==='cloudmig')return sbOpen();
   if(k==='cloudimp'){$('#cmf').click();return}
   if(k==='scinst'){phNext=null;$('#ph').hidden=false;return}
   if(k==='reset'){const t=prompt('Cela efface TOUTES les photos et TOUS les albums de ce navigateur (une sauvegarde exportée reste utilisable).\nPour confirmer, écris : EFFACER');if(t&&t.trim().toUpperCase()==='EFFACER'){resetArm=Date.now();$('#reset').click()}return}
   if(k==='imp'&&!a){pendingTrip=null;return $('#fi').click()}
   if(k==='mk'){const t=homeDet[+b.dataset.ti];if(!t)return;const ps=S.photos.filter(p=>inTrip(p,t));const al=newTripFrom(ps,'','');toast(`Voyage « ${al.name} » créé.`);return setTab(albStats(al).todo?'tri':'alb')}
   if(!a)return;
-  if(k==='plan'){selectAlb(a.id);return setTab('plan')}
+  if(k==='plan'){selectAlb(a.id);pTab='lieux';return setTab('plan')}
+  if(k==='todo'){selectAlb(a.id);pTab='todo';return setTab('plan')}
   if(k==='imp'&&a){selectAlb(a.id);pendingTrip=null;return $('#fi').click()}
   if(k==='ren')return openEd(a);
   if(k==='del'){const i=S.albums.indexOf(a);if(S.albums.length<2){if(!confirm('C\'est ton seul voyage. Vider son album ? (les photos restent)'))return;a.pages=[];changed();return renderHome()}
@@ -1500,7 +1837,7 @@ const pgEnd=e=>{if(!pdrag)return;const d=pdrag;pdrag=null;if(!d.on)return;docume
   const P=AL().pages,[m]=P.splice(d.i,1);P.splice(t,0,m);pi=t;sel=null;renderPages();renderCtx();renderStage();changed();toast(`Page déplacée en position ${t+1}.`)};
 pgs.addEventListener('pointerup',pgEnd);pgs.addEventListener('pointercancel',pgEnd);
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
-  await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
+  sbSetSes(null);SB.loadedFor='';SB.synced=new Map();SB.cursor='';await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(!$('#dups').hidden&&e.key==='Escape'){$('#dups').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
   if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',h:'out',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&AL().pages.length){e.preventDefault();const n=AL().pages.length,k=e.key;
@@ -1531,6 +1868,8 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
     case'bgp':{const pg=curPage();if(!pg)return;pg.bg=a.dataset.c;renderStage();renderCtx();return changed()}
     case'sugg':{const pg=curPage(),tx=pg&&sel&&pg.texts.find(x=>x.id===sel.id);if(!tx)return;tx.text=a.dataset.s;renderStage();renderCtx();changed();const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s2=getSelection();s2.removeAllRanges();s2.addRange(r)}return}
     case'mappage':return makeMapPage();
+    case'plancap':{const al=AL();let n=0;for(const pg of al.pages){if(pg.layout==='text'||pg.isTitle||pg.back)continue;const t0=pg.texts.find(t=>!t.deco&&!t.letter&&!t.ko);if(!t0||String(t0.text||'').trim())continue;const nm=planPlaceFor(pg.slots.map(s=>s.pid&&byId(s.pid)).filter(Boolean),al);if(nm){t0.text=nm;n++}}
+      if(!n)return toast('Aucune légende vide sous des photos prises près d\'un lieu du planning.');renderAlbum();changed();return toast(`${n} légende${n>1?'s':''} écrite${n>1?'s':''} avec les noms du planning.`)}
     case'auto':return autofill();
     case'redo':{const P0=AL().pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&p.texts.some(x=>x.text.trim()));
       if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
@@ -1603,15 +1942,16 @@ $('#exp').onclick=()=>{const emp=!AL().pages.length;$('#mgo').disabled=emp;
   const[W,H,n]=dims();$('#minfo').textContent=emp?'L\'album n\'a encore aucune page : tu peux seulement sauvegarder ou restaurer le projet ici.':`${AL().pages.length} pages, format ${n}. Chaque page est exportée au format exact.`+(AL().pages.length%2?' Nombre de pages impair : la plupart des livres demandent un nombre pair.':'');
   $('#mmsg').textContent='';$('#mprog').hidden=true;$('#modal').hidden=false;$('#mgo').focus()};
 $('#mclose').onclick=()=>{$('#modal').hidden=true};
-$('#bookb').onclick=bkOpen;$('#helpb').onclick=openHelp;$('#chkb').onclick=openCheck;$('#bak').onclick=backup;$('#rst').onclick=()=>$('#rstf').click();$('#rstf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restorePick(f)};$('#mgo').onclick=exportPdf;
+$('#bookb').onclick=bkOpen;$('#helpb').onclick=openHelp;$('#chkb').onclick=openCheck;$('#bak').onclick=backup;$('#sbi').onclick=sbOpen;$('#rst').onclick=()=>$('#rstf').click();$('#rstf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restorePick(f)};$('#mgo').onclick=exportPdf;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!busy)$('#modal').hidden=true});
 
 (async()=>{try{if(window.claude&&window.claude.use)DL=await window.claude.use('downloads')}catch(e){DL=null}})();
 (async()=>{if(window.claude&&window.claude.use){setStat('Connexion à ton compte…');let db=null,as=null;try{[db,as]=await Promise.all([window.claude.use('db'),window.claude.use('assets')])}catch(e){}
     if(db&&as)return startCloud(db,as);setStat('')}
+  if(/^#voir=/.test(location.hash)&&await shareView(location.hash.slice(6)))return;
   idb=await idbOpen();const st=await idbGet('kv','state');if(st){try{const o=JSON.parse(st);if(o&&o.photos&&o.album&&!o.albums){o.albums=[{id:'a1',name:'Album 1',format:o.album.format||'square',pages:o.album.pages||[]}];o.cur='a1';delete o.album}if(o&&o.photos&&o.albums&&o.albums.length)S=o}catch(e){}}
   if(S.photos.some(p=>p.st==='new'))tri.filter='new';else if(S.photos.length)tri.filter='keep';
-  renderAll();backupNudge();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter';
+  renderAll();backupNudge();sbBoot();if(!idb)$('#saved').textContent='Stockage indisponible : ne ferme pas la page avant d\'exporter';
   try{if(navigator.storage&&navigator.storage.persist){const pe=await navigator.storage.persisted()||await navigator.storage.persist();const es=navigator.storage.estimate?await navigator.storage.estimate():null;$('#store').innerHTML=es&&es.quota&&es.usage>es.quota*.75?`<button id="freeb" title="Réduit les photos écartées, supprimées, hors album, et celles des voyages terminés" style="min-height:28px;padding:0 10px;font-size:13px;border-color:var(--acc);color:var(--acc)">⚠ Stockage ${mb(es.usage)} / ${mb(es.quota)} · Libérer</button>`:'';$('#store').title=pe?'Le navigateur ne supprimera pas tes photos pour faire de la place.':'Le navigateur pourrait libérer cet espace s\'il manque de place : garde une sauvegarde du projet.'}}catch(e){}})();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.morel button'))d.open=false})});
