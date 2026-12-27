@@ -1566,8 +1566,62 @@ async function renderShared(box,d,code){const days=[];if(d.from&&d.to){const n=M
   (d.stays||[]).forEach(s=>{if(s.lat==null)return;pts.push([s.lat,s.lon]);LF.marker([s.lat,s.lon],{icon:LF.divIcon({className:'bedpin',html:'<b>🛏</b>',iconSize:[28,28],iconAnchor:[14,14]}),title:s.n}).bindPopup(`<b>🛏 ${esc(s.n)}</b>`).addTo(m)});
   if(pts.length)m.fitBounds(pts,{padding:[40,40],maxZoom:14});else m.setView([30,60],2)}
 
+/* ---------- photos similaires : points d'intérêt ----------
+   Sur la miniature 420 px, à 5 échelles : coins (Harris) + empreinte binaire de 256 tests autour de chaque coin (BRIEF).
+   Deux photos montrent la même scène si beaucoup de coins de l'une se retrouvent dans l'autre avec un même déplacement,
+   un même zoom et presque la même rotation (vérifié par RANSAC). Marche malgré le zoom, le recadrage et la lumière qui change. */
+const KPAT=(()=>{const s='?:E=>==5G8GEAFFA;=:<HG=<>BEA@7D=8BC:C=@?MI<?B:N;C;B:?B4D=6C<EH;A8=@2?G>DA453<M:=>GG7A:>?5E=B:>?90;>@HDCIM>D;?A9G=E=G<=:B>=8;F8E@<5>4BB<=<E?B8A=@I3E?4<@JCFAAA678BBA<<:=<><=@JEIBG:8;?=<GDF95D=7AA6HA=<L:FFA7:EJA?F7H?G2EAB<=7<6;>B=D?JEA>EAI>F=G<D:>E;<BF:GI7><?;;E7;=>CHB490@ADBBAD@E6A<=9@AF?:L?4BC<B=;C<G6<B>I<AA7?:GBHE=6=89G?;5N8M?GL@>9?>==<;A4@9F56>;<C4C;8CC8?I;GCA?>?A;>F>J;3@C=IBH<5E;@6;ICA=9>B8A=FE@H4DA;:NL<>D>>C>:2>GG<?E@B?:=9J?7;;F<<>8E=@>;6@E<C?87?=>HG:5C9AA9>;=K<?B66?A7F=IK?CD>6?=9CN6<6@C3>BE?EC=I@:>9>>DG:6A@?B8GNAE:6=5:>7@?4;C1F8?4@;=@C>=C;<F=<>BB3?D?5=@HDE<87N=:::88=8?AK8;K>FF4<H;9<?:?<=@:B8E7F6<?=>6=FBA0L<=FA6AK8<7AEE06E=9M<4:=?F?@HD;BA:<B@C:CCH;B>LAED7BC7D6A?8<L=9@JJ><>==EB<B<?>?0E?D:@B>>?<A5?;A??7A?>>GIHC<<D>GACFDC7CF<A:88<F<D<D@C8>J:@>GG<0;?BC>87<<=:7EC@7?CAB>5<>AF3@E:DJAA;B@>65E9:<@B6CEF>9@A8LAD;9HF;:@;I@>D><@:1?CDL=EE=C;H8??;D:CJ6=?>?>D:=>?;E==@K@598BL>?B@@8II=I9?B>H7=;A@@=>?B>N8><>A@M>B?D>;:KA=?@7A2:8CCD>9>;=<H8@AF??B5ECBCD<?DIJ@@9B=8>B7>C<EDEA==>8?A@B9=DDB?<8KI@?9>K6C7B@6FN<A=D<>F:78?AC:G?;C?=<?<@',a=new Int8Array(1024);for(let i=0;i<1024;i++)a[i]=s.charCodeAt(i)-63;return a})();
+const POP=(()=>{const t=new Uint8Array(65536);for(let i=1;i<65536;i++)t[i]=(i&1)+t[i>>1];return t})();
+function kpBox5(a,w,h){const t=new Float32Array(Math.max(w,h));for(let y=0;y<h;y++){const o=y*w;let s=a[o]*3+a[o+1]+a[o+2];for(let x=0;x<w;x++){t[x]=s;s+=a[o+Math.min(w-1,x+3)]-a[o+Math.max(0,x-2)]}for(let x=0;x<w;x++)a[o+x]=t[x]}
+  for(let x=0;x<w;x++){let s=a[x]*3+a[w+x]+a[2*w+x];for(let y=0;y<h;y++){t[y]=s;s+=a[Math.min(h-1,y+3)*w+x]-a[Math.max(0,y-2)*w+x]}for(let y=0;y<h;y++)a[y*w+x]=t[y]}}
+function kpHalf(a,w,h,W2,H2){const t=new Float32Array(w*h);for(let y=0;y<h;y++){const r=y*w;for(let x=0;x<w;x++)t[r+x]=(a[r+(x?x-1:0)]+2*a[r+x]+a[r+(x<w-1?x+1:w-1)])*.25}
+  const b=new Float32Array(w*h);for(let y=0;y<h;y++){const u=(y?y-1:0)*w,d=(y<h-1?y+1:h-1)*w,r=y*w;for(let x=0;x<w;x++)b[r+x]=(t[u+x]+2*t[r+x]+t[d+x])*.25}
+  const o=new Float32Array(W2*H2),fx=w/W2,fy=h/H2;for(let y=0;y<H2;y++){const sy=Math.min(h-1.001,Math.max(0,(y+.5)*fy-.5)),y0=sy|0,ty=sy-y0;for(let x=0;x<W2;x++){const sx=Math.min(w-1.001,Math.max(0,(x+.5)*fx-.5)),x0=sx|0,tx=sx-x0,i=y0*w+x0;
+    o[y*W2+x]=(b[i]*(1-tx)+b[i+1]*tx)*(1-ty)+(b[i+w]*(1-tx)+b[i+w+1]*tx)*ty}}return o}
+function kpFeat(g,W,H){const NL=5,SF=1.3,BUD=320,R=17,lv=[{g,w:W,h:H,s:1}];
+  for(let l=1;l<NL;l++){const p=lv[l-1],s=Math.pow(SF,-l),w=Math.round(W*s),h=Math.round(H*s);if(w<2*R+12||h<2*R+12)break;lv.push({g:kpHalf(p.g,p.w,p.h,w,h),w,h,s})}
+  const area=lv.reduce((a,l)=>a+(l.w-2*R)*(l.h-2*R),0),X=[],Y=[],D=[];
+  for(const L of lv){const G=L.g,w=L.w,h=L.h,n=w*h,xx=new Float32Array(n),yy=new Float32Array(n),xy=new Float32Array(n);
+    for(let y=1;y<h-1;y++)for(let x=1,i=y*w+1;x<w-1;x++,i++){const ix=G[i+1]-G[i-1],iy=G[i+w]-G[i-w];xx[i]=ix*ix;yy[i]=iy*iy;xy[i]=ix*iy}
+    kpBox5(xx,w,h);kpBox5(yy,w,h);kpBox5(xy,w,h);const Rr=new Float32Array(n);let mx=0;
+    for(let i=0;i<n;i++){const a=xx[i],b=yy[i],c=xy[i],r=a*b-c*c-.04*(a+b)*(a+b);Rr[i]=r;if(r>mx)mx=r}
+    const th=mx*.001,cand=[];for(let y=R;y<h-R;y++)for(let x=R,i=y*w+R;x<w-R;x++,i++){const r=Rr[i];if(r<=th||r<Rr[i-1]||r<=Rr[i+1]||r<Rr[i-w]||r<=Rr[i+w]||r<Rr[i-w-1]||r<Rr[i-w+1]||r<=Rr[i+w-1]||r<=Rr[i+w+1])continue;cand.push(i)}
+    cand.sort((a,b)=>Rr[b]-Rr[a]);const bud=Math.round(BUD*(w-2*R)*(h-2*R)/area),GC=6,cap=Math.max(2,Math.ceil(2*bud/(GC*GC))),cnt=new Uint16Array(GC*GC),S=G.slice();kpBox5(S,w,h);let k=0;
+    for(const i of cand){if(k>=bud)break;const x=i%w,y=(i-x)/w,c=Math.min(GC-1,(x*GC/w)|0)*GC+Math.min(GC-1,(y*GC/h)|0);if(cnt[c]>=cap)continue;cnt[c]++;k++;
+      const d=new Int32Array(8);for(let t=0,o=0;t<256;t++,o+=4)if(S[i+KPAT[o+1]*w+KPAT[o]]<S[i+KPAT[o+3]*w+KPAT[o+2]])d[t>>5]|=1<<(t&31);X.push(x/L.s);Y.push(y/L.s);D.push(d)}}
+  const n=X.length,d=new Int32Array(n*8);D.forEach((v,i)=>d.set(v,i*8));return{n,x:Float32Array.from(X),y:Float32Array.from(Y),d,W,H}}
+function kpMatch(A,B){if(!A||!B||A.n<10||B.n<10)return{m:0,inl:0,sc:0};const M=[];
+  for(let i=0;i<A.n;i++){let b1=999,b2=999,j1=-1;const o=i*8;for(let j=0;j<B.n;j++){const q=j*8;let s=0;for(let k=0;k<8;k++){const v=A.d[o+k]^B.d[q+k];s+=POP[v&65535]+POP[v>>>16];if(s>=b2)break}if(s<b1){b2=b1;b1=s;j1=j}else if(s<b2)b2=s}
+    if(b1<=80&&b1<.9*b2)M.push([i,j1,b1])}
+  if(M.length<8)return{m:M.length,inl:0,sc:0};M.sort((p,q)=>p[2]-q[2]);
+  const K=Math.min(40,M.length),t2=64,seen=new Uint8Array(B.n);let best=0,bs=0;
+  for(let u=0;u<K;u++)for(let v=u+1;v<K;v++){const pa=M[u],pb=M[v],x1=A.x[pa[0]],y1=A.y[pa[0]],X1=B.x[pa[1]],Y1=B.y[pa[1]],dx=A.x[pb[0]]-x1,dy=A.y[pb[0]]-y1,DX=B.x[pb[1]]-X1,DY=B.y[pb[1]]-Y1,n2=dx*dx+dy*dy;if(n2<100||pa[1]===pb[1])continue;
+    const ar=(DX*dx+DY*dy)/n2,ai=(DY*dx-DX*dy)/n2,sc=Math.hypot(ar,ai);if(sc<.3||sc>3.3||Math.abs(ai)>.36*ar)continue;const br=X1-(ar*x1-ai*y1),bi=Y1-(ai*x1+ar*y1);
+    seen.fill(0);let c=0;for(const m of M){if(seen[m[1]])continue;const x=A.x[m[0]],y=A.y[m[0]],ex=ar*x-ai*y+br-B.x[m[1]],ey=ai*x+ar*y+bi-B.y[m[1]];if(ex*ex+ey*ey<t2){c++;seen[m[1]]=1}}
+    if(c>best){best=c;bs=sc}}
+  return{m:M.length,inl:best,sc:Math.round(bs*100)/100}}
+/* apparence globale, pour les grands ciels, la mer, la brume… où il y a peu de coins : miniature 64 px en gris + histogramme des couleurs (teinte × saturation × luminosité) */
+function kpGlob(d,W,H){const s=64/Math.max(W,H),w=Math.max(8,Math.round(W*s)),h=Math.max(8,Math.round(H*s)),sm=new Float32Array(w*h),hist=new Float32Array(128);
+  for(let y=0;y<h;y++){const y0=Math.floor(y*H/h),y1=Math.max(y0+1,Math.floor((y+1)*H/h));for(let x=0;x<w;x++){const x0=Math.floor(x*W/w),x1=Math.max(x0+1,Math.floor((x+1)*W/w));let a=0;
+    for(let yy=y0;yy<y1;yy++)for(let xx=x0,i=(yy*W+x0)*4;xx<x1;xx++,i+=4)a+=.299*d[i]+.587*d[i+1]+.114*d[i+2];sm[y*w+x]=a/((y1-y0)*(x1-x0))}}
+  let n=0;for(let y=1;y<H;y+=3)for(let x=1,i=(y*W+1)*4;x<W;x+=3,i+=12){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),c=mx-Math.min(r,g,b);let hu=0;
+    if(c){hu=(mx===r?(g-b)/c:mx===g?2+(b-r)/c:4+(r-g)/c)/6;if(hu<0)hu+=1}hist[Math.min(7,hu*8|0)*16+Math.min(3,(mx?c/mx:0)*4|0)*4+(mx>>6)]++;n++}
+  for(let k=0;k<128;k++)hist[k]/=n||1;return{sm,w,h,hist}}
+function globD(A,B){if(!A||!B)return{s:9,h:1};let hd=0;for(let k=0;k<128;k++)hd+=Math.abs(A.hist[k]-B.hist[k]);hd/=2;if(A.w!==B.w||A.h!==B.h)return{s:9,h:hd};const w=A.w,h=A.h;let best=9;
+  for(const sc of[1,.88,1.14]){let Bs=B.sm;
+    if(sc!==1){const w2=Math.max(4,Math.round(w*sc)),h2=Math.max(4,Math.round(h*sc)),r=new Float32Array(w2*h2);
+      for(let y=0;y<h2;y++){const sy=Math.min(h-1.001,Math.max(0,(y+.5)*h/h2-.5)),y0=sy|0,ty=sy-y0;for(let x=0;x<w2;x++){const sx=Math.min(w-1.001,Math.max(0,(x+.5)*w/w2-.5)),x0=sx|0,tx=sx-x0,i=y0*w+x0;r[y*w2+x]=(B.sm[i]*(1-tx)+B.sm[i+1]*tx)*(1-ty)+(B.sm[i+w]*(1-tx)+B.sm[i+w+1]*tx)*ty}}
+      Bs=new Float32Array(w*h).fill(NaN);const oy=Math.floor((h2-h)/2),ox=Math.floor((w2-w)/2);
+      for(let y=0;y<h;y++){const yy=y+oy;if(yy<0||yy>=h2)continue;for(let x=0;x<w;x++){const xx=x+ox;if(xx>=0&&xx<w2)Bs[y*w+x]=r[yy*w2+xx]}}}
+    for(let dy=-4;dy<=4;dy+=2)for(let dx=-4;dx<=4;dx+=2){let n=0,sa=0,sb=0,qa=0,qb=0;const ya=Math.max(0,dy),yb=Math.max(0,-dy),xa=Math.max(0,dx),xb=Math.max(0,-dx),hh=h-Math.abs(dy),ww=w-Math.abs(dx);
+      for(let y=0;y<hh;y++)for(let x=0;x<ww;x++){const v=Bs[(y+yb)*w+x+xb];if(v!==v)continue;const u=A.sm[(y+ya)*w+x+xa];n++;sa+=u;sb+=v;qa+=u*u;qb+=v*v}
+      if(n<200)continue;const ma=sa/n,mb=sb/n,da=Math.sqrt(Math.max(0,qa/n-ma*ma))+1e-3,db=Math.sqrt(Math.max(0,qb/n-mb*mb))+1e-3;let m=0;
+      for(let y=0;y<hh;y++)for(let x=0;x<ww;x++){const v=Bs[(y+yb)*w+x+xb];if(v!==v)continue;m+=Math.abs((A.sm[(y+ya)*w+x+xa]-ma)/da-(v-mb)/db)}m/=n;if(m<best)best=m}}
+  return{s:best,h:hd}}
 /* ---------- pré-tri automatique ----------
    Doublons : photos presque identiques (empreinte 16×16 et couleurs), prises à moins de 30 s d'écart → la plus nette reste, les autres vont dans « À supprimer ».
+   Similaires : même scène retrouvée par les points d'intérêt (≥ 12 coins en accord, jusqu'à 15 min d'écart) ou, pour les ciels et la mer,
+   par l'allure générale (≤ 5 min) ; rien n'est coché sauf les doublons exacts. Réglé sur tes photos du Japon et de Corée.
    Flou : largeur des bords mesurée sur l'image en 1200 px ; une photo n'est floue que si AUCUNE zone n'a de bords nets
    (un grand ciel, la nuit ou un fond flou de portrait ne comptent plus). Réglé sur tes photos de Corée et du Japon.
    Noires : presque entièrement noires (photo prise dans la poche) ; les photos de nuit avec des lumières restent. */
@@ -1581,7 +1635,7 @@ async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;
     for(let y=0;y<H;y++){const by=Math.min(15,(y*16/H)|0)*16;for(let x=0;x<W;x++){const i=y*W+x,v=g[i],k=by+Math.min(15,(x*16/W)|0);sum+=v;hist[v|0]++;S16[k]+=v;N16[k]++;r+=d[i*4];gg+=d[i*4+1];bb+=d[i*4+2]}}
     let acc=0,b995=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=n*.995){b995=v;break}}let m=0;for(let k=0;k<256;k++){S16[k]/=N16[k]||1;m+=S16[k]}m/=256;for(let k=0;k<256;k++)S16[k]-=m;
     let s1=0,s2=0,c=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,v=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];s1+=v;s2+=v*v;c++}
-    q={bright:sum/n,b995,sig:S16,col:[r/n,gg/n,bb/n],sharp:c?s2/c-(s1/c)**2:0,ar:W/H}}}catch(e){}QUAL.set(p.id,q);return q}
+    q={bright:sum/n,b995,sig:S16,col:[r/n,gg/n,bb/n],sharp:c?s2/c-(s1/c)**2:0,ar:W/H};try{q.kp=kpFeat(g,W,H);q.gl=kpGlob(d,W,H)}catch(e){}}}catch(e){}QUAL.set(p.id,q);return q}
 /* largeur des bords les plus nets : pour chaque bord fort, nombre de pixels de la montée (ou descente) ; médiane par tuile 4×4 → la tuile la plus nette */
 function edgeStats(g,W,H){const hist=new Uint32Array(256);for(let y=0;y<H;y++){const o=y*W;for(let x=1;x<W-1;x++){let a=(g[o+x+1]-g[o+x-1])*.5;if(a<0)a=-a;hist[a>255?255:a|0]++}}
   const cnt=H*(W-2);let acc=0,thr=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=cnt*.97){thr=v;break}}if(thr<8)thr=8;
@@ -1610,9 +1664,22 @@ async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip
   const tick=async(i,n,msg)=>{if(i%6===0){sum.textContent=`${msg} ${i} / ${n}`;bar.firstChild.style.width=(i/Math.max(1,n)*100)+'%';await new Promise(r=>setTimeout(r,0))}return $('#pre').hidden};
   const qs=[];for(let i=0;i<ps.length;i++){if(await tick(i,ps.length,'Je compare tes photos…'))return;qs.push(await quality(ps[i]))}
   const ok=ps.map((p,i)=>[p,qs[i]]).filter(x=>x[1]);
-  const groups=[];let cur=null;for(let i=1;i<ok.length;i++){const l=twin(ok[i-1][0],ok[i-1][1],ok[i][0],ok[i][1]);if(l){if(!cur){cur=[ok[i-1]];cur.lv=[];groups.push(cur)}cur.push(ok[i]);cur.lv.push(l)}else cur=null}
-  groups.forEach(g=>g.t=g.lv.every(l=>l===2)?'dup':'sim');groups.sort((a,b)=>(a.t==='dup'?0:1)-(b.t==='dup'?0:1));
-  const inG=new Set(),DEL=new Set(),best=new Set();for(const g of groups){const b=g.reduce((m,x)=>x[1].sharp>m[1].sharp?x:m);best.add(b[0].id);for(const x of g){inG.add(x[0].id);if(x!==b&&g.t==='dup')DEL.add(x[0].id)}}
+  // liens entre photos proches dans le temps : 2 = doublon (presque identique), 1 = similaire (mêmes coins retrouvés malgré zoom/cadrage, ou même allure pour les ciels et la mer)
+  const N=ok.length,par=Array.from({length:N},(_,i)=>i),fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x},E=[];
+  for(let i=0;i<N;i++){if(await tick(i,N,'Je cherche les photos semblables…'))return;
+    for(let j=i+1;j<Math.min(N,i+31);j++){const a=ok[i],b=ok[j],dt=(b[0].date-a[0].date)/1e3;if(dt>900)break;let l=twin(a[0],a[1],b[0],b[1]);
+      if(!l){if(kpMatch(a[1].kp,b[1].kp).inl>=12)l=1;else if(dt<=300){const q=globD(a[1].gl,b[1].gl);if(q.s<=.46&&q.h<=.25)l=1}}
+      if(l){E.push([i,j,l]);const x=fd(i),y=fd(j);if(x!==y)par[y]=x}}}
+  const comp=new Map();for(let i=0;i<N;i++){const r=fd(i);if(!comp.has(r))comp.set(r,[]);comp.get(r).push(i)}
+  const groups=[],dupOf=new Set();
+  for(const m of comp.values()){if(m.length<2)continue;const mb=new Set(m),dp=new Map(m.map(i=>[i,i])),df=x=>{while(dp.get(x)!==x)x=dp.get(x);return x};
+    for(const [i,j,l] of E)if(l===2&&mb.has(i)){const x=df(i),y=df(j);if(x!==y)dp.set(y,x)}
+    const cl=new Map();for(const i of m){const r=df(i);if(!cl.has(r))cl.set(r,[]);cl.get(r).push(ok[i])}
+    const g=m.map(i=>ok[i]);g.t=cl.size===1?'dup':'sim';g.cl=[...cl.values()].filter(c=>c.length>1);groups.push(g)}
+  groups.sort((a,b)=>(a.t==='dup'?0:1)-(b.t==='dup'?0:1)||a[0][0].date-b[0][0].date);
+  // la plus nette de chaque groupe est marquée ★ ; dans chaque grappe de doublons, les moins nettes sont proposées pour « À supprimer »
+  const sh=(m,x)=>x[1].sharp>m[1].sharp?x:m,inG=new Set(),DEL=new Set(),best=new Set();
+  for(const g of groups){best.add(g.reduce(sh)[0].id);g.forEach(x=>inG.add(x[0].id));for(const c of g.cl){const cb=c.reduce(sh);for(const x of c)if(x!==cb){DEL.add(x[0].id);dupOf.add(x[0].id)}}}
   const dark=ok.filter(([p,q])=>!inG.has(p.id)&&q.bright<12&&q.b995<45).map(x=>x[0]),cand=ok.filter(([p])=>!inG.has(p.id)&&!dark.includes(p)).map(x=>x[0]),blur=[];let noFull=0,fresh=0;
   const pend=new Map(),startB=p=>{if(!pend.has(p.id))pend.set(p.id,blurOf(p));return pend.get(p.id)};
   for(let i=0;i<cand.length;i++){if(await tick(i,cand.length,'Je vérifie la netteté de chaque photo…'))return;const had=!!(cand[i].qz&&cand[i].qz.v===2);if(i+1<cand.length)startB(cand[i+1]);const r=await startB(cand[i]);if(!r)noFull++;else{if(!had)fresh++;if(isBlurry(r))blur.push(cand[i])}}
@@ -1623,9 +1690,9 @@ async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip
   bar.hidden=true;PRE={list:[],sel:{no:new Set([...blur,...dark].map(p=>p.id)),del:DEL,out:new Set(far.map(p=>p.id))},best,groups:groups.map(g=>g.map(x=>x[0].id)),gt:groups.map(g=>g.t),cur:0};
   const tile=(p,k,gi)=>{const it={id:p.id,k,g:gi},i=PRE.list.push(it)-1;return`<button class="prei${best.has(p.id)?' best':''}" data-i="${i}" title="${esc(p.name||'')} : clique pour la voir en grand"><img data-id="${p.id}" alt="${esc(p.name||'')}"><span class="pchk" data-chk="1" role="checkbox"></span></button>`};
   let h='';
-  const nD=groups.filter(g=>g.t==='dup').length,nS=groups.length-nD,grp=(gr,gi)=>`<div class="preg">${gr.map(x=>tile(x[0],gr.t,gi)).join('')}<button class="pgk" data-gk="${gi}" title="Garde la photo marquée ★ et met les autres du groupe dans « À supprimer »">Ne garder que ★</button></div>`;
+  const nD=groups.filter(g=>g.t==='dup').length,nS=groups.length-nD,grp=(gr,gi)=>`<div class="preg">${gr.map(x=>tile(x[0],gr.t==='dup'||dupOf.has(x[0].id)?'dup':'sim',gi)).join('')}<button class="pgk" data-gk="${gi}" title="Garde la photo marquée ★ et met les autres du groupe dans « À supprimer »">Ne garder que ★</button></div>`;
   if(nD)h+=`<h3 class="preh">Doublons (${nD} groupe${nD>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Photos presque identiques prises à quelques secondes d'écart. Je garde la plus nette (★) et je mets les autres dans « À supprimer » : elles partiront de ta galerie quand tu passeras par « 📷 Vers l'app Photos » (tu confirmeras dans Photos).</p>`+groups.map((gr,gi)=>gr.t==='dup'?grp(gr,gi):'').join('');
-  if(nS)h+=`<h3 class="preh">Photos similaires (${nS} groupe${nS>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Même scène, prise à quelques secondes d'écart, mais pas identique (cadrage, pose…). Rien n'est coché : ouvre-les pour comparer et garde ta préférée avec « ★ Garder seulement celle-ci ». Les autres iront dans « À supprimer ».</p>`+groups.map((gr,gi)=>gr.t==='sim'?grp(gr,gi):'').join('');
+  if(nS)h+=`<h3 class="preh">Photos similaires (${nS} groupe${nS>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Même scène ou même sujet, à quelques secondes ou quelques minutes d'écart : zoom, cadrage, pose ou lumière différents. Seuls les doublons exacts sont déjà cochés. Ouvre les photos pour comparer, puis garde ta préférée avec « ★ Garder seulement celle-ci » : les autres iront dans « À supprimer ».</p>`+groups.map((gr,gi)=>gr.t==='sim'?grp(gr,gi):'').join('');
   if(blur.length)h+=`<h3 class="preh">Floues (${blur.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Aucune partie de ces photos n'est nette. Ouvre-les en grand (🔍 pour zoomer) avant de décider.</p><div class="preg">${blur.map(p=>tile(p,'blur')).join('')}</div>`;
   if(dark.length)h+=`<h3 class="preh">Photos noires (${dark.length})</h3><div class="preg">${dark.map(p=>tile(p,'dark')).join('')}</div>`;
   if(far.length)h+=`<h3 class="preh">Pas de ce voyage ? (${far.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Prises très loin des autres photos du voyage : je propose de les sortir du voyage (elles restent dans tes photos).</p><div class="preg">${far.map(p=>tile(p,'out')).join('')}</div>`;
