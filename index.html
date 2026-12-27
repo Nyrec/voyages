@@ -523,7 +523,7 @@ async function exifInfo(f){const out={};try{const v=new DataView(await f.slice(0
       const dt=e=>{let s='';const off=g32(e+8);for(let k=0;k<19;k++)s+=String.fromCharCode(v.getUint8(t+off+k));const x=s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);return x?new Date(+x[1],x[2]-1,+x[3],+x[4],+x[5],+x[6]).getTime():null};
       const rat=p=>g32(p)/(g32(p+4)||1),dms=e=>{const p=g32(e+8);return rat(p)+rat(p+8)/60+rat(p+16)/3600};
       let ex=0,gp=0,d0=null;for(const e of ents(g32(4))){const tg=g16(e);if(tg===0x8769)ex=g32(e+8);if(tg===0x8825)gp=g32(e+8);if(tg===0x0132)d0=dt(e)}
-      if(ex)for(const e of ents(ex))if(g16(e)===0x9003)out.d=dt(e);if(!out.d&&d0)out.d=d0;
+      if(ex)for(const e of ents(ex)){const tg=g16(e);if(tg===0x9003)out.d=dt(e);else if(tg===0xA434){const c=g32(e+4),off=t+(c>4?g32(e+8):e+8);let l='';for(let k=0;k<Math.min(c,80);k++){const ch=v.getUint8(off+k);if(!ch)break;l+=String.fromCharCode(ch)}out.fc=/front/i.test(l)}}if(!out.d&&d0)out.d=d0;
       if(gp){let la,lo,lr='N',lor='E';for(const e of ents(gp)){const tg=g16(e);if(tg===1)lr=String.fromCharCode(v.getUint8(t+e+8));if(tg===2)la=dms(e);if(tg===3)lor=String.fromCharCode(v.getUint8(t+e+8));if(tg===4)lo=dms(e)}
         if(la!=null&&lo!=null&&isFinite(la)&&isFinite(lo)&&(la||lo)){out.lat=lr==='S'?-la:la;out.lon=lor==='W'?-lo:lo}}
       return out}
@@ -541,13 +541,13 @@ async function importFiles(fl){
   const MAXF=CL?1600:2400;let full=false;
   const favRe=/avec[ _-]*ang[eèé]le|coups?[ _-]*de[ _-]*c(oe|œ)ur|favori/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
-  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
+  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0,cam=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
   $('#prog').hidden=false;
   let qi=0,lastUI=0;const upd=()=>{const t=performance.now();if(t-lastUI<120&&n<files.length)return;lastUI=t;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`};
   // 3 photos traitées en parallèle : l'import va 2 à 3 fois plus vite
   const one=async f=>{
-    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp&&!(CL&&!kp.t)){touched.add(kp);return}}
-    try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);
+    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp&&!(CL&&!kp.t)){if(kp.fc===undefined){const ex=await exifInfo(f);kp.fc='fc' in ex?ex.fc:null;cam++}touched.add(kp);return}}
+    try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);if(same&&same.fc===undefined){same.fc='fc' in ex?ex.fc:null;cam++}
       if(same&&same.edit&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
         if(CL){const fb=await scaleTo(bm,MAXF,.86),tb=await scaleTo(bm,420,.8);same.f=await upAsset(fb);same.t=await upAsset(tb)}
         else{await putBlob(same.id+'f',await scaleTo(bm,2400,.9));await putBlob(same.id+'t',await scaleTo(bm,420,.8));for(const k of ['t','f']){const u=urls[k].get(same.id);if(u){URL.revokeObjectURL(u);urls[k].delete(same.id)}}}
@@ -559,7 +559,7 @@ async function importFiles(fl){
       if(CL){const fb=await scaleTo(bmp,MAXF,.82),tb=await scaleTo(bmp,400,.78);ext={f:await upAsset(fb),t:await upAsset(tb)}}
       else{await putBlob(id+'f',await scaleTo(bmp,2400,.9));await putBlob(id+'t',await scaleTo(bmp,420,.8))}
       const loc=ex.lat!=null?whereIs(ex.lat,ex.lon):{};if(ex.lat!=null)gps++;if(fav)favs++;
-      const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
+      const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,fc:'fc' in ex?ex.fc:null,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
       if(bmp.close)bmp.close();added++;kmap.set(f.name+'|'+f.size,np);
     }catch(e){if(e&&e.code==='quota_or_state'){full=true;return}fail++;if(/\.hei[cf]$/i.test(f.name))heic++}
     if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();save()}
@@ -570,7 +570,7 @@ async function importFiles(fl){
   $('#prog').hidden=true;sortPhotos();save();if(CL)usage();
   if(tri.filter!=='new'&&added)tri.filter='new';
   renderAll();
-  toast(`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.'+(favs?` ${favs} photo${favs>1?'s':''} rangée${favs>1?'s':''} dans un dossier de favoris, marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):''));
+  toast(((added||!cam?`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.':'')+(favs?` ${favs} photo${favs>1?'s':''} rangée${favs>1?'s':''} dans un dossier de favoris, marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(cam?` Pour ${cam} photo${cam>1?'s':''} déjà là, j'ai noté si c'était un selfie (rien n'a été réimporté).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):'')).trim());
   if(pt){if(!touched.size)return toast('Aucune photo n\'a pu être ajoutée : le voyage n\'a pas été créé.');
     const prune=()=>{const keep=S.albums.filter(x=>x.trip||(x.pages&&x.pages.length)||x.dedic);if(keep.length&&keep.length<S.albums.length){S.albums=keep;if(!S.albums.some(x=>x.id===S.cur))S.cur=S.albums[0].id}};
     const all=[...touched].sort((a,b)=>a.date-b.date),grp=[];for(const q of all){const g=grp[grp.length-1],l=g&&g[g.length-1];if(!g||q.date-l.date>2.5*864e5||(q.co&&l.co&&q.co!==l.co))grp.push([q]);else g.push(q)}
@@ -1667,7 +1667,7 @@ async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip
   // liens entre photos proches dans le temps : 2 = doublon (presque identique), 1 = similaire (mêmes coins retrouvés malgré zoom/cadrage, ou même allure pour les ciels et la mer)
   const N=ok.length,par=Array.from({length:N},(_,i)=>i),fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x},E=[];
   for(let i=0;i<N;i++){if(await tick(i,N,'Je cherche les photos semblables…'))return;
-    for(let j=i+1;j<Math.min(N,i+31);j++){const a=ok[i],b=ok[j],dt=(b[0].date-a[0].date)/1e3;if(dt>900)break;let l=twin(a[0],a[1],b[0],b[1]);
+    for(let j=i+1;j<Math.min(N,i+31);j++){const a=ok[i],b=ok[j],dt=(b[0].date-a[0].date)/1e3;if(dt>900)break;const fa=a[0].fc,fb=b[0].fc;if(fa!=null&&fb!=null&&(fa!==fb||(fa&&dt>120)))continue;let l=twin(a[0],a[1],b[0],b[1]);
       if(!l){if(kpMatch(a[1].kp,b[1].kp).inl>=12)l=1;else if(dt<=300){const q=globD(a[1].gl,b[1].gl);if(q.s<=.46&&q.h<=.25)l=1}}
       if(l){E.push([i,j,l]);const x=fd(i),y=fd(j);if(x!==y)par[y]=x}}}
   const comp=new Map();for(let i=0;i<N;i++){const r=fd(i);if(!comp.has(r))comp.set(r,[]);comp.get(r).push(i)}
@@ -1692,7 +1692,7 @@ async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip
   let h='';
   const nD=groups.filter(g=>g.t==='dup').length,nS=groups.length-nD,grp=(gr,gi)=>`<div class="preg">${gr.map(x=>tile(x[0],gr.t==='dup'||dupOf.has(x[0].id)?'dup':'sim',gi)).join('')}<button class="pgk" data-gk="${gi}" title="Garde la photo marquée ★ et met les autres du groupe dans « À supprimer »">Ne garder que ★</button></div>`;
   if(nD)h+=`<h3 class="preh">Doublons (${nD} groupe${nD>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Photos presque identiques prises à quelques secondes d'écart. Je garde la plus nette (★) et je mets les autres dans « À supprimer » : elles partiront de ta galerie quand tu passeras par « 📷 Vers l'app Photos » (tu confirmeras dans Photos).</p>`+groups.map((gr,gi)=>gr.t==='dup'?grp(gr,gi):'').join('');
-  if(nS)h+=`<h3 class="preh">Photos similaires (${nS} groupe${nS>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Même scène ou même sujet, à quelques secondes ou quelques minutes d'écart : zoom, cadrage, pose ou lumière différents. Seuls les doublons exacts sont déjà cochés. Ouvre les photos pour comparer, puis garde ta préférée avec « ★ Garder seulement celle-ci » : les autres iront dans « À supprimer ».</p>`+groups.map((gr,gi)=>gr.t==='sim'?grp(gr,gi):'').join('');
+  if(nS)h+=`<h3 class="preh">Photos similaires (${nS} groupe${nS>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Même scène ou même sujet, à quelques secondes ou quelques minutes d'écart : zoom, cadrage, pose ou lumière différents. Seuls les doublons exacts sont déjà cochés. Ouvre les photos pour comparer, puis garde ta préférée avec « ★ Garder seulement celle-ci » : les autres iront dans « À supprimer ».${ok.some(x=>x[0].fc===undefined)?' <b>Astuce :</b> pour que je ne mélange plus tes selfies avec les autres photos, ajoute encore une fois tes dossiers de photos (« Ajouter des photos ») : rien n\'est réimporté, je note juste lesquelles sont des selfies, en quelques secondes.':''}</p>`+groups.map((gr,gi)=>gr.t==='sim'?grp(gr,gi):'').join('');
   if(blur.length)h+=`<h3 class="preh">Floues (${blur.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Aucune partie de ces photos n'est nette. Ouvre-les en grand (🔍 pour zoomer) avant de décider.</p><div class="preg">${blur.map(p=>tile(p,'blur')).join('')}</div>`;
   if(dark.length)h+=`<h3 class="preh">Photos noires (${dark.length})</h3><div class="preg">${dark.map(p=>tile(p,'dark')).join('')}</div>`;
   if(far.length)h+=`<h3 class="preh">Pas de ce voyage ? (${far.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Prises très loin des autres photos du voyage : je propose de les sortir du voyage (elles restent dans tes photos).</p><div class="preg">${far.map(p=>tile(p,'out')).join('')}</div>`;
