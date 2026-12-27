@@ -342,11 +342,19 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 .bk-nav{position:absolute;top:50%;margin-top:-30px;width:46px;height:60px;font-size:30px;background:#2a2930;color:#eee;border:0;border-radius:12px}.bk-nav.l{left:12px}.bk-nav.r{right:12px}.bk-nav:disabled{opacity:.25}
 #dups{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:21}#dups[hidden]{display:none!important}#dups .card{max-width:760px}
 .dupg{display:flex;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}.dupi{display:grid;gap:4px;width:150px;font-size:12px}.dupi img{width:150px;height:150px;object-fit:cover;border-radius:8px;background:var(--desk)}.dupi button{min-height:28px;font-size:12px}.dupi.gone{opacity:.4}
-#pre{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:200;padding:12px}#pre[hidden]{display:none}#pre .card{max-height:92vh;overflow:auto;display:grid;gap:10px;width:min(980px,100%)}
+#pre{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:200;padding:12px}#pre[hidden]{display:none} #prev{position:fixed;inset:0;z-index:320;background:#0b0b0d;display:flex;flex-direction:column;color:#fff}#prev[hidden]{display:none}
+.pvbar{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px}.pvbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#prev button{background:#ffffff1f;color:#fff;border:1px solid #ffffff40}#prev button:disabled{opacity:.35}
+#pvi{flex:1;min-height:0;position:relative;overflow:hidden;cursor:zoom-in;user-select:none}#pvi img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#pvi.z{overflow:auto;cursor:grab}#pvi.z img{position:static;width:auto;height:auto;max-width:none;max-height:none}
+.pvacts{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px 10px 16px;flex-wrap:wrap}.pvacts button{min-height:44px;min-width:56px;font-size:16px}
+#prev .pvacts .ok.on{background:#17945f;border-color:#17945f}#prev .pvacts .bad.on{background:#c0392b;border-color:#c0392b}
+#pvs{display:flex;gap:6px;justify-content:center;padding:6px 10px 0;overflow-x:auto}#pvs:empty{display:none}#pvs button{width:64px;height:64px;padding:0;border-radius:8px;overflow:hidden;border:2px solid transparent;flex:none;position:relative;min-height:0}#pvs button.cur{border-color:#fff}#pvs img{width:100%;height:100%;object-fit:cover}#pvs button.del img{opacity:.4}#pvs button.best::after{content:'★';position:absolute;top:1px;left:4px;color:#ffd60a;text-shadow:0 0 3px #000}
+#pre .card{max-height:92vh;overflow:auto;display:grid;gap:10px;width:min(980px,100%)}
 .preh{margin:8px 0 2px;font-size:16px}.preg{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
 .prei{position:relative;width:112px;height:112px;border-radius:9px;overflow:hidden;cursor:pointer;border:3px solid transparent;background:var(--desk);padding:0}.prei img{width:100%;height:100%;object-fit:cover;display:block}
-.prei.x{border-color:#c0392b}.prei.x img{opacity:.45}.prei.x::after{content:'✕';position:absolute;top:4px;right:6px;color:#fff;font-weight:800;text-shadow:0 0 3px #000}
-.prei.o{border-color:#b9770e}.prei.o img{opacity:.5}.prei.o::after{content:'hors voyage';position:absolute;left:4px;bottom:4px;font-size:10px;background:#b9770e;color:#fff;border-radius:6px;padding:1px 5px}
+.prei.x{border-color:#c0392b}.prei.x img{opacity:.45}.prei .pchk{position:absolute;top:5px;right:5px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#17945f;color:#fff;font-weight:800;font-size:14px;border:2px solid #fff;box-shadow:0 1px 4px #0008;cursor:pointer}.prei.x .pchk,.prei.d .pchk{background:#c0392b}.prei.o .pchk{background:#b9770e}.prei.d{border-color:#c0392b}.prei.d img{opacity:.45}.prei:hover img{filter:brightness(1.08)}
+.prei.o{border-color:#b9770e}.prei.o img{opacity:.5}.prei.d::after{content:'à supprimer';position:absolute;left:4px;bottom:4px;font-size:10px;background:#c0392b;color:#fff;border-radius:6px;padding:1px 5px}.prei.o::after{content:'hors voyage';position:absolute;left:4px;bottom:4px;font-size:10px;background:#b9770e;color:#fff;border-radius:6px;padding:1px 5px}
 .prei.best{border-color:#2e7d4f}.prei.best::after{content:'★ la plus nette';position:absolute;left:4px;bottom:4px;font-size:10px;background:#2e7d4f;color:#fff;border-radius:6px;padding:1px 5px}
 @media(max-width:600px){.prei{width:calc(33.3% - 4px);height:auto;aspect-ratio:1}}
 #chk{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:21}#chk[hidden]{display:none!important}
@@ -399,7 +407,10 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 <h3>Avant d'imprimer</h3><table><tr><td>Feuilleter</td><td>L'album en grand, en simple ou double page (← → , Échap)</td></tr><tr><td>Vérifier</td><td>Cases vides, photos floues, textes trop au bord, nombre de pages</td></tr><tr><td>Exporter</td><td>ZIP d'images ou PDF, 300 dpi, fond perdu 3 ou 5 mm, originaux du Mac pour la meilleure qualité</td></tr><tr><td>Sauvegarder</td><td>Exporter → Sauvegarder le projet : un fichier à garder dans iCloud Drive</td></tr></table>
 <div class="grp" style="justify-content:flex-end"><button id="helpx" class="pri">Fermer</button></div></div></div>
 <div id="pre" hidden><div class="card wide" role="dialog" aria-modal="true" aria-labelledby="pret"><h2 id="pret">✨ Pré-tri automatique</h2><p id="presum" style="margin:0"></p><div class="pbar" id="prebar"><i></i></div><div id="prel"></div>
-  <div class="grp" style="justify-content:flex-end;position:sticky;bottom:0;background:var(--panel);padding-top:8px"><button id="prex">Fermer</button><button id="prego" class="pri" disabled>Écarter</button></div></div></div>
+  <div class="grp" style="justify-content:flex-end;position:sticky;bottom:0;background:var(--panel);padding-top:8px"><button id="prex">Fermer</button><button id="prego" class="pri" disabled>Appliquer</button></div></div>
+  <div id="prev" hidden role="dialog" aria-label="Aperçu en grand"><div class="pvbar"><span id="pvt"></span><button id="pvz" title="Zoom 100 % (ou clique sur la photo) : pour vérifier la netteté">🔍 100 %</button><button id="pvx" title="Fermer l'aperçu (Échap)">✕</button></div>
+    <div id="pvi"><img id="pvimg" alt="Photo en grand"></div><div id="pvs"></div>
+    <div class="pvacts"><button id="pvp" title="Précédente (←)">‹</button><button id="pvk" class="ok" title="Garder (G ou ↑)">✓ Garder</button><button id="pvd" class="bad" title="(X ou ↓)">✕ Écarter</button><button id="pvn" title="Suivante (→)">›</button></div></div></div>
 <div id="dups" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Doublons</h2><p id="dupsum" style="margin:0;font-weight:600"></p><div id="dupl"></div><div class="grp" style="justify-content:flex-end"><button id="dupx" class="pri">Fermer</button></div></div></div>
 <div id="chk" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Vérifier avant d'imprimer</h2><p id="chks" style="margin:0;font-weight:600"></p><ul id="chkl"></ul><div class="grp" style="justify-content:flex-end"><button id="chkx" class="pri">Fermer</button></div></div></div>
 <script>
@@ -1553,41 +1564,94 @@ async function renderShared(box,d,code){const days=[];if(d.from&&d.to){const n=M
   (d.stays||[]).forEach(s=>{if(s.lat==null)return;pts.push([s.lat,s.lon]);LF.marker([s.lat,s.lon],{icon:LF.divIcon({className:'bedpin',html:'<b>🛏</b>',iconSize:[28,28],iconAnchor:[14,14]}),title:s.n}).bindPopup(`<b>🛏 ${esc(s.n)}</b>`).addTo(m)});
   if(pts.length)m.fitBounds(pts,{padding:[40,40],maxZoom:14});else m.setView([30,60],2)}
 
-/* ---------- pré-tri automatique ---------- */
+/* ---------- pré-tri automatique ----------
+   Doublons : photos presque identiques (empreinte 16×16 et couleurs), prises à moins de 30 s d'écart → la plus nette reste, les autres vont dans « À supprimer ».
+   Flou : largeur des bords mesurée sur l'image en 1200 px ; une photo n'est floue que si AUCUNE zone n'a de bords nets
+   (un grand ciel, la nuit ou un fond flou de portrait ne comptent plus). Réglé sur tes photos de Corée et du Japon.
+   Noires : presque entièrement noires (photo prise dans la poche) ; les photos de nuit avec des lumières restent. */
 async function thumbBlob(p){if(CL){if(!p.t)return null;try{const r=await fetch('/_blob/'+p.t);return r.ok?await r.blob():null}catch(e){return null}}return(await getBlob(p.id+'t'))||(sbOn()?await sbGetBlob(p.id,'t'):null)}
-const QUAL=new Map();
-async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;try{const b=await thumbBlob(p);if(b){const bm=await createImageBitmap(b),W=96,H=Math.max(8,Math.round(96*bm.height/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,W,H);if(bm.close)bm.close();
-    const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let sum=0;for(let i=0;i<W*H;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];sum+=g[i]}
-    let lv=0,lm=0,n=0;const L=[];for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx,v=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];L.push(v);lm+=v;n++}lm/=n;for(const v of L)lv+=(v-lm)*(v-lm);
-    const s16=[];for(let y=0;y<8;y++)for(let xx=0;xx<8;xx++){const yy=Math.floor((y+.5)*H/8),x2=Math.floor((xx+.5)*W/8);s16.push(g[yy*W+x2])}const m16=s16.reduce((a,b)=>a+b,0)/64;
-    q={sharp:lv/n,bright:sum/(W*H),v:s16.map(v=>v-m16)}}}catch(e){}QUAL.set(p.id,q);return q}
-const qdist=(a,b)=>{let d=0;for(let i=0;i<64;i++)d+=Math.abs(a.v[i]-b.v[i]);return d/64};
-let preSel=null,preOut=null;
+async function fullBlob(p){if(CL){if(!p.f)return null;try{const r=await fetch('/_blob/'+p.f);return r.ok?await r.blob():null}catch(e){return null}}return getBlobLocal(p.id+'f')}
+function grayOf(bm,max){const s=Math.min(1,max/Math.max(bm.width,bm.height)),W=Math.max(8,Math.round(bm.width*s)),H=Math.max(8,Math.round(bm.height*s)),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(bm,0,0,W,H);const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];return{g,W,H,d}}
+const QUAL=new Map(),BLUR=new Map();
+async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;
+  try{const b=await thumbBlob(p);if(b){const bm=await createImageBitmap(b),{g,W,H,d}=grayOf(bm,420);if(bm.close)bm.close();const n=W*H,hist=new Uint32Array(256),S16=new Float32Array(256),N16=new Uint32Array(256);let sum=0,r=0,gg=0,bb=0;
+    for(let y=0;y<H;y++){const by=Math.min(15,(y*16/H)|0)*16;for(let x=0;x<W;x++){const i=y*W+x,v=g[i],k=by+Math.min(15,(x*16/W)|0);sum+=v;hist[v|0]++;S16[k]+=v;N16[k]++;r+=d[i*4];gg+=d[i*4+1];bb+=d[i*4+2]}}
+    let acc=0,b995=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=n*.995){b995=v;break}}let m=0;for(let k=0;k<256;k++){S16[k]/=N16[k]||1;m+=S16[k]}m/=256;for(let k=0;k<256;k++)S16[k]-=m;
+    let s1=0,s2=0,c=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,v=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];s1+=v;s2+=v*v;c++}
+    q={bright:sum/n,b995,sig:S16,col:[r/n,gg/n,bb/n],sharp:c?s2/c-(s1/c)**2:0,ar:W/H}}}catch(e){}QUAL.set(p.id,q);return q}
+/* largeur des bords les plus nets : pour chaque bord fort, nombre de pixels de la montée (ou descente) ; médiane par tuile 4×4 → la tuile la plus nette */
+function edgeStats(g,W,H){const hist=new Uint32Array(256);for(let y=0;y<H;y++){const o=y*W;for(let x=1;x<W-1;x++){let a=(g[o+x+1]-g[o+x-1])*.5;if(a<0)a=-a;hist[a>255?255:a|0]++}}
+  const cnt=H*(W-2);let acc=0,thr=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=cnt*.97){thr=v;break}}if(thr<8)thr=8;
+  const TH=new Uint32Array(16*64),AH=new Uint32Array(64),TN=new Uint32Array(16);let N=0;
+  const scan=(base,step,len,tb,ts)=>{const s2=2*step;for(let k=2,i=base+s2;k<len-2;k++,i+=step){let a=(g[i+step]-g[i-step])*.5;const pos=a>0;if(!pos)a=-a;if(a<thr)continue;
+      let l=(g[i]-g[i-s2])*.5,r=(g[i+s2]-g[i])*.5;if(l<0)l=-l;if(r<0)r=-r;if(a<l||a<r)continue;let w=0,j=i;const lo=base,hi=base+(len-1)*step;
+      if(pos){while(j>lo&&w<63&&g[j-step]<g[j]-.5){j-=step;w++}j=i;while(j<hi&&w<63&&g[j+step]>g[j]+.5){j+=step;w++}}
+      else{while(j>lo&&w<63&&g[j-step]>g[j]+.5){j-=step;w++}j=i;while(j<hi&&w<63&&g[j+step]<g[j]-.5){j+=step;w++}}
+      const t=tb+Math.min(3,(k*4/len)|0)*ts;AH[w]++;TH[t*64+w]++;TN[t]++;N++}};
+  for(let y=0;y<H;y++)scan(y*W,1,W,Math.min(3,(y*4/H)|0)*4,1);for(let x=0;x<W;x++)scan(x,W,H,Math.min(3,(x*4/W)|0),4);
+  if(N<40)return null;const at=(h,off,pos)=>{let c=0;for(let w=0;w<64;w++){c+=h[off+w];if(c>pos)return w}return 63},medH=(h,off,n)=>(at(h,off,Math.floor((n-1)/2))+at(h,off,Math.ceil((n-1)/2)))/2;
+  let best=99;for(let t=0;t<16;t++)if(TN[t]>=15)best=Math.min(best,medH(TH,t*64,TN[t]));return{best,p25:at(AH,0,Math.floor((N-1)*.25)),n:N}}
+async function blurOf(p){if(BLUR.has(p.id))return BLUR.get(p.id);if(p.qz&&p.qz.v===2){BLUR.set(p.id,p.qz);return p.qz}let r=null;
+  try{const b=await fullBlob(p);if(b){const bm=await createImageBitmap(b),{g,W,H}=grayOf(bm,1200);if(bm.close)bm.close();const e=edgeStats(g,W,H);r={v:2,b:e?e.best:0,q:e?e.p25:0};p.qz=r}}catch(e){}BLUR.set(p.id,r);return r}
+const isBlurry=r=>!!r&&r.b>=5&&r.q>=5;
+const sigD=(a,b)=>{let d=0;for(let i=0;i<256;i++)d+=Math.abs(a.sig[i]-b.sig[i]);return d/256},colD=(a,b)=>(Math.abs(a.col[0]-b.col[0])+Math.abs(a.col[1]-b.col[1])+Math.abs(a.col[2]-b.col[2]))/3;
+const twin=(p,qp,r,qr)=>{if(Math.abs(qp.ar-qr.ar)>.02)return false;const s=sigD(qp,qr),c=colD(qp,qr);return(s<=6&&c<=8&&Math.abs(r.date-p.date)<=30000)||(s<=1.5&&c<=2)};
+let PRE=null;
+const preSet=k=>k==='dup'?PRE.sel.del:k==='out'?PRE.sel.out:PRE.sel.no;
+const preOn=it=>preSet(it.k).has(it.id);
+function preTileState(el,it){const on=preOn(it);el.classList.toggle('d',on&&it.k==='dup');el.classList.toggle('x',on&&(it.k==='blur'||it.k==='dark'));el.classList.toggle('o',on&&it.k==='out');const c=el.querySelector('.pchk');if(c){c.textContent=on?(it.k==='dup'?'🗑':it.k==='out'?'⤴':'✕'):'✓';c.setAttribute('aria-checked',String(!on));c.title=on?'Clique pour la garder':(it.k==='dup'?'Clique pour la mettre dans « À supprimer »':it.k==='out'?'Clique pour la sortir du voyage':'Clique pour l\'écarter')}}
+function preMark(i,on){const it=PRE.list[i];if(!it)return;const s=preSet(it.k);if(on==null)on=!s.has(it.id);on?s.add(it.id):s.delete(it.id);document.querySelectorAll(`#prel .prei[data-i="${i}"]`).forEach(el=>preTileState(el,it));preUpd();if(!$('#prev').hidden&&PRE.cur===i)pvShow(i)}
 async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip(p,a.trip)).sort((x,y)=>x.date-y.date);
-  $('#pre').hidden=false;$('#prel').innerHTML='';$('#prego').disabled=true;const bar=$('#prebar');bar.hidden=false;const sum=$('#presum');
-  const qs=[];for(let i=0;i<ps.length;i++){if(i%10===0){sum.textContent=`J'analyse tes photos… ${i} / ${ps.length}`;bar.firstChild.style.width=(i/ps.length*100)+'%';await new Promise(r=>setTimeout(r,0));if($('#pre').hidden)return}qs.push(await quality(ps[i]))}
-  bar.hidden=true;const ok=ps.map((p,i)=>[p,qs[i]]).filter(x=>x[1]);const sh=ok.map(x=>x[1].sharp).sort((a,b)=>a-b),med=sh[Math.floor(sh.length/2)]||0;
-  // rafales : photos prises à moins d'une minute d'écart et qui se ressemblent
-  const groups=[];let cur=null;for(let i=0;i<ok.length;i++){const[p,q]=ok[i],prev=i?ok[i-1]:null;if(prev&&p.date-prev[0].date<=60000&&qdist(q,prev[1])<=22){if(!cur){cur=[prev];groups.push(cur)}cur.push(ok[i])}else cur=null}
-  const inG=new Set(),X=new Set(),best=new Set();for(const g of groups){const b=g.reduce((m,x)=>x[1].sharp>m[1].sharp?x:m);best.add(b[0].id);for(const x of g){inG.add(x[0].id);if(x!==b)X.add(x[0].id)}}
-  const dark=ok.filter(([p,q])=>!inG.has(p.id)&&q.bright<22).map(x=>x[0]),blur=ok.filter(([p,q])=>!inG.has(p.id)&&med&&q.sharp<med*.22&&!dark.includes(p)).map(x=>x[0]);
-  blur.forEach(p=>X.add(p.id));dark.forEach(p=>X.add(p.id));
-  // photos très loin des autres photos du voyage : sans doute pas de ce voyage
+  $('#pre').hidden=false;$('#prev').hidden=true;$('#prel').innerHTML='';$('#prego').disabled=true;const bar=$('#prebar');bar.hidden=false;const sum=$('#presum');
+  const tick=async(i,n,msg)=>{if(i%6===0){sum.textContent=`${msg} ${i} / ${n}`;bar.firstChild.style.width=(i/Math.max(1,n)*100)+'%';await new Promise(r=>setTimeout(r,0))}return $('#pre').hidden};
+  const qs=[];for(let i=0;i<ps.length;i++){if(await tick(i,ps.length,'Je compare tes photos…'))return;qs.push(await quality(ps[i]))}
+  const ok=ps.map((p,i)=>[p,qs[i]]).filter(x=>x[1]);
+  const groups=[];let cur=null;for(let i=1;i<ok.length;i++){if(twin(ok[i-1][0],ok[i-1][1],ok[i][0],ok[i][1])){if(!cur){cur=[ok[i-1]];groups.push(cur)}cur.push(ok[i])}else cur=null}
+  const inG=new Set(),DEL=new Set(),best=new Set();for(const g of groups){const b=g.reduce((m,x)=>x[1].sharp>m[1].sharp?x:m);best.add(b[0].id);for(const x of g){inG.add(x[0].id);if(x!==b)DEL.add(x[0].id)}}
+  const dark=ok.filter(([p,q])=>!inG.has(p.id)&&q.bright<12&&q.b995<45).map(x=>x[0]),cand=ok.filter(([p])=>!inG.has(p.id)&&!dark.includes(p)).map(x=>x[0]),blur=[];let noFull=0,fresh=0;
+  const pend=new Map(),startB=p=>{if(!pend.has(p.id))pend.set(p.id,blurOf(p));return pend.get(p.id)};
+  for(let i=0;i<cand.length;i++){if(await tick(i,cand.length,'Je vérifie la netteté de chaque photo…'))return;const had=!!(cand[i].qz&&cand[i].qz.v===2);if(i+1<cand.length)startB(cand[i+1]);const r=await startB(cand[i]);if(!r)noFull++;else{if(!had)fresh++;if(isBlurry(r))blur.push(cand[i])}}
+  if(fresh)save(); // garde les mesures : la prochaine fois, le pré-tri est immédiat
   const g=S.photos.filter(p=>p.lat!=null&&!p.est&&inTrip(p,a.trip)),km=(p,q)=>Math.hypot((p.lon-q.lon)*Math.cos(p.lat*Math.PI/180)*111.32,(p.lat-q.lat)*110.57);let far=[];
   if(g.length>=10){const ml={lat:g.map(p=>p.lat).sort((x,y)=>x-y)[g.length>>1],lon:g.map(p=>p.lon).sort((x,y)=>x-y)[g.length>>1]},ds=g.map(p=>km(p,ml)).sort((x,y)=>x-y),lim=Math.max(400,ds[Math.floor(ds.length*.9)]*2.5);
-    far=ps.filter(p=>p.lat!=null&&!p.est&&km(p,ml)>lim&&!X.has(p.id))}
-  const O=new Set(far.map(p=>p.id));preSel=X;preOut=O;
-  const tile=p=>`<button class="prei${X.has(p.id)?' x':''}${best.has(p.id)?' best':''}" data-pid="${p.id}" title="${esc(new Date(p.date).toLocaleString('fr-FR'))} — clique pour garder ou écarter"><img data-id="${p.id}" alt=""></button>`;
-  let h='';if(groups.length)h+=`<h3 class="preh">Rafales et doublons (${groups.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Dans chaque groupe, je garde la plus nette (★) et je propose d'écarter les autres.</p>`+groups.map(g=>`<div class="preg">${g.map(x=>tile(x[0])).join('')}</div>`).join('');
-  if(blur.length)h+=`<h3 class="preh">Probablement floues (${blur.length})</h3><div class="preg">${blur.map(tile).join('')}</div>`;
-  if(dark.length)h+=`<h3 class="preh">Trop sombres (${dark.length})</h3><div class="preg">${dark.map(tile).join('')}</div>`;
-  if(far.length)h+=`<h3 class="preh">Pas de ce voyage ? (${far.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Prises très loin des autres photos du voyage : je propose de les sortir du voyage (elles restent dans tes photos).</p><div class="preg">${far.map(p=>`<button class="prei o" data-pid="${p.id}" data-o="1" title="${esc(plOf(p)||'')} — clique pour la garder dans le voyage"><img data-id="${p.id}" alt=""></button>`).join('')}</div>`;
-  $('#prel').innerHTML=h||'<p>Rien à signaler : pas de rafale, ni de photo floue ou trop sombre. Tu peux trier tranquillement.</p>';hydrate($('#prel'));preUpd(ps.length)}
-function preUpd(n){const k=(preSel?preSel.size:0)+(preOut?preOut.size:0);$('#presum').textContent=k?`${k} photo${k>1?'s':''} proposée${k>1?'s':''} à écarter. Clique sur une photo pour changer d'avis. Tout reste annulable.`:($('#prel .prei')?'Aucune photo sélectionnée.':'');const b=$('#prego');b.disabled=!k;b.textContent=k?`Écarter ces ${k} photo${k>1?'s':''}`:'Écarter'}
-$('#pre').addEventListener('click',e=>{if(e.target.id==='pre'||e.target.id==='prex'){$('#pre').hidden=true;return}const t=e.target.closest('.prei');if(t&&preSel){const id=t.dataset.pid,set=t.dataset.o?preOut:preSel,cl=t.dataset.o?'o':'x';if(set.has(id)){set.delete(id);t.classList.remove(cl)}else{set.add(id);t.classList.add(cl)}preUpd();return}
-  if(e.target.id==='prego'&&preSel&&(preSel.size||preOut.size)){const done=[];for(const id of preSel){const p=byId(id);if(p&&p.st==='new'){done.push({id,st:p.st,fav:p.fav});p.st='no'}}const al=AL(),outs=[...preOut];if(outs.length&&al.trip)al.trip.out=[...(al.trip.out||[]),...outs];$('#pre').hidden=true;changed();renderAll();
-    toast(`${done.length} photo${done.length>1?'s':''} écartée${done.length>1?'s':''}${outs.length?`, ${outs.length} sortie${outs.length>1?'s':''} du voyage`:''}. Il t'en reste ${albStats(AL()).todo} à trier.`,'Annuler',()=>{for(const h of done){const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav}}if(outs.length&&al.trip&&al.trip.out)al.trip.out=al.trip.out.filter(id=>!outs.includes(id));changed();renderAll()})}});
-
+    far=ps.filter(p=>p.lat!=null&&!p.est&&km(p,ml)>lim&&!DEL.has(p.id))}
+  bar.hidden=true;PRE={list:[],sel:{no:new Set([...blur,...dark].map(p=>p.id)),del:DEL,out:new Set(far.map(p=>p.id))},best,groups:groups.map(g=>g.map(x=>x[0].id)),cur:0};
+  const tile=(p,k,gi)=>{const it={id:p.id,k,g:gi},i=PRE.list.push(it)-1;return`<button class="prei${best.has(p.id)?' best':''}" data-i="${i}" title="${esc(p.name||'')} : clique pour la voir en grand"><img data-id="${p.id}" alt="${esc(p.name||'')}"><span class="pchk" data-chk="1" role="checkbox"></span></button>`};
+  let h='';
+  if(groups.length)h+=`<h3 class="preh">Doublons (${groups.length} groupe${groups.length>1?'s':''})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Photos presque identiques prises à quelques secondes d'écart. Je garde la plus nette (★) et je mets les autres dans « À supprimer » : elles partiront de ta galerie quand tu passeras par « 📷 Vers l'app Photos » (tu confirmeras dans Photos).</p>`+groups.map((gr,gi)=>`<div class="preg">${gr.map(x=>tile(x[0],'dup',gi)).join('')}</div>`).join('');
+  if(blur.length)h+=`<h3 class="preh">Floues (${blur.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Aucune partie de ces photos n'est nette. Ouvre-les en grand (🔍 pour zoomer) avant de décider.</p><div class="preg">${blur.map(p=>tile(p,'blur')).join('')}</div>`;
+  if(dark.length)h+=`<h3 class="preh">Photos noires (${dark.length})</h3><div class="preg">${dark.map(p=>tile(p,'dark')).join('')}</div>`;
+  if(far.length)h+=`<h3 class="preh">Pas de ce voyage ? (${far.length})</h3><p class="mute" style="margin:0 0 4px;font-size:13px">Prises très loin des autres photos du voyage : je propose de les sortir du voyage (elles restent dans tes photos).</p><div class="preg">${far.map(p=>tile(p,'out')).join('')}</div>`;
+  if(noFull)h+=`<p class="mute" style="font-size:12px;margin:6px 0 0">Netteté pas vérifiée pour ${noFull} photo${noFull>1?'s':''} : leur original n'est pas sur cet appareil (fais le pré-tri sur ton Mac pour ça).</p>`;
+  $('#prel').innerHTML=h||'<p>Rien à signaler : pas de doublon, ni de photo floue ou noire. Tu peux trier tranquillement.</p>';
+  document.querySelectorAll('#prel .prei').forEach(el=>preTileState(el,PRE.list[+el.dataset.i]));hydrate($('#prel'));preUpd()}
+function preUpd(){if(!PRE)return;const d=PRE.sel.del.size,x=[...PRE.sel.no].filter(id=>!PRE.sel.del.has(id)).length,o=PRE.sel.out.size,parts=[];if(d)parts.push(`${d} à supprimer`);if(x)parts.push(`${x} à écarter`);if(o)parts.push(`${o} hors voyage`);
+  $('#presum').textContent=parts.length?`Proposé : ${parts.join(', ')}. Clique sur une photo pour la voir en grand, ou sur sa pastille pour changer d'avis. Tout reste annulable.`:($('#prel .prei')?'Rien de sélectionné.':'');const b=$('#prego');b.disabled=!parts.length;b.textContent=parts.length?`Appliquer (${parts.join(', ')})`:'Appliquer'}
+/* aperçu en grand, avec zoom 100 % pour juger la netteté */
+function pvShow(i){if(!PRE)return;i=Math.max(0,Math.min(PRE.list.length-1,i));const it=PRE.list[i];if(!it)return;PRE.cur=i;const p=byId(it.id);if(!p)return;$('#prev').hidden=false;const z=$('#pvi'),img=$('#pvimg');z.classList.remove('z');img.removeAttribute('src');
+  url(p.id,'f').then(u=>{if(PRE.cur===i&&u)img.src=u});const on=preOn(it),kl={dup:'Doublon',blur:'Floue',dark:'Photo noire',out:'Pas de ce voyage ?'}[it.k],grp=it.k==='dup'?PRE.groups[it.g]:null;
+  $('#pvt').textContent=`${i+1} / ${PRE.list.length} · ${kl}${grp?` · groupe de ${grp.length}${PRE.best.has(p.id)?' · la plus nette ★':''}`:''} · ${new Date(p.date).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}${plOf(p)?' · '+plOf(p):''}`;
+  $('#pvk').classList.toggle('on',!on);const d=$('#pvd');d.textContent=it.k==='dup'?'🗑 À supprimer':it.k==='out'?'⤴ Sortir du voyage':'✕ Écarter';d.classList.toggle('on',on);$('#pvp').disabled=i===0;$('#pvn').disabled=i===PRE.list.length-1;
+  const s=$('#pvs');if(grp){s.innerHTML=grp.map(id=>{const j=PRE.list.findIndex(x=>x.id===id);return`<button data-j="${j}" class="${id===p.id?'cur':''}${PRE.sel.del.has(id)?' del':''}${PRE.best.has(id)?' best':''}" title="${PRE.best.has(id)?'La plus nette':'Voir'}"><img data-id="${id}" alt=""></button>`}).join('');hydrate(s)}else s.innerHTML=''}
+$('#pre').addEventListener('click',e=>{if(!PRE&&e.target.id!=='prex'&&e.target.id!=='pre')return;
+  if(e.target.closest('#prev')){const t=e.target;if(t.closest('#pvx'))return $('#prev').hidden=true;if(t.closest('#pvp'))return pvShow(PRE.cur-1);if(t.closest('#pvn'))return pvShow(PRE.cur+1);if(t.closest('#pvk'))return preMark(PRE.cur,false);if(t.closest('#pvd'))return preMark(PRE.cur,true);
+    const j=t.closest('#pvs [data-j]');if(j)return pvShow(+j.dataset.j);if(t.closest('#pvz')){pvZoom();return}if(t.closest('#pvi')&&!pvDragged)pvZoom(e);return}
+  if(e.target.id==='pre'||e.target.id==='prex'){$('#pre').hidden=true;return}
+  const t=e.target.closest('.prei');if(t&&PRE){const i=+t.dataset.i;if(e.target.closest('[data-chk]'))return preMark(i);return pvShow(i)}
+  if(e.target.id==='prego'&&PRE){const done=[],al=AL();let nd=0,nx=0;for(const id of PRE.sel.del){const p=byId(id);if(p&&p.st==='new'){done.push({id,st:p.st,fav:p.fav});p.st='del';nd++}}
+    for(const id of PRE.sel.no){if(PRE.sel.del.has(id))continue;const p=byId(id);if(p&&p.st==='new'){done.push({id,st:p.st,fav:p.fav});p.st='no';nx++}}
+    const outs=[...PRE.sel.out];if(outs.length&&al.trip)al.trip.out=[...(al.trip.out||[]),...outs];$('#pre').hidden=true;changed();renderAll();const parts=[];if(nd)parts.push(`${nd} doublon${nd>1?'s':''} dans « À supprimer »`);if(nx)parts.push(`${nx} écartée${nx>1?'s':''}`);if(outs.length)parts.push(`${outs.length} sortie${outs.length>1?'s':''} du voyage`);
+    toast(`${parts.join(', ')}. Il t'en reste ${albStats(AL()).todo} à trier.`,'Annuler',()=>{for(const h of done){const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav}}if(outs.length&&al.trip&&al.trip.out)al.trip.out=al.trip.out.filter(id=>!outs.includes(id));changed();renderAll()})}});
+let pvDragged=false;
+function pvZoom(e){const z=$('#pvi'),img=$('#pvimg');if(z.classList.contains('z')){z.classList.remove('z');return}if(!img.naturalWidth)return;let fx=.5,fy=.5;if(e&&e.target===img){const r=img.getBoundingClientRect(),sc=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;fx=Math.max(0,Math.min(1,(e.clientX-r.left-(r.width-dw)/2)/dw));fy=Math.max(0,Math.min(1,(e.clientY-r.top-(r.height-dh)/2)/dh))}
+  z.classList.add('z');requestAnimationFrame(()=>{z.scrollLeft=fx*img.naturalWidth-z.clientWidth/2;z.scrollTop=fy*img.naturalHeight-z.clientHeight/2})}
+(()=>{const z=$('#pvi');let sx=0,sy=0,sl=0,st=0,down=false;z.addEventListener('mousedown',e=>{if(!z.classList.contains('z'))return;down=true;pvDragged=false;sx=e.clientX;sy=e.clientY;sl=z.scrollLeft;st=z.scrollTop;e.preventDefault()});
+  window.addEventListener('mousemove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)pvDragged=true;z.scrollLeft=sl-dx;z.scrollTop=st-dy});window.addEventListener('mouseup',()=>{down=false;setTimeout(()=>pvDragged=false,0)})})();
+document.addEventListener('keydown',e=>{if($('#pre').hidden)return;const v=!$('#prev').hidden,k=e.key;
+  if(k==='Escape'){e.preventDefault();e.stopPropagation();if(v)$('#prev').hidden=true;else $('#pre').hidden=true;return}
+  if(!v){if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','Backspace','Delete'].includes(k)||/^[a-z]$/i.test(k))e.stopPropagation();return}
+  if(k==='ArrowRight')pvShow(PRE.cur+1);else if(k==='ArrowLeft')pvShow(PRE.cur-1);else if(k===' '||k==='Enter')preMark(PRE.cur);else if(k==='g'||k==='k'||k==='ArrowUp')preMark(PRE.cur,false);else if(k==='x'||k==='s'||k==='Delete'||k==='Backspace'||k==='ArrowDown')preMark(PRE.cur,true);else if(k==='z')pvZoom();else return;e.preventDefault();e.stopPropagation()},true);
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
@@ -1649,7 +1713,7 @@ function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classLi
   if(tab==='tri'){const sorted=st.n-st.todo,pc=st.n?Math.round(sorted/st.n*100):0;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${sorted} / ${st.n} photos triées · ${st.fav} coup${st.fav>1?'s':''} de cœur</span><div class="pbar" aria-hidden="true"><i style="width:${pc}%"></i></div>
       ${st.todo?'':'<span class="mute">Tri terminé ✓</span>'}
-      <span class="sp">${st.todo>=20?'<button data-nx="pre" title="Repère les rafales, doublons, photos floues ou trop sombres, et te propose de les écarter d\'un coup">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
+      <span class="sp">${st.todo>=20?'<button data-nx="pre" title="Repère les doublons, les photos floues ou noires et celles qui ne sont pas du voyage, et te les montre avant de décider">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
   else{const np=st.pages,odd=np%2;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${np} page${np>1?'s':''}${np&&odd?' · <span title="La plupart des imprimeurs demandent un nombre pair de pages">nombre impair</span>':''}${st.todo?` · <a href="#" data-nx="tri">${st.todo} photo${st.todo>1?'s':''} encore à trier</a>`:''}</span>
       <span class="sp">${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier avant d\'imprimer</button>':st.keep?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
