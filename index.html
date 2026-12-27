@@ -592,7 +592,9 @@ function placeOpts(list,cur,withTrips){const m=new Map();list.forEach(p=>{const 
   let o=`<option value="">${withTrips?'Tous les voyages et lieux':'Tous les lieux'}</option>`;
   if(withTrips){const ts=trips().filter(t=>t.n>=3);if(ts.length)o+=`<optgroup label="Voyages détectés">${ts.map(t=>{const v='T:'+t.from+':'+t.to;return`<option value="${v}"${v===cur?' selected':''}>${esc(t.label)} (${t.n})</option>`}).join('')}</optgroup>`}
   return o+`<optgroup label="Lieux">`+[...m].map(([k,n])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(k)} (${n})</option>`).join('')+'</optgroup>'}
-const trSel=()=>{if(!tri.pl.startsWith('T:'))return null;const[,a,b]=tri.pl.split(':');return{from:+a,to:+b}};
+// le voyage du tri : celui de l'album s'il y en a un (avec ses photos sorties « Pas de ce voyage », son pays et ses exclusions), sinon les dates seules
+const triAlb=()=>{if(!tri.pl.startsWith('T:'))return null;const k=a=>a&&a.trip&&'T:'+a.trip.from+':'+a.trip.to===tri.pl,a0=AL();return k(a0)?a0:S.albums.find(k)||null};
+const trSel=()=>{if(!tri.pl.startsWith('T:'))return null;const al=triAlb();if(al)return al.trip;const[,a,b]=tri.pl.split(':');return{from:+a,to:+b}};
 const inSel=p=>(!tri.ids||tri.ids.has(p.id))&&(!tri.pl||(tri.pl.startsWith('T:')?inTrip(p,trSel()):plOf(p)===tri.pl))&&(!tri.city||plOf(p)===tri.city);
 function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=null;
   for(const p of ps){if(!t||p.date-t.to>2.5*864e5||(p.co&&t.co&&p.co!==t.co)){t={from:p.date,to:p.date,n:0,co:p.co||'',cities:new Map()};out.push(t)}
@@ -703,7 +705,7 @@ function act(a){
     if(h.batch){h.batch.forEach(b=>{const p=byId(b.id);if(p){p.st=b.st;p.fav=b.fav}});save();renderTri();renderHead();return toast(`${h.batch.length} photos remises comme avant.`)}const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;if('edit' in h)p.edit=h.edit;tri.cur=p.id;tri.end=false;if(!F(p)){tri.filter='all';tri.pl=''}}save();renderTri();renderHead();return}
   const p=byId(tri.cur);if(!p)return;
   if(a==='prev'){step(-1);renderOne();return}
-  if(a==='out'){const al=AL();if(!al.trip)return toast('Ce voyage n\'a pas de dates : rien à retirer.');step(1);al.trip.out=[...(al.trip.out||[]),p.id];hist.push({out:p.id,aid:al.id});al.pages.forEach(q=>{let hit=false;q.slots.forEach(x=>{if(x.pid===p.id){x.pid=null;hit=true}});if(hit)shrinkPage(q)});changed();renderTri();renderHead();return toast('Photo retirée de ce voyage (elle reste dans tes photos). Z pour annuler.')}
+  if(a==='out'){const al=triAlb()||AL();if(!al.trip)return toast('Ce voyage n\'a pas de dates : rien à retirer.');step(1);al.trip.out=[...(al.trip.out||[]),p.id];hist.push({out:p.id,aid:al.id});al.pages.forEach(q=>{let hit=false;q.slots.forEach(x=>{if(x.pid===p.id){x.pid=null;hit=true}});if(hit)shrinkPage(q)});changed();renderTri();renderHead();return toast('Photo retirée de ce voyage (elle reste dans tes photos). Z pour annuler.')}
   if(a==='edit'){mark(p,a);save();renderTri();renderHead();return toast(p.edit?'Marquée « à modifier ».':'Marque « à modifier » retirée.')}
   if(a!=='skip'){mark(p,a);save()}
   step(1);renderTri();renderHead();
