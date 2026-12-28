@@ -51,6 +51,15 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
 <style>
 #nextbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:14px}
 #nextbar b{font-weight:600}
+#rt{position:fixed;inset:0;z-index:70;background:#000b;display:grid;place-items:center;padding:16px}#rt[hidden]{display:none}
+.rtw{background:var(--panel);color:var(--ink);border-radius:18px;width:min(1240px,100%);height:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);overflow:hidden;box-shadow:0 20px 60px #0006}
+.rtv{background:#18171c;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;position:relative}.rtv canvas{display:block;border-radius:4px;flex:none}
+.rtcmpl{position:absolute;top:18px;left:18px;background:#000a;color:#fff;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
+.rts{padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto}.rth{display:flex;align-items:center;gap:10px;font-size:18px}.rth .mute{font-size:14px}.rth .rtx{margin-left:auto;min-height:34px;width:34px;padding:0;justify-content:center}
+.rtname{font-size:13px}.rtsl{display:grid;grid-template-columns:118px minmax(0,1fr) 40px;align-items:center;gap:8px;font-size:14px}.rtsl input{width:100%;accent-color:var(--ink)}.rtsl output{font-variant-numeric:tabular-nums;text-align:right;color:var(--mute);font-size:13px}
+.rthint{font-size:12.5px;margin:0}.rtend{margin-top:auto;justify-content:flex-end}#rt [data-rt=auto].on{background:var(--ink);color:var(--bg)}#rt.busy .rts{opacity:.55;pointer-events:none}#rt.busy .rtv{cursor:progress}
+@media(max-width:760px){#rt{padding:0}.rtw{border-radius:0;height:100%;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.rts{max-height:56dvh;gap:6px;padding:10px 12px}.rtsl{grid-template-columns:96px minmax(0,1fr) 34px}.rthint{display:none}}
+#badge.ret{background:#7a5af8}.ti i.ed{position:absolute;top:3px;right:4px;background:#7a5af8;color:#fff;border-radius:5px;padding:0 4px;font:600 11px/17px "DM Sans";font-style:normal}
 #nextbar .stg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--desk)}#nextbar .stg button{min-height:32px;border:0;border-radius:8px;background:transparent;padding:0 11px;color:var(--mute);white-space:nowrap;font-size:14px}
 #nextbar .stg button:hover{color:var(--ink)}#nextbar .stg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}#nextbar .stg .ct{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}#nextbar .stg .ln{display:none}
 @media(max-width:760px){#nextbar .stg{display:flex;flex:1 1 100%;order:2}#nextbar .stg button{flex:1 1 0;padding:0 6px;font-size:13px}#nextbar .stg .lw{display:none}#nextbar .stg .ln{display:inline}#nextbar .nbn{order:1}#nextbar .pbar{order:3}#nextbar .sp{order:4}}#nextbar .pbar{width:160px;flex:none}#nextbar .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}#nextbar button{min-height:34px;font-size:14px}
@@ -265,6 +274,7 @@ body.viewer>*:not(#viewer):not(#toast){display:none!important}#viewer{position:f
       <div id="burst" hidden></div>
       <div class="acts2">
         <button data-a="edit" class="edit" title="Je la garde et je la retoucherai plus tard : pas besoin d'appuyer aussi sur Garder">✎ À modifier <kbd>M</kbd></button>
+        <button data-a="rt" title="Lumière, contraste, couleurs, redresser… L'album prend la version retouchée (touche R)">🎨 Retoucher <kbd>R</kbd></button>
         <button data-a="out" title="Cette photo n'appartient pas à ce voyage : elle sort du voyage (et de son album) mais reste dans tes photos">⤴ Pas de ce voyage <kbd>H</kbd></button>
         <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">🗑 Supprimer de la galerie <kbd>S</kbd></button>
         <button data-a="undo">↶ Annuler <kbd>Z</kbd></button>
@@ -343,8 +353,8 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
   #one.s2 .acts [data-a=no]{grid-column:1/-1;order:3}#one.s2 .acts [data-a=prev]{order:4;grid-column:auto}#one.s2 .acts [data-a=skip]{order:5}
 }
 @media(min-width:900px) and (max-height:900px){
-  #one .acts .keep{min-height:50px}#one .acts button{min-height:42px}#one .acts [data-a=prev]{min-height:34px}
-  #one .acts2 button{min-height:28px;padding-top:2px;padding-bottom:2px}#one .bth{width:46px;height:46px}#one #burst [data-burstkeep]{padding:6px 10px}
+  #one .acts .keep{min-height:46px}#one .acts button{min-height:40px}#one .acts [data-a=prev]{min-height:32px}
+  #one .acts2 button{min-height:26px;padding-top:2px;padding-bottom:2px}#one .hint{display:none}#one .bth{width:46px;height:46px}#one #burst [data-burstkeep]{padding:6px 10px}
 }
 @media(max-width:899px){
   #one{flex:1 1 auto;min-height:0}
@@ -458,8 +468,25 @@ body.focus #focusb{color:var(--ink);font-weight:600}
 
 <div id="kbko" hidden></div>
 <div id="book" hidden><div class="bk-top"><b id="bkt"></b><div class="seg"><button data-bk="1">Page simple</button><button data-bk="2">Double page</button></div><span id="bkn" class="mute"></span><span class="mute bk-h">← → pour tourner les pages · Échap pour fermer</span><button id="bkx">Fermer ✕</button></div><div id="bkv"></div><button class="bk-nav l" data-bkgo="-1" aria-label="Page précédente">‹</button><button class="bk-nav r" data-bkgo="1" aria-label="Page suivante">›</button></div>
+<div id="rt" hidden><div class="rtw" role="dialog" aria-modal="true" aria-label="Retoucher la photo">
+  <div class="rtv"><canvas id="rtc"></canvas><span class="rtcmpl" id="rtcmpl" hidden>Original</span></div>
+  <div class="rts">
+    <div class="rth"><b>🎨 Retoucher</b><span class="mute" id="rtn"></span><button data-rt="x" class="rtx" aria-label="Fermer" title="Fermer (Échap)">✕</button></div>
+    <span class="mute rtname" id="rtname"></span>
+    <div class="grp"><button data-rt="auto" title="Règle la lumière tout seul (reclique pour l'enlever)">✨ Auto</button><button data-rt="rot" title="Pivoter de 90°">↻ Pivoter</button><button data-rt="cmp" title="Maintiens appuyé (ou la touche C) pour voir l'original">◐ Comparer</button></div>
+    <label class="rtsl"><span>Lumière</span><input type="range" data-k="e" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <label class="rtsl"><span>Contraste</span><input type="range" data-k="c" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <label class="rtsl"><span>Ombres</span><input type="range" data-k="sh" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <label class="rtsl"><span>Hautes lumières</span><input type="range" data-k="hl" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <label class="rtsl"><span>Saturation</span><input type="range" data-k="s" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <label class="rtsl"><span>Chaleur</span><input type="range" data-k="w" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <label class="rtsl"><span>Redresser</span><input type="range" data-k="st" min="-15" max="15" step="0.1" value="0"><output></output></label>
+    <div class="grp"><button data-rt="reset">Tout remettre à zéro</button></div>
+    <p class="mute rthint">Double-clic sur un curseur pour le remettre à zéro. L'original reste gardé : tu peux revenir en arrière quand tu veux.</p>
+    <div class="grp rtend"><button data-rt="x">Annuler</button><button class="pri" data-rt="ok">Enregistrer</button><button class="pri" data-rt="next" id="rtnext">Enregistrer · suivante →</button></div>
+  </div></div></div>
 <div id="help" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Aide et raccourcis</h2>
-<h3>1. Trier, étape 1 : garder ou écarter</h3><table><tr><td>→</td><td>Garder</td></tr><tr><td>↑</td><td>Coup de cœur : gardée, et elle ira dans l'album</td></tr><tr><td>←</td><td>Écarter (elle reste dans ta galerie)</td></tr><tr><td>Espace</td><td>Passer</td></tr><tr><td>M</td><td>À modifier : la garde aussi (retouche dans Photos)</td></tr><tr><td>S</td><td>À supprimer de la galerie</td></tr><tr><td>Z</td><td>Annuler</td></tr><tr><td>P</td><td>Plein écran : rien d'autre que la photo (Échap pour sortir)</td></tr><tr><td>Double-clic</td><td>Zoom à 100 % pour juger la netteté ; glisse pour te déplacer, double-clic ou Échap pour revenir</td></tr><tr><td>Tactile</td><td>Glisse la photo vers la droite pour la garder, vers la gauche pour l'écarter, vers le haut pour un coup de cœur (sur téléphone : en plein écran). À l'étape 2 : droite = dans l'album, gauche = pas dans l'album</td></tr><tr><td>Semblables</td><td>Les photos de la même scène apparaissent en petit à côté : choisis la meilleure puis « Garder celle-ci, écarter les autres »</td></tr></table>
+<h3>1. Trier, étape 1 : garder ou écarter</h3><table><tr><td>→</td><td>Garder</td></tr><tr><td>↑</td><td>Coup de cœur : gardée, et elle ira dans l'album</td></tr><tr><td>←</td><td>Écarter (elle reste dans ta galerie)</td></tr><tr><td>Espace</td><td>Passer</td></tr><tr><td>M</td><td>À modifier : la garde, et elle ira dans l'album une fois retouchée</td></tr><tr><td>R</td><td>🎨 Retoucher : lumière, contraste, ombres, couleurs, redresser, pivoter (l'original reste gardé). Ou retouche-la dans Photos puis glisse-la sur le site : la nouvelle version remplace l'ancienne, album compris</td></tr><tr><td>S</td><td>À supprimer de la galerie</td></tr><tr><td>Z</td><td>Annuler</td></tr><tr><td>P</td><td>Plein écran : rien d'autre que la photo (Échap pour sortir)</td></tr><tr><td>Double-clic</td><td>Zoom à 100 % pour juger la netteté ; glisse pour te déplacer, double-clic ou Échap pour revenir</td></tr><tr><td>Tactile</td><td>Glisse la photo vers la droite pour la garder, vers la gauche pour l'écarter, vers le haut pour un coup de cœur (sur téléphone : en plein écran). À l'étape 2 : droite = dans l'album, gauche = pas dans l'album</td></tr><tr><td>Semblables</td><td>Les photos de la même scène apparaissent en petit à côté : choisis la meilleure puis « Garder celle-ci, écarter les autres »</td></tr></table>
 <h3>1. Trier, étape 2 : choisir pour l'album</h3><table><tr><td>Où</td><td>En haut, « 2. Choisir pour l'album » : seules les photos gardées défilent</td></tr><tr><td>→</td><td>Dans l'album</td></tr><tr><td>←</td><td>Pas dans l'album : elle reste gardée dans ta galerie</td></tr><tr><td>↑</td><td>Coup de cœur, dans l'album</td></tr><tr><td>Ensuite</td><td>L'album se fait avec les photos choisies (« Créer l'album »). S'il était déjà fait : « Refaire l'album avec ta sélection »</td></tr></table>
 <h3>2. Composer l'album</h3><table><tr><td>Photos pour l'album</td><td>En bas : les photos choisies à l'étape 2 ; « + Toutes les gardées » pour en ajouter une autre (elle devient choisie)</td></tr><tr><td>← →</td><td>Page précédente / suivante</td></tr><tr><td>Cmd+Z / Cmd+Maj+Z</td><td>Annuler / rétablir</td></tr><tr><td>Glisser une page</td><td>Dans la colonne de gauche, pour la déplacer (appui long sur iPad)</td></tr><tr><td>Glisser une photo</td><td>Dans son cadre : recadrer. Maintenir ½ s puis lâcher sur une autre : échanger</td></tr><tr><td>Molette / Zoom</td><td>Agrandir la photo dans son cadre</td></tr><tr><td>Photo choisie</td><td>Filtre : noir et blanc, sépia, chaud, lumineux, doux, vif</td></tr><tr><td>Texte choisi</td><td>Police, taille, couleur, « Ombre » pour le lire sur une photo, idée de légende (lieu · date)</td></tr><tr><td>+ Décor</td><td>Tampon date, washi tape, coins photo, fleur, nuage, cœur, avion</td></tr><tr><td>Pointillé rouge</td><td>Zone de sécurité : garde les textes à l'intérieur</td></tr></table>
 <h3>Avant d'imprimer</h3><table><tr><td>Feuilleter</td><td>L'album en grand, en simple ou double page (← → , Échap)</td></tr><tr><td>Vérifier</td><td>Cases vides, photos floues, textes trop au bord, nombre de pages</td></tr><tr><td>Exporter</td><td>ZIP d'images ou PDF, 300 dpi, fond perdu 3 ou 5 mm, originaux du Mac pour la meilleure qualité</td></tr><tr><td>Sauvegarder</td><td>Exporter → Sauvegarder le projet : un fichier à garder dans iCloud Drive</td></tr></table>
@@ -516,7 +543,7 @@ function idbClear(){if(!idb)return Promise.resolve();return new Promise(res=>{tr
 let CL=null,cloudReady=false;const synced={p:new Map(),a:new Map()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
-const pickP=p=>({name:p.name,size:p.size,date:p.date,w:p.w,h:p.h,st:p.st,fav:!!p.fav,edit:!!p.edit,alb:p.alb==null?null:!!p.alb,fc:p.fc==null?null:!!p.fc,lat:p.lat,lon:p.lon,pl:p.pl,co:p.co,est:p.est||0,t:p.t,f:p.f});
+const pickP=p=>({name:p.name,size:p.size,date:p.date,w:p.w,h:p.h,st:p.st,fav:!!p.fav,edit:!!p.edit,alb:p.alb==null?null:!!p.alb,fc:p.fc==null?null:!!p.fc,adj:p.adj||null,ret:!!p.ret,rv:p.rv||0,o:p.o||null,lat:p.lat,lon:p.lon,pl:p.pl,co:p.co,est:p.est||0,t:p.t,f:p.f});
 const pickA=a=>({name:a.name,format:a.format,pages:a.pages,trip:a.trip||null,dedic:a.dedic,ord:a.ord||0,plan:a.plan||[],fin:!!a.fin,stays:a.stays||[],costs:a.costs||[],todos:a.todos||[],budget:a.budget||0});
 const setStat=t=>{$('#saved').textContent=t};
 async function withRetry(fn){for(let i=0;;i++){try{return await fn()}catch(e){const c=e&&e.code;if(i<4&&(c==='resource_exhausted'||c==='unavailable'||c==='rate_limited'||c==='store_unavailable')){await sleep(800*(i+1)+Math.random()*400);continue}throw e}}}
@@ -599,17 +626,18 @@ async function importFiles(fl){
   const MAXF=CL?1600:2400;let full=false;
   const favRe=/avec[ _-]*ang[eèé]le|coups?[ _-]*de[ _-]*c(oe|œ)ur|favori/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
-  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0,cam=0;SPAIR.clear();const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
+  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p])),bnm=n=>n.replace(/\.[^.]+$/,'').toLowerCase(),byBase=new Map(S.photos.map(p=>[bnm(p.name)+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0,cam=0;SPAIR.clear();const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
   $('#prog').hidden=false;
   let qi=0,lastUI=0;const upd=()=>{const t=performance.now();if(t-lastUI<120&&n<files.length)return;lastUI=t;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`};
   // 3 photos traitées en parallèle : l'import va 2 à 3 fois plus vite
   const one=async f=>{
     const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp&&!(CL&&!kp.t)){if(kp.fc===undefined){const ex=await exifInfo(f);kp.fc='fc' in ex?ex.fc:null;cam++}touched.add(kp);return}}
-    try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt);if(same&&same.fc===undefined){same.fc='fc' in ex?ex.fc:null;cam++}
-      if(same&&same.edit&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
+    try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt)||byBase.get(bnm(f.name)+'|'+dt);if(same&&same.fc===undefined){same.fc='fc' in ex?ex.fc:null;cam++}
+      if(same&&(same.edit||same.ret)&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
         if(CL){const fb=await scaleTo(bm,MAXF,.86),tb=await scaleTo(bm,420,.8);same.f=await upAsset(fb);same.t=await upAsset(tb)}
         else{await putBlob(same.id+'f',await scaleTo(bm,2400,.9));await putBlob(same.id+'t',await scaleTo(bm,420,.8));for(const k of ['t','f']){const u=urls[k].get(same.id);if(u){URL.revokeObjectURL(u);urls[k].delete(same.id)}}}
-        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;same.edit=false;if(bm.close)bm.close();repl++;touched.add(same);return}
+        same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);same.size=f.size;if(same.edit&&same.st==='keep'&&same.alb==null)same.alb=true;same.edit=false;if(bm.close)bm.close();
+        if(CL)delete same.o;else{await idbDelK('blobs',same.id+'o');mem.delete(same.id+'o')}delete same.adj;same.ret=true;same.rv=(same.rv||0)+1;QUAL.delete(same.id);BLUR.delete(same.id);try{SB.up.delete(same.id+'t');SB.up.delete(same.id+'f')}catch(e){}repl++;touched.add(same);return}
       if(same&&CL&&!same.t){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));same.f=await upAsset(await scaleTo(bm,MAXF,.82));same.t=await upAsset(await scaleTo(bm,400,.78));same.w=Math.round(bm.width*sc);same.h=Math.round(bm.height*sc);if(bm.close)bm.close();added++;touched.add(same);return}
       if(same){touched.add(same);if(fav&&!same.fav){same.fav=true;same.st='keep';favs++}return}
       const bmp=await createImageBitmap(f);const s=Math.min(1,MAXF/Math.max(bmp.width,bmp.height));
@@ -628,7 +656,7 @@ async function importFiles(fl){
   $('#prog').hidden=true;sortPhotos();save();if(CL)usage();
   if(tri.filter!=='new'&&added)tri.filter='new';
   renderAll();
-  toast(((added||!cam?`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.':'')+(favs?` ${favs} photo${favs>1?'s':''} rangée${favs>1?'s':''} dans un dossier de favoris, marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(cam?` Pour ${cam} photo${cam>1?'s':''} déjà là, j'ai noté si c'était un selfie (rien n'a été réimporté).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):'')).trim());
+  toast(((added||(!cam&&!repl)?`${added} photo${added>1?'s':''} ajoutée${added>1?'s':''}`+(added?` (${gps} avec leur lieu)`:'')+'.':'')+(favs?` ${favs} photo${favs>1?'s':''} rangée${favs>1?'s':''} dans un dossier de favoris, marquée${favs>1?'s':''} en coup de cœur.`:'')+(repl?` ${repl} photo${repl>1?'s':''} retouchée${repl>1?'s':''} remplacée${repl>1?'s':''} (album compris).`:'')+(cam?` Pour ${cam} photo${cam>1?'s':''} déjà là, j'ai noté si c'était un selfie (rien n'a été réimporté).`:'')+(fail?` ${fail} illisible${fail>1?'s':''}`+(heic?' (format HEIC d\'iPhone : exporte-les en JPEG, ou ouvre cette page dans Safari).':'.'):'')).trim());
   if(pt){if(!touched.size)return toast('Aucune photo n\'a pu être ajoutée : le voyage n\'a pas été créé.');
     const prune=()=>{const keep=S.albums.filter(x=>x.trip||(x.pages&&x.pages.length)||x.dedic);if(keep.length&&keep.length<S.albums.length){S.albums=keep;if(!S.albums.some(x=>x.id===S.cur))S.cur=S.albums[0].id}};
     const all=[...touched].sort((a,b)=>a.date-b.date),grp=[];for(const q of all){const g=grp[grp.length-1],l=g&&g[g.length-1];if(!g||q.date-l.date>2.5*864e5||(q.co&&l.co&&q.co!==l.co))grp.push([q]);else g.push(q)}
@@ -642,15 +670,82 @@ async function importFiles(fl){
 
 /* ---------- tri ---------- */
 // étape 2 : parmi les photos gardées, celles qui vont vraiment dans l'album (p.alb : true oui, false non, absent = pas encore choisie ; un coup de cœur y va d'office)
-const albSel=p=>p.st==='keep'&&(p.alb===true||(p.alb==null&&!!p.fav)),albPend=p=>p.st==='keep'&&p.alb==null&&!p.fav;
+const albSel=p=>p.st==='keep'&&(p.alb===true||(p.alb==null&&(!!p.fav||!!p.edit))),albPend=p=>p.st==='keep'&&p.alb==null&&!p.fav&&!p.edit;
 const FILT={new:p=>p.st==='new',keep:p=>p.st==='keep'&&!p.fav,fav:p=>p.st==='keep'&&p.fav,no:p=>p.st==='no',del:p=>p.st==='del',edit:p=>!!p.edit,all:()=>true,
-  pick:albPend,ain:albSel,aout:p=>p.st==='keep'&&p.alb===false,kall:p=>p.st==='keep'};
-const FLAB={new:'À trier',keep:'Gardées',fav:'Coups de cœur',no:'Écartées',del:'À supprimer',edit:'À modifier',all:'Toutes',pick:'À choisir',ain:'Dans l\'album',aout:'Pas dans l\'album',kall:'Toutes les gardées'};
-const K1=['new','keep','fav','no','del','edit','all'],K2=['pick','ain','aout','kall'],triStg=()=>K2.includes(tri.filter)?2:1;
+  pick:albPend,ain:albSel,aout:p=>p.st==='keep'&&p.alb===false,aedit:p=>p.st==='keep'&&!!p.edit,kall:p=>p.st==='keep'};
+const FLAB={new:'À trier',keep:'Gardées',fav:'Coups de cœur',no:'Écartées',del:'À supprimer',edit:'À modifier',all:'Toutes',pick:'À choisir',ain:'Dans l\'album',aout:'Pas dans l\'album',aedit:'À modifier',kall:'Toutes les gardées'};
+const K1=['new','keep','fav','no','del','edit','all'],K2=['pick','ain','aout','aedit','kall'],triStg=()=>K2.includes(tri.filter)?2:1;
 // photos placées dans les pages d'un album mais pas choisies pour l'album
 const albUnsel=a=>{const ids=new Set();a.pages.forEach(pg=>pg.slots.forEach(x=>x&&x.pid&&ids.add(x.pid)));let n=0;ids.forEach(id=>{const p=S.photos.find(q=>q.id===id);if(p&&!albSel(p))n++});return n};
+/* ---------- retouche (lumière, contraste, couleurs, redresser) ----------
+   p.adj garde les réglages ; l'original reste de côté (blob « o ») ; la version retouchée remplace la copie de travail partout (tri, album, feuilleter, export).
+   À l'export avec les originaux du Mac, les mêmes réglages sont appliqués à l'original en pleine définition. */
+function adjLut(a){const lo=a.lo||0,hi=a.hi==null?1:a.hi,g=Math.pow(2,-.9*(a.e||0)),sh=a.sh||0,hl=a.hl||0,c=a.c||0,k=c>=0?1+.9*c:1+.6*c,w=a.w||0,m=[1+.1*w,1+.015*w,1-.1*w],L=[0,1,2].map(()=>new Uint8ClampedArray(256));
+  for(let i=0;i<256;i++){let v=(i/255-lo)/Math.max(.05,hi-lo);v=v<0?0:v>1?1:v;v=Math.pow(v,g);v+=sh*1.1*v*(1-v)*(1-v);v-=hl*1.1*v*v*(1-v);v=(v-.5)*k+.5;for(let j=0;j<3;j++)L[j][i]=Math.round(v*m[j]*255)}return L}
+function colorPx(px,a){const L=adjLut(a),R=L[0],G=L[1],B=L[2],sa=1+(a.s||0);
+  if(sa===1){for(let i=0;i<px.length;i+=4){px[i]=R[px[i]];px[i+1]=G[px[i+1]];px[i+2]=B[px[i+2]]}return}
+  for(let i=0;i<px.length;i+=4){const r=R[px[i]],g=G[px[i+1]],b=B[px[i+2]],y=.299*r+.587*g+.114*b;px[i]=y+(r-y)*sa;px[i+1]=y+(g-y)*sa;px[i+2]=y+(b-y)*sa}}
+const adjColor=a=>['e','c','sh','hl','s','w'].some(k=>a[k])||(a.lo||0)>0||(a.hi!=null&&a.hi<1);
+function adjCanvas(img,a,max){const r=((a.r||0)%360+360)%360,th=(a.st||0)*Math.PI/180,iw=img.width,ih=img.height,sw=r%180?ih:iw,sh=r%180?iw:ih,sc=Math.min(1,max/Math.max(sw,sh)),W=Math.max(1,Math.round(sw*sc)),H=Math.max(1,Math.round(sh*sc));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+  const k=th?Math.cos(Math.abs(th))+Math.max(W/H,H/W)*Math.sin(Math.abs(th)):1; // redresser : on agrandit juste assez pour ne pas voir de coins vides
+  x.translate(W/2,H/2);x.rotate(r*Math.PI/180+th);x.scale(k*sc,k*sc);x.drawImage(img,-iw/2,-ih/2);x.setTransform(1,0,0,1,0,0);
+  if(adjColor(a)){const d=x.getImageData(0,0,W,H);colorPx(d.data,a);x.putImageData(d,0,0)}return c}
+function autoAdj(img){const c=adjCanvas(img,{},360),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,h=new Uint32Array(256);let n=0;
+  for(let i=0;i<d.length;i+=4){h[(.299*d[i]+.587*d[i+1]+.114*d[i+2])|0]++;n++}
+  let a=0,lo=0,hi=255;for(let v=0;v<256;v++){a+=h[v];if(a>=n*.004){lo=v;break}}a=0;for(let v=255;v>=0;v--){a+=h[v];if(a>=n*.004){hi=v;break}}
+  lo=Math.min(lo,30)/255;hi=Math.max(hi,215)/255;let m=0;for(let v=0;v<256;v++)m+=h[v]*Math.min(1,Math.max(0,(v/255-lo)/(hi-lo)));m/=n;
+  const g=Math.log(.46)/Math.log(Math.min(.95,Math.max(.05,m))),e=Math.max(-.6,Math.min(.6,-Math.log2(g)/.9));return{lo:+lo.toFixed(3),hi:+hi.toFixed(3),e:+e.toFixed(2)}}
+const rtClean=a=>{const o={};for(const[k,v]of Object.entries(a))if(v&&!(k==='hi'&&v>=1)&&!(k==='r'&&v%360===0))o[k]=k==='r'?((v%360)+360)%360:+(+v).toFixed(3);return o};
+function rtDown(bm,max){const sc=Math.min(1,max/Math.max(bm.width,bm.height));if(sc>=1)return bm;const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c}
+let RT=null;
+async function openRetouch(ids,i){ids=ids.filter(id=>{const p=byId(id);return p&&!p.map});if(!ids.length)return;i=Math.max(0,Math.min(i||0,ids.length-1));const p=byId(ids[i]);
+  RT={ids,i,p,a:Object.assign({},p.adj||{}),src:null,busy:false,cmp:false};$('#rt').hidden=false;$('#rt').classList.add('busy');
+  $('#rtn').textContent=ids.length>1?`${i+1} / ${ids.length}`:'';$('#rtname').textContent=`${fdate(p.date)} · ${p.name}${p.edit?' · ✎ à modifier':''}`;$('#rtnext').hidden=i+1>=ids.length;rtSync();
+  const cv=$('#rtc');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  const b=(await getBlob(p.id+'o'))||(await getBlob(p.id+'f'))||(sbOn()?await sbGetBlob(p.id,'f'):null)||(await thumbBlob(p));if(!RT||RT.p!==p)return;
+  if(!b){closeRetouch();return toast('Cette photo n\'est pas disponible sur cet appareil.')}
+  const bm=await createImageBitmap(b);if(!RT||RT.p!==p)return;RT.src=rtDown(bm,1400);if(RT.src!==bm&&bm.close)bm.close();$('#rt').classList.remove('busy');rtDraw()}
+function closeRetouch(){$('#rt').hidden=true;RT=null}
+function rtDraw(){if(!RT||!RT.src)return;cancelAnimationFrame(RT.raf);RT.raf=requestAnimationFrame(()=>{if(!RT||!RT.src)return;const c=adjCanvas(RT.src,RT.cmp?{}:RT.a,1400),v=$('#rtc');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);rtFit();$('#rtcmpl').hidden=!RT.cmp})}
+function rtFit(){const v=$('#rtc'),bx=v.parentElement.getBoundingClientRect();if(!v.width||!bx.width)return;const k=Math.min((bx.width-24)/v.width,(bx.height-24)/v.height,1);v.style.width=Math.max(1,v.width*k)+'px';v.style.height=Math.max(1,v.height*k)+'px'}
+addEventListener('resize',()=>{if(RT)rtFit()});
+function rtSync(){if(!RT)return;document.querySelectorAll('#rt [data-k]').forEach(el=>{const k=el.dataset.k,v=RT.a[k]||0;el.value=v;el.nextElementSibling.textContent=k==='st'?(v?(v>0?'+':'')+(+v).toFixed(1).replace('.',',')+'°':'0'):Math.round(v*100)});
+  $('#rt [data-rt=auto]').classList.toggle('on',RT.a.lo!=null||RT.a.hi!=null)}
+async function rtStore(p,fb,tb,w,h){const id=p.id;if(CL){p.f=await upAsset(fb);p.t=await upAsset(tb)}else{await putBlob(id+'f',fb);await putBlob(id+'t',tb)}
+  for(const k of['t','f']){const u=urls[k].get(id);if(u){URL.revokeObjectURL(u);urls[k].delete(id)}}
+  p.w=w;p.h=h;p.rv=(p.rv||0)+1;QUAL.delete(id);BLUR.delete(id);SPAIR.clear();try{SB.up.delete(id+'t');SB.up.delete(id+'f')}catch(e){}sbSoon()}
+async function rtApply(p,a){const id=p.id;let ob=await getBlob(id+'o');
+  if(!Object.keys(a).length){if(!ob){delete p.adj;p.ret=false;return}
+    const bm=await createImageBitmap(ob),tb=await scaleTo(bm,420,.8),w=bm.width,h=bm.height;if(bm.close)bm.close();
+    if(CL){p.f=p.o;p.t=await upAsset(tb);delete p.o;for(const k of['t','f']){const u=urls[k].get(id);if(u){URL.revokeObjectURL(u);urls[k].delete(id)}}p.w=w;p.h=h;p.rv=(p.rv||0)+1;QUAL.delete(id);BLUR.delete(id);SPAIR.clear()}
+    else{await rtStore(p,ob,tb,w,h);await idbDelK('blobs',id+'o');mem.delete(id+'o')}
+    delete p.adj;p.ret=false;return}
+  if(!ob){ob=(await getBlob(id+'f'))||(sbOn()?await sbGetBlob(id,'f'):null);if(!ob)throw new Error('photo absente');if(CL)p.o=p.f;else await putBlob(id+'o',ob)}
+  const bm=await createImageBitmap(ob),c=adjCanvas(bm,a,2400);if(bm.close)bm.close();
+  const fb=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),tb=await scaleTo(c,420,.8);await rtStore(p,fb,tb,c.width,c.height);p.adj=a;p.ret=true}
+function refreshPhoto(id){document.querySelectorAll(`img[data-id="${id}"]`).forEach(im=>{if(im.closest('#rt'))return;im.removeAttribute('src');loadImg(im)});
+  if(tab==='tri')renderTri();else if(tab==='alb'){renderStage();renderPages();renderTray()}renderHead()}
+async function rtSave(next){if(!RT||RT.busy||!RT.src)return;RT.busy=true;$('#rt').classList.add('busy');const p=RT.p,a=rtClean(RT.a),prev=p.adj?Object.assign({},p.adj):{},wasEdit=!!p.edit;
+  try{await rtApply(p,a)}catch(e){RT.busy=false;$('#rt').classList.remove('busy');return toast('La retouche n\'a pas pu être enregistrée (photo introuvable sur cet appareil ?).')}
+  if(wasEdit&&Object.keys(a).length){if(p.st==='keep'&&p.alb==null)p.alb=true;p.edit=false}
+  save();refreshPhoto(p.id);const ids=RT.ids,i=RT.i;RT.busy=false;$('#rt').classList.remove('busy');
+  if(next&&i+1<ids.length)openRetouch(ids,i+1);else closeRetouch();
+  toast(Object.keys(a).length?`Retouchée${wasEdit?' (elle n\'est plus « à modifier »)':''} : l'album utilise cette version.`:'Photo remise comme à l\'origine.','Annuler',async()=>{try{await rtApply(p,prev);if(wasEdit)p.edit=true;save();refreshPhoto(p.id);toast('Retouche annulée.')}catch(e){}})}
+$('#rt').addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!el||!RT)return;RT.a[el.dataset.k]=+el.value;rtSync();rtDraw()});
+$('#rt').addEventListener('dblclick',e=>{const el=e.target.closest('[data-k]');if(!el||!RT)return;delete RT.a[el.dataset.k];rtSync();rtDraw()});
+$('#rt').addEventListener('click',e=>{if(!RT)return;if(e.target.id==='rt')return closeRetouch();const b=e.target.closest('[data-rt]');if(!b)return;const k=b.dataset.rt;
+  if(k==='x')return closeRetouch();if(k==='ok')return rtSave(false);if(k==='next')return rtSave(true);
+  if(k==='auto'){if(RT.a.lo!=null||RT.a.hi!=null){delete RT.a.lo;delete RT.a.hi;delete RT.a.e}else if(RT.src)Object.assign(RT.a,autoAdj(RT.src));rtSync();return rtDraw()}
+  if(k==='rot'){RT.a.r=((RT.a.r||0)+90)%360;return rtDraw()}
+  if(k==='reset'){RT.a={};rtSync();return rtDraw()}});
+{const cb=$('#rt [data-rt=cmp]'),on=v=>{if(!RT)return;RT.cmp=v;rtDraw()};cb.addEventListener('pointerdown',e=>{e.preventDefault();on(true)});['pointerup','pointerleave','pointercancel'].forEach(t=>cb.addEventListener(t,()=>{if(RT&&RT.cmp)on(false)}))}
+document.addEventListener('keydown',e=>{if($('#rt').hidden)return;e.stopPropagation();const inp=e.target.closest&&e.target.closest('input');
+  if(e.key==='Escape'){e.preventDefault();return closeRetouch()}if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();return rtSave(!$('#rtnext').hidden)}
+  if(!inp&&(e.key==='\\'||e.key==='c')&&!e.repeat&&RT){RT.cmp=true;rtDraw()}},true);
+document.addEventListener('keyup',e=>{if($('#rt').hidden||!RT)return;if((e.key==='\\'||e.key==='c')&&RT.cmp){RT.cmp=false;rtDraw()}},true);
 // accès pour les tests automatiques uniquement (adresse …?debug)
-if(/[?&]debug\b/.test(location.search))window.V={get S(){return S},get tri(){return tri},albSel,albPend,albUnsel:a=>albUnsel(a||AL()),AL:()=>AL(),byId:id=>byId(id)};
+if(/[?&]debug\b/.test(location.search))window.V={get S(){return S},get tri(){return tri},get RT(){return RT},albSel,albPend,albUnsel:a=>albUnsel(a||AL()),AL:()=>AL(),byId:id=>byId(id),adjCanvas,openRetouch,getBlob:k=>getBlob(k),rc:(pg,d)=>renderCanvas(pg,d),checkAlbum:()=>checkAlbum()};
 function goStage(n){const a=AL(),st=albStats(a);if(tab!=='tri')setTab('tri');
   if(a.trip){const v='T:'+a.trip.from+':'+a.trip.to;if(tri.pl!==v){tri.pl=v;tri.city='';tri.ids=null}}
   tri.filter=n===2?(st.pick||!st.keep?'pick':'ain'):(st.todo?'new':'keep');if(tri.mode==='map')tri.mode='one';tri.cur=null;tri.end=false;renderTri();renderHead();if(tri.mode==='one')oneIntoView();
@@ -738,10 +833,11 @@ function renderOne(){
       `<div class="grp" style="justify-content:center"><button data-restart="1">Revoir depuis le début</button>${tri.filter!==f0&&nn?`<button class="pri" data-gonew="1">${s2?'Aller aux photos à choisir':'Aller aux photos à trier'}</button>`:''}<button data-go="alb">Composer l'album →</button></div>`;
     $('#vinfo').textContent='';$('#vpos').textContent='';renderBurst(null);return}
   if(!p){big.hidden=true;badge.hidden=true;done.hidden=false;
-    const ins=S.photos.filter(inSel),k=ins.filter(x=>x.st==='keep').length,f=ins.filter(x=>x.st==='keep'&&x.fav).length,pend=ins.filter(albPend).length,sl=ins.filter(albSel).length,sf=ins.filter(x=>albSel(x)&&x.fav).length,a0=AL(),np=a0.pages.length,uns=np?albUnsel(a0):0,pl=(n,w)=>n+' '+w+(n>1?'s':'');
+    const ins=S.photos.filter(inSel),k=ins.filter(x=>x.st==='keep').length,f=ins.filter(x=>x.st==='keep'&&x.fav).length,pend=ins.filter(albPend).length,sl=ins.filter(albSel).length,sf=ins.filter(x=>albSel(x)&&x.fav).length,ed=ins.filter(x=>albSel(x)&&x.edit).length,a0=AL(),np=a0.pages.length,uns=np?albUnsel(a0):0,pl=(n,w)=>n+' '+w+(n>1?'s':'');
     done.innerHTML=tri.filter==='new'?`<h2>Tout est trié !</h2><p class="mute">${pl(k,'photo')} gardée${k>1?'s':''}${f?`, dont ${pl(f,'coup')} de cœur`:''}.</p>`+
         (pend&&!a0.fin?`<p class="mute">Étape 2 : parmi les gardées, choisis celles qui vont vraiment dans l'album.</p><button class="pri" data-stg2="1">2. Choisir pour l'album →</button>`:np?'<button class="pri" data-go="alb">Composer l\'album →</button>':sl?`<button class="pri" data-autogo="1">Créer l'album avec ${pl(sl,'photo')} →</button>`:'')
       :tri.filter==='pick'&&k?`<h2>C'est choisi !</h2><p class="mute">${pl(sl,'photo')} pour l'album${sf?`, dont ${pl(sf,'coup')} de cœur`:''}.${k-sl?` ${k-sl>1?'Les '+(k-sl)+' autres gardées restent':'L\'autre gardée reste'} dans ta galerie, sans aller dans l'album.`:''}</p>`+
+        (ed?`<p class="mute">${pl(ed,'photo')} de ta sélection ${ed>1?'sont':'est'} « à modifier » : retouche-${ed>1?'les':'la'} ici, l'album prendra la version retouchée.</p><button data-rtall="1">🎨 Retoucher ${ed>1?'les '+ed+' photos à modifier':'la photo à modifier'}</button>`:'')+
         (np?(uns?`<p class="mute">L'album déjà fait contient ${pl(uns,'photo')} que tu n'as pas choisie${uns>1?'s':''}.</p><div class="grp" style="justify-content:center"><button class="pri" data-rebuild="1">Refaire l'album avec ta sélection</button><button data-go="alb">Voir l'album</button></div>`:'<button class="pri" data-go="alb">Composer l\'album →</button>'):sl?`<button class="pri" data-autogo="1">Créer l'album avec ces ${pl(sl,'photo')} →</button>`:'')
       :tri.filter==='pick'?`<h2>Rien à choisir</h2><p class="mute">Garde d'abord des photos à l'étape 1 : tu choisiras ensuite, parmi elles, celles qui vont dans l'album.</p><button class="pri" data-stg1="1">1. Garder ou écarter</button>`
       :`<h2>Rien ici</h2><p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
@@ -752,6 +848,7 @@ function renderOne(){
   const nx=list[list.indexOf(p)+1];if(nx)url(nx.id,'f');
   if(triStg()===2&&p.st==='keep'){const inA=albSel(p);badge.hidden=albPend(p);badge.className=inA?(p.fav?'fav':'keep'):'no';badge.textContent=inA?(p.fav?'♥ Coup de cœur · dans l\'album':'✓ Dans l\'album'):'✕ Pas dans l\'album'}
   else{badge.hidden=p.st==='new'&&!p.fav;badge.className=p.fav?'fav':p.st;badge.textContent=p.fav?'♥ Coup de cœur':p.st==='keep'?'✓ Gardée':p.st==='del'?'À supprimer de la galerie':'✕ Écartée'}if(p.edit){badge.hidden=false;if(p.st==='new'&&!p.fav){badge.textContent='✎ À modifier';badge.className='edit'}else badge.textContent+=' · ✎ À modifier'}
+  if(p.ret&&!p.edit){if(badge.hidden){badge.hidden=false;badge.className='ret';badge.textContent='🎨 Retouchée'}else badge.textContent+=' · 🎨 Retouchée'}
   $('.acts2 .edit').classList.toggle('on',!!p.edit);renderBurst(p);
   $('#vpos').textContent=`${list.indexOf(p)+1} / ${list.length}`+(triStg()===2&&p.st==='keep'?' · dans l\'album ?':'');$('#vinfo').textContent=`${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
@@ -814,9 +911,10 @@ function act(a){
     if(h.out){const al=S.albums.find(x=>x.id===h.aid);if(al&&al.trip&&al.trip.out)al.trip.out=al.trip.out.filter(id=>id!==h.out);tri.cur=h.out;tri.end=false;changed();renderTri();return toast('La photo est revenue dans le voyage.')}
     if(h.batch){h.batch.forEach(b=>{const p=byId(b.id);if(p){p.st=b.st;p.fav=b.fav;if('alb' in b)setAlb(p,b.alb)}});save();renderTri();renderHead();return toast(`${h.batch.length} photos remises comme avant.`)}const p=byId(h.id);if(p){p.st=h.st;p.fav=h.fav;if('edit' in h)p.edit=h.edit;if('alb' in h)setAlb(p,h.alb);tri.cur=p.id;tri.end=false;if(!F(p)){tri.filter=triStg()===2&&p.st==='keep'?'kall':'all';if(!F(p))tri.pl=''}}save();renderTri();renderHead();return}
   const p=byId(tri.cur);if(!p)return;
+  if(a==='rt'){const ids=S.photos.filter(F).map(q=>q.id);return openRetouch(ids.includes(p.id)?ids:[p.id],Math.max(0,ids.indexOf(p.id)))}
   if(a==='prev'){step(-1);renderOne();return}
   if(a==='out'){const al=triAlb()||AL();if(!al.trip)return toast('Ce voyage n\'a pas de dates : rien à retirer.');step(1);al.trip.out=[...(al.trip.out||[]),p.id];hist.push({out:p.id,aid:al.id});al.pages.forEach(q=>{let hit=false;q.slots.forEach(x=>{if(x.pid===p.id){x.pid=null;hit=true}});if(hit)shrinkPage(q)});changed();renderTri();renderHead();return toast('Photo retirée de ce voyage (elle reste dans tes photos). Z pour annuler.')}
-  if(a==='edit'){const was=!!p.edit;mark(p,a);if(!was){if(p.st!=='keep')p.st='keep';save();step(1);renderTri();renderHead();return toast('Gardée et marquée « à modifier ».')}save();renderTri();renderHead();return toast('Marque « à modifier » retirée.')}
+  if(a==='edit'){const was=!!p.edit;mark(p,a);if(!was){if(p.st!=='keep')p.st='keep';save();step(1);renderTri();renderHead();return toast('Gardée, marquée « à modifier » : elle ira dans l\'album. Retouche-la ici avec 🎨 Retoucher (R).')}save();renderTri();renderHead();return toast('Marque « à modifier » retirée.')}
   if(triStg()===2&&(a==='keep'||a==='no'||a==='fav')){if(p.st!=='keep')return toast('Garde d\'abord cette photo à l\'étape 1.');markAlb(p,a);save();step(1);renderTri();renderHead();
     if(a==='no'&&onAlbums(p.id)){const id=p.id;toast('Cette photo est déjà placée dans l\'album.','La retirer de l\'album',()=>{unplace(id);toast('Retirée de l\'album. Elle reste dans tes photos gardées.')})}return}
   if(a!=='skip'){mark(p,a);save()}
@@ -870,7 +968,7 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   let h=`<div class="grp"><span class="lbl">Mise en page</span>${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
   <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label>${BGS.map(([c,n])=>`<button class="bgsw" data-a="bgp" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')}</div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
-  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
+  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
   if(decoOpen)h+=`<div class="grp selg decopal"><span class="lbl">Ajouter</span>${Object.entries(DECOS).map(([k,d])=>`<button data-deco="${k}" title="${d.n}">${decoSVG({deco:k,id:'p'+k,color:k==='tape'?'#d9a441':k==='corners'?'#1b1a1f':'#c8463d',text:'JEJU / 08.10'})}<span>${d.n}</span></button>`).join('')}</div>`;
   if(sel&&sel.type==='text'){const t0=pg.texts.find(x=>x.id===sel.id);if(t0&&t0.deco){h+=`<div class="grp selg"><span class="lbl">${DECOS[t0.deco].n}</span><input type="color" id="tcol" value="${esc(t0.color)}" aria-label="Couleur">${t0.deco==='stamp'?`<label class="grp lbl">Texte <input id="dtext" value="${esc(t0.text)}" style="min-width:200px" placeholder="JEJU / 2026.08.10"></label><span class="mute">« / » pour aller à la ligne</span>`:''}<span class="mute">Glisse-le pour le déplacer, poignée à droite pour la taille</span><button data-a="rmtext" class="danger">Supprimer</button></div>`;c.innerHTML=h;return}}
   if(sel&&sel.type==='text'){const t1=pg.texts.find(x=>x.id===sel.id);if(t1&&!t1.deco&&!t1.letter&&!String(t1.text||'').trim()&&pg.layout!=='text'){const sg=suggestFor(pg);if(sg)h+=`<div class="grp selg"><span class="lbl">Idée</span><button data-a="sugg" data-s="${esc(sg)}">« ${esc(sg)} »</button><span class="mute">clique pour l'écrire, puis modifie-le</span></div>`}}
@@ -882,7 +980,7 @@ function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=
   const tb=al.trip?`<button data-tall="1" class="${tAll?'':'on'}">${tAll?'Photos de tous les voyages':'Photos de ce voyage'}</button>`:'';
   $('#tchips').innerHTML=tb+[['fav','Choisies pour l\'album'],['free','Pas encore placées'],...(S.albums.length>1?[['other','Pas dans un autre album']]:[]),['all','+ Toutes les gardées']].map(([k,l])=>`<button data-tf="${k}" class="${tfilt===k?'on':''}">${l} <b>${cnt[k]}</b></button>`).join('');
   if(tfilt!=='all')list=list.filter(albSel);if(tfilt==='free')list=list.filter(p=>!used.has(p.id));if(tfilt==='other'){const o=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&o.add(q.pid)))});list=list.filter(p=>!o.has(p.id))}
-  const tr=$('#tray');tr.innerHTML=list.map(p=>`<div class="ti${used.has(p.id)?' used':''}${albSel(p)?'':' ns'}" draggable="true" data-id="${p.id}" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="">${p.fav?'<b class="hf">♥</b>':''}${used.has(p.id)?'<i class="us">placée</i>':''}</div>`).join('')||(tfilt==='all'?'<p class="mute">Aucune photo gardée ici. Garde des photos dans l\'onglet 1.</p>':'<p class="mute">Aucune photo choisie pour l\'album ici. Dans l\'onglet 1, étape 2 « Choisir pour l\'album », ou « + Toutes les gardées ».</p>');hydrate(tr)}
+  const tr=$('#tray');tr.innerHTML=list.map(p=>`<div class="ti${used.has(p.id)?' used':''}${albSel(p)?'':' ns'}" draggable="true" data-id="${p.id}" title="${esc(fdate(p.date))}"><img data-id="${p.id}" alt="">${p.fav?'<b class="hf">♥</b>':''}${p.edit?'<i class="ed" title="À modifier">✎</i>':''}${used.has(p.id)?'<i class="us">placée</i>':''}</div>`).join('')||(tfilt==='all'?'<p class="mute">Aucune photo gardée ici. Garde des photos dans l\'onglet 1.</p>':'<p class="mute">Aucune photo choisie pour l\'album ici. Dans l\'onglet 1, étape 2 « Choisir pour l\'album », ou « + Toutes les gardées ».</p>');hydrate(tr)}
 function markSel(){trayFocus();const st=$('#stage');st.querySelectorAll('.slot').forEach(e=>e.classList.toggle('sel',!!sel&&sel.type==='slot'&&+e.dataset.i===sel.i));st.querySelectorAll('.txw').forEach(e=>e.classList.toggle('sel',!!sel&&sel.id===e.dataset.t))}
 function setSel(v){sel=v;markSel();renderCtx();kb.seq=[];kb.base=null}
 /* ---------- clavier coréen ---------- */
@@ -957,9 +1055,9 @@ function autofill(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen
 function wrap(ctx,text,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const w of para.split(' ')){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxW&&line){out.push(line);line=w}else line=tt}out.push(line)}return out}
 async function renderCanvas(pg,dpi){const[W,H]=dims(),kk=dpi/25.4,CW=Math.round(W*kk),CH=Math.round(H*kk),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
   x.fillStyle=pg.bg;x.fillRect(0,0,CW,CH);
-  const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const b=ORIG.get(ph.name+'|'+ph.size)||await getBlob(ph.id+'f')||(sbOn()?await sbGetBlob(ph.id,'f'):null);if(!b)continue;
-    const bmp=await createImageBitmap(b),r=rs[i],rx=r[0]/100*CW,ry=r[1]/100*CH,rw=r[2]/100*CW,rh=r[3]/100*CH,bx=box(r,ph,s);
-    x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();if(s.fx&&canFilter)x.filter=FX[s.fx][1];x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(s.fx&&!canFilter)fxPixels(x,rx,ry,rw,rh,s.fx);if(bmp.close)bmp.close()}
+  const rs=L[pg.layout].r;for(let i=0;i<rs.length;i++){const s=pg.slots[i],ph=s&&s.pid&&byId(s.pid);if(!ph)continue;const ob=ORIG.get(ph.name+'|'+ph.size),b=ob||await getBlob(ph.id+'f')||(sbOn()?await sbGetBlob(ph.id,'f'):null);if(!b)continue;
+    const bm0=await createImageBitmap(b),bmp=ob&&ph.adj?adjCanvas(bm0,ph.adj,1e5):bm0,r=rs[i],rx=r[0]/100*CW,ry=r[1]/100*CH,rw=r[2]/100*CW,rh=r[3]/100*CH,bx=box(r,ph,s);
+    x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();if(s.fx&&canFilter)x.filter=FX[s.fx][1];x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(s.fx&&!canFilter)fxPixels(x,rx,ry,rw,rh,s.fx);if(bm0.close)bm0.close()}
   for(const t of pg.texts){if(t.deco){await drawDeco(x,t,CW,CH);continue}if(!t.text.trim())continue;const fp=t.size*.3528*kk,lh=fp*1.25,f=`${fp}px "${t.font}"`;try{await document.fonts.load(f,t.text)}catch(e){}
     x.font=f;x.fillStyle=t.color;x.textBaseline='middle';x.textAlign=t.align;if(t.sh){x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=2.2*kk;x.shadowOffsetY=.5*kk}else{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0}const tx=t.x/100*CW,ty=t.y/100*CH,tw=t.w/100*CW,ax=t.align==='center'?tx+tw/2:t.align==='right'?tx+tw:tx;
     wrap(x,t.text,tw).forEach((ln,j)=>x.fillText(ln,ax,ty+lh*(j+.5)))}
@@ -1036,6 +1134,7 @@ function checkAlbum(){const al=AL(),P=al.pages,[W,H]=dims(),out=[],seen=new Map(
     pg.texts.forEach(t=>{if(t.deco||!String(t.text||'').trim())return;const lines=t.text.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length*t.size*.3528*.5/(t.w/100*W))),0),hh=lines*t.size*.3528*1.25/H*100;
       if(t.x<smX-.2||t.x+t.w>100-smX+.2||t.y<smY-.2||t.y+hh>100-smY+.2)out.push({lvl:'warn',i,msg:`${nm} : le texte « ${t.text.slice(0,30)}${t.text.length>30?'…':''} » touche le bord : il risque d'être coupé à l'impression.`})});
     if(pg.texts.some(t=>t.letter)&&!pg.texts.some(t=>t.letter&&String(t.text||'').trim()))out.push({lvl:'info',i,msg:`${nm} : la page du petit mot est encore vide.`})});
+  {const ids=new Set();P.forEach(pg=>pg.slots.forEach(x=>x&&x.pid&&ids.add(x.pid)));const ed=[...ids].map(byId).filter(p=>p&&p.edit).length;if(ed)out.push({lvl:'warn',msg:`${ed} photo${ed>1?'s':''} de l'album ${ed>1?'sont':'est'} encore « à modifier » : retouche-${ed>1?'les':'la'} (🎨 Retoucher) avant d'imprimer.`})}
   const empty=P.reduce((n,pg)=>n+pg.texts.filter(t=>!t.deco&&!t.letter&&!String(t.text||'').trim()).length,0);
   if(empty)out.push({lvl:'info',msg:`${empty} zone${empty>1?'s':''} « Écris ici… » ${empty>1?'sont':'est'} vide${empty>1?'s':''} : elles ne s'impriment pas, il restera juste un peu de blanc.`});
   const inner=P.length-1-(P[P.length-1]&&P[P.length-1].back?1:0);out.push({lvl:'info',msg:`${P.length} pages en tout : la couverture, ${inner} pages intérieures${P[P.length-1]&&P[P.length-1].back?' et le dos':''}. Selon l'imprimeur, la couverture et le dos sont comptés à part ou non : regarde son nombre de pages demandé.`});
@@ -1524,7 +1623,8 @@ function sbApply(row){const key=row.kind+':'+row.id,rh=row.deleted?'-':sbHash(ro
   const lh=loc?sbHash(lo):'-';if(lh===rh){SB.synced.set(key,rh);return 0}
   if(sh!==undefined&&lh!==sh)return 0; // aussi modifié sur cet appareil : sa version part au prochain envoi
   if(row.deleted){if(i>=0)coll.splice(i,1)}
-  else if(loc){for(const k of Object.keys(loc))if(!(row.kind==='p'&&(k==='t'||k==='f')))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(row.data)))}
+  else if(loc){const rv0=loc.rv||0;for(const k of Object.keys(loc))if(!(row.kind==='p'&&(k==='t'||k==='f')))delete loc[k];Object.assign(loc,JSON.parse(JSON.stringify(row.data)));
+    if(row.kind==='p'&&(loc.rv||0)!==rv0){const id=loc.id;for(const k of['t','f','o']){idbDelK('blobs',id+k);mem.delete(id+k)}for(const k of['t','f']){const u=urls[k].get(id);if(u){URL.revokeObjectURL(u);urls[k].delete(id)}}QUAL.delete(id);BLUR.delete(id);SB.up.add(id+'t');SB.up.add(id+'f')}}
   else coll.push(JSON.parse(JSON.stringify(row.data)));
   SB.synced.set(key,rh);return 1}
 async function sbPull(){let n=0,off=0;SB.hadPh=S.photos.length>0;const since=SB.cursor?new Date(Date.parse(SB.cursor.replace(/(\.\d{3})\d+/,'$1'))-2e4).toISOString():'';
@@ -2107,6 +2207,7 @@ $('#v-tri').addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-burstkeep]'))return burstKeep();
   if(t.closest('[data-restart]')){tri.end=false;tri.cur=null;tri.end=false;return renderTri()}
   if(t.closest('[data-gonew]')){tri.end=false;tri.cur=null;tri.filter=triStg()===2?'pick':'new';return renderTri()}
+  if(t.closest('[data-rtall]')){const ids=S.photos.filter(x=>x.edit&&x.st==='keep'&&inSel(x)).map(x=>x.id);return openRetouch(ids,0)}
   if(t.closest('[data-stg2]'))return goStage(2);if(t.closest('[data-stg1]'))return goStage(1);if(t.closest('[data-rebuild]'))return rebuildSel();
   const mi=t.closest('[data-mapids]');if(mi){tri.ids=new Set(mi.dataset.mapids.split(','));tri.city='';tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}
   const og=t.closest('[data-ovgo]');if(og){tri.filter=og.dataset.ovgo;tri.mode='grid';tri.cur=null;tri.end=false;return renderTri()}
@@ -2130,7 +2231,7 @@ $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$
   sbSetSes(null);SB.loadedFor='';SB.synced=new Map();SB.cursor='';await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(!$('#dups').hidden&&e.key==='Escape'){$('#dups').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
   if(tab==='tri'&&tri.mode==='one'&&S.photos.length&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){if(e.key==='p'||e.key==='P'){e.preventDefault();return setFocus(!document.body.classList.contains('focus'))}if(e.key==='Escape'){const v=document.querySelector('#one .view');if(v&&v.classList.contains('z')){e.preventDefault();return oneZoom()}if(document.body.classList.contains('focus')){e.preventDefault();return setFocus(false)}}}
-  if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',h:'out',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
+  if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',r:'rt',h:'out',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&AL().pages.length){e.preventDefault();const n=AL().pages.length,k=e.key;
     const j=k==='Home'?0:k==='End'?n-1:Math.max(0,Math.min(n-1,pi+(/Right|Down|PageDown/.test(k)?1:-1)));if(j===pi)return;pi=j;sel=null;renderPages();renderCtx();renderStage();const c=$(`#pages .pcard[data-p="${j}"]`);if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(tab==='alb'&&sel&&sel.type==='slot'&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();const s=curPage().slots[sel.i];if(s){s.pid=null;renderStage();renderCtx();changed()}}});
@@ -2168,6 +2269,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
     case'add':P.splice(pi+1,0,newPage('one'));pi=P.length===1?0:pi+1;sel=null;renderAlbum();return changed();
     case'addtext':{const tx={id:uid(),x:20,y:44,w:60,size:24,font:DEFF,align:'center',color:pg.bg==='#ffffff'?'#1b1a1f':'#ffffff',text:''};pg.texts.push(tx);sel={type:'text',id:tx.id};renderStage();renderCtx();changed();const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el)el.focus();return}
     case'rmtext':pg.texts=pg.texts.filter(x=>x.id!==sel.id);sel=null;renderStage();renderCtx();return changed();
+    case'rtph':{const s0=pg.slots[sel.i];return s0&&s0.pid?openRetouch([s0.pid],0):undefined}
     case'rmph':pg.slots[sel.i].pid=null;renderStage();renderCtx();return changed();
     case'pgprev':case'pgnext':{const j=pi+(a.dataset.a==='pgprev'?-1:1);if(j<0||j>=P.length)return;[P[pi],P[j]]=[P[j],P[pi]];pi=j;renderPages();renderCtx();return changed()}
     case'dup':{const c=JSON.parse(JSON.stringify(pg));c.id=uid();c.texts.forEach(x=>x.id=uid());P.splice(pi+1,0,c);pi++;sel=null;renderAlbum();return changed()}
