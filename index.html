@@ -36,7 +36,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
 .tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
-.tabs button{border:0;background:transparent;min-height:36px;white-space:nowrap}.tabs .ls{display:none}@media(max-width:760px){.tabs{width:100%;overflow-x:auto;scrollbar-width:none}.tabs button{flex:1;padding:0 8px}.tabs .lf{display:none}.tabs .ls{display:inline}#bookb,#chkb{display:none}header h1{font-size:28px}}.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tabs button{border:0;background:transparent;min-height:36px;white-space:nowrap}.tabs .ls{display:none}@media(max-width:760px){header{gap:8px;padding:8px 10px}header h1{margin-right:auto}#curtrip{order:1;flex:1 1 0;min-width:0;max-width:none}#sbi,#helpb,#exp{order:2;min-height:36px}#exp{padding:0 12px}#curtrip .ct0,#stat,#saved,#store{display:none}.tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 1 auto;padding:0 8px}.tabs .lf{display:none}.tabs .ls{display:inline}#bookb,#chkb{display:none}header h1{font-size:28px}}.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
 #stat{color:var(--mute);font-size:14px;margin-left:auto}#saved,#store{font-size:13px;color:var(--mute)}
 #exp{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 </style>
@@ -92,7 +92,7 @@ section{flex:1;min-height:0}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;border-radius:99px;font-size:14px;padding:0 12px}
 .chips b{font-weight:600;opacity:.7}
-#plc{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:15px;max-width:340px}
+#plc,#ctsel{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:15px;max-width:340px}
 #tripbar{display:grid;gap:6px}.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.cats button{flex:none;min-height:36px;border-radius:99px;font-size:14px}
 .cats.sub button{min-height:30px;font-size:13px;padding:0 11px}.cats b{font-weight:600;opacity:.7}.cats .lbl{flex:none;align-self:center}
 #reset{margin-left:auto;font-size:14px;color:var(--mute)}
@@ -233,7 +233,7 @@ body.viewer>*:not(#viewer):not(#toast){display:none!important}#viewer{position:f
     <input type="file" id="fi" multiple accept="image/*" hidden>
     <input type="file" id="fd" webkitdirectory multiple hidden>
     <div class="seg"><button data-m="one" class="on">Une par une</button><button data-m="grid">Grille</button><button data-m="over">Aperçu</button><button data-m="map">Carte</button></div>
-    <select id="plc" aria-label="Lieu" hidden></select>
+    <select id="plc" aria-label="Lieu" hidden></select><select id="ctsel" aria-label="Lieu" hidden></select>
     <div class="chips" id="chips"></div>
     <details class="more" id="trimore"><summary title="Plus d'options">⋯</summary><div class="morel"><button id="addd">Ajouter un dossier entier</button><button id="bulkkeep" hidden></button><button id="bulkno" hidden></button></div></details>
     <button id="favlist" hidden></button>
@@ -249,21 +249,25 @@ body.viewer>*:not(#viewer):not(#toast){display:none!important}#viewer{position:f
     <div><button class="pri" data-pick="f">Choisir des photos</button> <button data-pick="d">Choisir un dossier</button></div>
   </div>
   <div id="one" hidden>
-    <div class="view"><img id="big" alt=""><span id="badge" hidden></span><div id="done" hidden></div></div>
-    <div id="burst" hidden></div>
-    <div class="meta"><span id="vinfo"></span><span>Les photos sont rangées par date de prise de vue.</span></div>
-    <div class="acts">
-      <button data-a="prev" title="Photo précédente">‹</button>
-      <button data-a="no">✕ Écarter <kbd>←</kbd></button>
-      <button data-a="skip">Passer <kbd>espace</kbd></button>
-      <button data-a="fav" class="fav">♥ Coup de cœur <kbd>↑</kbd></button>
-      <button data-a="keep" class="keep">✓ Garder <kbd>→</kbd></button>
-    </div>
-    <div class="acts2">
-      <button data-a="edit" class="edit" title="Je la garde et je la retoucherai plus tard : pas besoin d'appuyer aussi sur Garder">✎ À modifier <kbd>M</kbd></button>
-      <button data-a="out" title="Cette photo n'appartient pas à ce voyage : elle sort du voyage (et de son album) mais reste dans tes photos">⤴ Pas de ce voyage <kbd>H</kbd></button>
-      <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">🗑 Supprimer de la galerie <kbd>S</kbd></button>
-      <button data-a="undo">↶ Annuler <kbd>Z</kbd></button>
+    <div class="view"><img id="big" alt=""><span id="badge" hidden></span><div id="done" hidden></div><div id="swh" hidden></div><button id="focusx" title="Quitter le plein écran (Échap)" aria-label="Quitter le plein écran">✕</button></div>
+    <div class="side">
+      <div class="meta"><b id="vpos"></b><span id="vinfo"></span></div>
+      <div class="acts">
+        <button data-a="prev" title="Photo précédente">‹<span class="lb"> Précédente</span></button>
+        <button data-a="no">✕<span class="lb"> Écarter</span> <kbd>←</kbd></button>
+        <button data-a="skip">Passer <kbd>espace</kbd></button>
+        <button data-a="fav" class="fav">♥<span class="lb"> Coup de cœur</span> <kbd>↑</kbd></button>
+        <button data-a="keep" class="keep">✓<span class="lb"> Garder</span> <kbd>→</kbd></button>
+      </div>
+      <div id="burst" hidden></div>
+      <div class="acts2">
+        <button data-a="edit" class="edit" title="Je la garde et je la retoucherai plus tard : pas besoin d'appuyer aussi sur Garder">✎ À modifier <kbd>M</kbd></button>
+        <button data-a="out" title="Cette photo n'appartient pas à ce voyage : elle sort du voyage (et de son album) mais reste dans tes photos">⤴ Pas de ce voyage <kbd>H</kbd></button>
+        <button data-a="del" class="del" title="À supprimer de ta galerie Photos et d'iCloud (après ta vérification)">🗑 Supprimer de la galerie <kbd>S</kbd></button>
+        <button data-a="undo">↶ Annuler <kbd>Z</kbd></button>
+        <button id="focusb" title="La photo en plein écran, sans rien autour (touche P, Échap pour sortir)">⛶ Plein écran <kbd>P</kbd></button>
+      </div>
+      <p class="hint">Double-clic sur la photo pour la voir à 100 % (netteté). Les photos sont rangées par date de prise de vue.<span class="tch"> Glisse la photo vers la droite pour la garder, vers la gauche pour l'écarter.</span></p>
     </div>
   </div>
   <div id="grid" hidden></div>
@@ -310,6 +314,55 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 .ti .hf{position:absolute;top:3px;left:6px;color:var(--acc)}.ti.used img{opacity:.45}
 .ti .us{position:absolute;inset:auto 4px 4px;font:600 11px "DM Sans";background:#000a;color:#fff;border-radius:5px;text-align:center}
 @media(max-width:760px){body{height:auto}#v-alb{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}#pages,#abar,#ctx,#stage,#trayw{grid-column:1;grid-row:auto}#pages{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}#stage{height:70vh}#one{min-height:70vh}}
+/* tri une par une : la photo prend toute la place */
+#one .side{display:flex;flex-direction:column;gap:10px}
+#one .meta{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;justify-content:flex-start;font-size:14px}
+#one .meta b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+#one .hint{margin:0;font-size:13px;color:var(--mute)}#one .tch{display:none}@media(hover:none){#one .tch{display:inline}}
+#one .view{touch-action:pan-y pinch-zoom}@media(min-width:761px){#one .view{touch-action:none}}body.focus #one .view{touch-action:none}#big{transition:transform .15s ease-out}
+#one .view.z{display:block;overflow:auto;cursor:grab;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}#one .view.z.drag{cursor:grabbing}#one .view.z #big{position:static;inset:auto;width:auto;height:auto;max-width:none;max-height:none;object-fit:none;transform:none!important;margin:auto;display:block}#one .view.z #badge{display:none}
+#swh{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 22px;border-radius:99px;font-size:22px;font-weight:700;color:#fff;background:#000a;pointer-events:none;z-index:2;white-space:nowrap}
+#swh.keep{background:var(--keep)}#swh.fav{background:var(--acc)}
+#focusx{display:none;position:absolute;top:10px;right:10px;z-index:3;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:#000a;color:#fff;border:0;font-size:18px;justify-content:center;align-items:center}
+@media(min-width:900px){
+  #one{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr);gap:14px;flex:1 1 auto;min-height:360px}
+  #one .view{min-height:0}
+  #one .side{overflow:auto;min-height:0}
+  #one .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #one .acts button{min-height:46px;padding:0 10px;justify-content:center}
+  #one .acts .keep{order:1;grid-column:1/-1;min-height:58px;font-size:17px}
+  #one .acts .fav{order:2;grid-column:1/-1}
+  #one .acts [data-a=no]{order:3}#one .acts [data-a=skip]{order:4}#one .acts [data-a=prev]{order:5;grid-column:1/-1;min-height:38px}
+  #one .acts2{flex-direction:column;align-items:stretch;gap:0;margin:0;border-top:1px solid var(--line);padding-top:6px}
+  #one .acts2 button{justify-content:flex-start;width:100%;gap:6px}#one .acts2 kbd{margin-left:auto}
+  #one #burst{flex-direction:column;align-items:stretch;gap:8px}#one .bthumbs{flex-wrap:wrap;overflow:visible}#one .bth{width:52px;height:52px}
+  #one #burst [data-burstkeep]{white-space:normal;line-height:1.25;padding:8px 12px;justify-content:center;text-align:center}
+}
+@media(min-width:900px) and (max-height:900px){
+  #one .acts .keep{min-height:50px}#one .acts button{min-height:42px}#one .acts [data-a=prev]{min-height:34px}
+  #one .acts2 button{min-height:28px;padding-top:2px;padding-bottom:2px}#one .bth{width:46px;height:46px}#one #burst [data-burstkeep]{padding:6px 10px}
+}
+@media(max-width:899px){
+  #one{flex:1 1 auto;min-height:0}
+  #one .side{gap:6px}
+  #one .acts{flex-wrap:nowrap;gap:6px}
+  #one .acts button{flex:1 1 0;min-width:0;padding:0 6px;min-height:52px;justify-content:center;white-space:nowrap}
+  #one .acts [data-a=prev]{flex:0 0 46px}#one .acts [data-a=prev] .lb{display:none}
+  #one .acts kbd,#one .acts2 kbd{display:none}
+  #one .acts2{gap:0 4px;margin:0}
+  #one .hint{display:none}
+  #one #burst{padding:6px 8px;gap:8px}#one .bth{width:46px;height:46px}
+}
+@media(max-width:760px){#one{min-height:0;height:calc(100dvh - 16px)}#one .view{min-height:0}}
+@media(max-width:480px){#one .acts .lb{display:none}#one .acts [data-a=no],#one .acts .fav,#one .acts .keep{font-size:22px}#one .acts2 button{font-size:13px;padding:0 4px}}
+#one .meta #vinfo{display:inline}
+/* plein écran pour trier : rien d'autre que la photo et les boutons */
+body.focus header,body.focus #nextbar,body.focus #v-tri>.bar,body.focus #tripbar,body.focus #prog{display:none!important}
+body.focus #v-tri{padding:8px;gap:0}
+body.focus #one{height:calc(100dvh - 16px);min-height:0;flex:none}
+body.focus #focusx{display:grid}
+body.focus #focusb{color:var(--ink);font-weight:600}
+
 </style>
 <section id="v-alb" hidden>
   <aside id="pages"></aside>
@@ -402,7 +455,7 @@ button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 <div id="kbko" hidden></div>
 <div id="book" hidden><div class="bk-top"><b id="bkt"></b><div class="seg"><button data-bk="1">Page simple</button><button data-bk="2">Double page</button></div><span id="bkn" class="mute"></span><span class="mute bk-h">← → pour tourner les pages · Échap pour fermer</span><button id="bkx">Fermer ✕</button></div><div id="bkv"></div><button class="bk-nav l" data-bkgo="-1" aria-label="Page précédente">‹</button><button class="bk-nav r" data-bkgo="1" aria-label="Page suivante">›</button></div>
 <div id="help" hidden><div class="card wide" role="dialog" aria-modal="true"><h2>Aide et raccourcis</h2>
-<h3>1. Trier (une par une)</h3><table><tr><td>→</td><td>Garder</td></tr><tr><td>↑</td><td>Coup de cœur (ce qui ira dans l'album)</td></tr><tr><td>←</td><td>Écarter</td></tr><tr><td>Espace</td><td>Passer</td></tr><tr><td>M</td><td>À modifier : la garde aussi (retouche dans Photos)</td></tr><tr><td>S</td><td>À supprimer de la galerie</td></tr><tr><td>Z</td><td>Annuler</td></tr><tr><td>Rafale</td><td>Les photos prises à quelques secondes d'écart apparaissent en petit : choisis la meilleure puis « Garder celle-ci, écarter les autres »</td></tr></table>
+<h3>1. Trier (une par une)</h3><table><tr><td>→</td><td>Garder</td></tr><tr><td>↑</td><td>Coup de cœur (ce qui ira dans l'album)</td></tr><tr><td>←</td><td>Écarter</td></tr><tr><td>Espace</td><td>Passer</td></tr><tr><td>M</td><td>À modifier : la garde aussi (retouche dans Photos)</td></tr><tr><td>S</td><td>À supprimer de la galerie</td></tr><tr><td>Z</td><td>Annuler</td></tr><tr><td>P</td><td>Plein écran : rien d'autre que la photo (Échap pour sortir)</td></tr><tr><td>Double-clic</td><td>Zoom à 100 % pour juger la netteté ; glisse pour te déplacer, double-clic ou Échap pour revenir</td></tr><tr><td>Tactile</td><td>Glisse la photo vers la droite pour la garder, vers la gauche pour l'écarter, vers le haut pour un coup de cœur (sur téléphone : en plein écran)</td></tr><tr><td>Semblables</td><td>Les photos de la même scène apparaissent en petit à côté : choisis la meilleure puis « Garder celle-ci, écarter les autres »</td></tr></table>
 <h3>2. Composer l'album</h3><table><tr><td>← →</td><td>Page précédente / suivante</td></tr><tr><td>Cmd+Z / Cmd+Maj+Z</td><td>Annuler / rétablir</td></tr><tr><td>Glisser une page</td><td>Dans la colonne de gauche, pour la déplacer (appui long sur iPad)</td></tr><tr><td>Glisser une photo</td><td>Dans son cadre : recadrer. Maintenir ½ s puis lâcher sur une autre : échanger</td></tr><tr><td>Molette / Zoom</td><td>Agrandir la photo dans son cadre</td></tr><tr><td>Photo choisie</td><td>Filtre : noir et blanc, sépia, chaud, lumineux, doux, vif</td></tr><tr><td>Texte choisi</td><td>Police, taille, couleur, « Ombre » pour le lire sur une photo, idée de légende (lieu · date)</td></tr><tr><td>+ Décor</td><td>Tampon date, washi tape, coins photo, fleur, nuage, cœur, avion</td></tr><tr><td>Pointillé rouge</td><td>Zone de sécurité : garde les textes à l'intérieur</td></tr></table>
 <h3>Avant d'imprimer</h3><table><tr><td>Feuilleter</td><td>L'album en grand, en simple ou double page (← → , Échap)</td></tr><tr><td>Vérifier</td><td>Cases vides, photos floues, textes trop au bord, nombre de pages</td></tr><tr><td>Exporter</td><td>ZIP d'images ou PDF, 300 dpi, fond perdu 3 ou 5 mm, originaux du Mac pour la meilleure qualité</td></tr><tr><td>Sauvegarder</td><td>Exporter → Sauvegarder le projet : un fichier à garder dans iCloud Drive</td></tr></table>
 <div class="grp" style="justify-content:flex-end"><button id="helpx" class="pri">Fermer</button></div></div></div>
@@ -541,7 +594,7 @@ async function importFiles(fl){
   const MAXF=CL?1600:2400;let full=false;
   const favRe=/avec[ _-]*ang[eèé]le|coups?[ _-]*de[ _-]*c(oe|œ)ur|favori/i,isFav=f=>favRe.test(f.webkitRelativePath||'');
   files.sort((a,b)=>isFav(a)-isFav(b));
-  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0,cam=0;const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
+  const kmap=new Map(S.photos.map(p=>[p.name+'|'+p.size,p])),known={has:k=>kmap.has(k),add:()=>{}},byKey=new Map(S.photos.map(p=>[p.name+'|'+p.date,p]));let fail=0,heic=0,added=0,n=0,gps=0,favs=0,repl=0,cam=0;SPAIR.clear();const touched=new Set(),pt=pendingTrip;pendingTrip=null;importing=true;
   $('#prog').hidden=false;
   let qi=0,lastUI=0;const upd=()=>{const t=performance.now();if(t-lastUI<120&&n<files.length)return;lastUI=t;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`};
   // 3 photos traitées en parallèle : l'import va 2 à 3 fois plus vite
@@ -606,6 +659,7 @@ function trips(){const ps=[...S.photos].sort((a,b)=>a.date-b.date),out=[];let t=
 const inTrip=(p,t)=>!t||(!(t.out&&t.out.includes(p.id))&&(t.co&&p.co?p.co===t.co&&p.date>=t.from-864e5&&p.date<t.to+864e5:p.date>=t.from&&p.date<t.to)&&!(t.ex&&t.ex.some(id=>{const o=S.albums.find(x=>x.id===id);return o&&o.trip&&!o.trip.ex&&inTrip(p,o.trip)})));
 function mainCo(ps){const m={};let n=0;for(const p of ps)if(p.co){m[p.co]=(m[p.co]||0)+1;n++}const b=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];return b&&n>=5&&b[1]>=n*.7?b[0]:''}
 function renderHead(){setTimeout(renderNext,0);const k=S.photos.filter(p=>p.st==='keep'&&!p.fav).length,f=S.photos.filter(p=>p.st==='keep'&&p.fav).length;$('#stat').textContent=S.photos.length?`${S.photos.length} photos · ${f} coup${f>1?'s':''} de cœur · ${k} gardée${k>1?'s':''} · ${AL().pages.length} page${AL().pages.length>1?'s':''}`:''}
+const mqW=matchMedia('(min-width:900px)');
 function renderTri(){
   const has=S.photos.length>0;$('#empty').hidden=has;
   const inPl=S.photos.filter(inSel);
@@ -617,7 +671,9 @@ function renderTri(){
   const albs=S.albums.filter(a=>a.trip);if(has&&albs.length){$('#trips').hidden=false;$('#trips').innerHTML+=`<span class="lbl">Albums</span>`+albs.map(a=>{const v='T:'+a.trip.from+':'+a.trip.to;return`<button data-trip="${v}" class="${tri.pl===v?'on':''}">${esc(a.name)} <b>${S.photos.filter(p=>inTrip(p,a.trip)).length}</b></button>`}).join('')}
   if(has){const tr=trSel(),m=new Map();S.photos.filter(p=>inTrip(p,tr)).forEach(p=>{const k=plOf(p);m.set(k,(m.get(k)||0)+1)});
     $('#cities').innerHTML=(tri.ids?`<button data-city="" class="on">✕ Lieu choisi sur la carte (${tri.ids.size})</button>`:'')+`<span class="lbl">Lieux</span><button data-city="" class="${tri.city||tri.ids?'':'on'}">Tous</button>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-city="${esc(k)}" class="${tri.city===k?'on':''}">${esc(k)} <b>${n}</b></button>`).join('');$('#tripbar').hidden=false;
-    const a0=AL();if(a0.trip&&tri.pl==='T:'+a0.trip.from+':'+a0.trip.to)$('#trips').hidden=true;$('#cities').hidden=m.size<2&&!tri.ids&&!tri.city;$('#tripbar').hidden=$('#trips').hidden&&$('#cities').hidden}
+    const a0=AL();if(a0.trip&&tri.pl==='T:'+a0.trip.from+':'+a0.trip.to)$('#trips').hidden=true;$('#cities').hidden=m.size<2&&!tri.ids&&!tri.city;
+    const cs=$('#ctsel'),useSel=tri.mode==='one'&&mqW.matches&&!tri.ids&&!$('#cities').hidden;cs.hidden=!useSel;if(useSel){cs.innerHTML='<option value="">Tous les lieux</option>'+[...m].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<option value="${esc(k)}"${tri.city===k?' selected':''}>${esc(k)} (${n})</option>`).join('');$('#cities').hidden=true}
+    $('#tripbar').hidden=$('#trips').hidden&&$('#cities').hidden}else $('#ctsel').hidden=true;
   const bulk=S.photos.filter(p=>F(p)&&p.st!=='no').length;$('#bulkno').hidden=!(tri.pl||tri.city)||!bulk;$('#bulkno').textContent=`✕ Écarter ${bulk>1?'ces '+bulk+' photos':'cette photo'}`;
   // listes texte remplacées par « 📷 Vers Photos » (par voyage)
   $('#favlist').hidden=$('#editlist').hidden=$('#dellist').hidden=true;
@@ -627,6 +683,28 @@ function renderTri(){
   if(!has)return;
   if(tri.mode==='one')renderOne();else if(tri.mode==='over')renderOver();else if(tri.mode==='map')renderMap();else renderGrid();
 }
+/* plein écran pour trier (touche P, Échap pour sortir) ; sur ordinateur, le navigateur passe aussi en plein écran */
+function setFocus(on){const b=document.body;if(on===b.classList.contains('focus'))return;b.classList.toggle('focus',on);
+  if(on){const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(hover:hover) and (pointer:fine)').matches)el.requestFullscreen().catch(()=>{});window.scrollTo(0,0)}
+  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('focus')});
+/* sur téléphone, la photo à trier remplit l'écran : on fait défiler jusqu'à elle */
+(()=>{const v=document.querySelector('#one .view'),big=document.getElementById('big'),h=document.getElementById('swh');if(!v)return;let st=null;
+  const lab={keep:'✓ Garder',no:'✕ Écarter',fav:'♥ Coup de cœur'},dir=(dx,dy)=>Math.abs(dx)>90&&Math.abs(dx)>Math.abs(dy)*1.3?(dx>0?'keep':'no'):dy<-90&&Math.abs(dy)>Math.abs(dx)*1.3?'fav':'';
+  const reset=()=>{st=null;big.style.transform='';h.hidden=true};let md=null;
+  v.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;e.preventDefault();oneZoom(e)});
+  v.addEventListener('mousedown',e=>{if(!v.classList.contains('z')||e.button)return;md={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};v.classList.add('drag');e.preventDefault()});
+  addEventListener('mousemove',e=>{if(!md)return;v.scrollLeft=md.l-(e.clientX-md.x);v.scrollTop=md.t-(e.clientY-md.y)});addEventListener('mouseup',()=>{if(md){md=null;v.classList.remove('drag')}});
+  v.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||tri.end||big.hidden||v.classList.contains('z')||!byId(tri.cur)||e.target.closest('button'))return;st={x:e.clientX,y:e.clientY,id:e.pointerId}});
+  v.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;big.style.transition='none';big.style.transform=`translate(${dx}px,${Math.min(0,dy)}px) rotate(${dx/30}deg)`;const a=dir(dx,dy);h.hidden=!a;h.className=a;h.textContent=lab[a]||''});
+  v.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.id)return;const a=dir(e.clientX-st.x,e.clientY-st.y);big.style.transition='';reset();if(a)act(a)});
+  v.addEventListener('pointercancel',()=>{big.style.transition='';reset()});
+  document.getElementById('focusb').addEventListener('click',()=>setFocus(!document.body.classList.contains('focus')));
+  document.getElementById('focusx').addEventListener('click',()=>setFocus(false))})();
+function oneZoom(e){const v=document.querySelector('#one .view'),img=$('#big');if(!v)return;if(v.classList.contains('z')){v.classList.remove('z','drag');return}if(!img.naturalWidth||img.hidden)return;
+  let fx=.5,fy=.5;if(e){const r=img.getBoundingClientRect(),sc=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;fx=Math.max(0,Math.min(1,(e.clientX-r.left-(r.width-dw)/2)/dw));fy=Math.max(0,Math.min(1,(e.clientY-r.top-(r.height-dh)/2)/dh))}
+  v.classList.add('z');requestAnimationFrame(()=>{v.scrollLeft=fx*img.offsetWidth-v.clientWidth/2;v.scrollTop=fy*img.offsetHeight-v.clientHeight/2})}
+function oneIntoView(){if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>{const o=$('#one');if(o&&!o.hidden)o.scrollIntoView({block:'start'})})}
 function renderOne(){
   const list=S.photos.filter(F);let p=tri.cur&&byId(tri.cur);
   if(!p||!F(p)){p=list[0]||null;tri.cur=p&&p.id}
@@ -636,18 +714,18 @@ function renderOne(){
       (tri.filter==='new'&&list.length?`<p class="mute">Il en reste ${list.length} que tu as passée${list.length>1?'s':''} sans décider.</p>`:'')+
       (tri.filter!=='new'&&nn?`<p class="mute">Il reste ${nn} photo${nn>1?'s':''} à trier.</p>`:'')+
       `<div class="grp" style="justify-content:center"><button data-restart="1">Revoir depuis le début</button>${tri.filter!=='new'&&nn?'<button class="pri" data-gonew="1">Aller aux photos à trier</button>':''}<button data-go="alb">Composer l'album →</button></div>`;
-    $('#vinfo').textContent='';return}
+    $('#vinfo').textContent='';$('#vpos').textContent='';renderBurst(null);return}
   if(!p){big.hidden=true;badge.hidden=true;done.hidden=false;
     const k=S.photos.filter(x=>x.st==='keep').length,f=S.photos.filter(x=>x.fav).length;
     done.innerHTML=tri.filter==='new'?`<h2>Tout est trié !</h2><p class="mute">${k} photos gardées, dont ${f} coups de cœur.</p>${AL().pages.length?'<button class="pri" data-go="alb">Composer l\'album →</button>':'<button class="pri" data-autogo="1">Créer l\'album automatiquement →</button>'}`:`<h2>Rien ici</h2><p class="mute">Aucune photo dans « ${FLAB[tri.filter]} ».</p>`;
-    $('#vinfo').textContent='';return}
-  done.hidden=true;big.hidden=false;
+    $('#vinfo').textContent='';$('#vpos').textContent='';renderBurst(null);return}
+  done.hidden=true;big.hidden=false;{const v=document.querySelector('#one .view');if(v&&v.classList.contains('z')&&big.dataset.zid!==p.id)v.classList.remove('z','drag');big.dataset.zid=p.id}
   const id=p.id;url(id,'t').then(u=>{if(tri.cur===id&&!big.dataset.full)big.src=u});big.dataset.full='';
   url(id,'f').then(u=>{if(tri.cur===id){big.src=u;big.dataset.full='1'}});
   const nx=list[list.indexOf(p)+1];if(nx)url(nx.id,'f');
   badge.hidden=p.st==='new'&&!p.fav;badge.className=p.fav?'fav':p.st;badge.textContent=p.fav?'♥ Coup de cœur':p.st==='keep'?'✓ Gardée':p.st==='del'?'À supprimer de la galerie':'✕ Écartée';if(p.edit){badge.hidden=false;if(p.st==='new'&&!p.fav){badge.textContent='✎ À modifier';badge.className='edit'}else badge.textContent+=' · ✎ À modifier'}
   $('.acts2 .edit').classList.toggle('on',!!p.edit);renderBurst(p);
-  $('#vinfo').textContent=`${list.indexOf(p)+1} / ${list.length} · ${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
+  $('#vpos').textContent=`${list.indexOf(p)+1} / ${list.length}`;$('#vinfo').textContent=`${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
 let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}')}catch(e){}
 const geoName=k=>geoCache[k]||'';let geoBusy=Promise.resolve();
@@ -1002,16 +1080,26 @@ function backPage(ps){const cos=[...new Set(ps.map(p=>p.co).filter(Boolean))],yr
   Object.assign(pg.texts[0],{x:12,y:76,w:76,size:20,align:'center',text:(cos.join(' · ')||'Souvenirs')+' · '+yrs.join('-')});
   const ko=cos.map(c=>KO[c]).filter(Boolean).join(' · ');if(ko)pg.texts.push({id:uid(),x:12,y:83,w:76,size:16,font:DEFF,align:'center',color:'#5b5866',text:ko,ko:1});return pg}
 
-/* ---------- rafales (tri) ---------- */
-function burstOf(p){if(!p||!p.date)return[];const ps=S.photos,i=ps.indexOf(p);if(i<0)return[p];let a=i,b=i;
-  while(a>0&&ps[a].date-ps[a-1].date<=20000)a--;while(b<ps.length-1&&ps[b+1].date-ps[b].date<=20000)b++;return ps.slice(a,b+1).filter(q=>q.st!=='del')}
-function renderBurst(p){const el=$('#burst');const bs=burstOf(p);if(bs.length<2||bs.length>24){el.hidden=true;el.innerHTML='';return}el.hidden=false;
-  const ic=q=>q.fav?'♥':q.st==='keep'?'✓':q.st==='no'?'✕':'';
-  el.innerHTML=`<span class="lbl">Rafale : ${bs.length} photos presque identiques</span><div class="bthumbs">${bs.map(q=>`<button class="bth${q.id===p.id?' cur':''}" data-bid="${q.id}" title="${esc(q.name)}"><img data-id="${q.id}" data-k="t" alt=""><i>${ic(q)}</i></button>`).join('')}</div><button class="pri" data-burstkeep="1">Garder celle-ci, écarter ${bs.length>2?'les '+(bs.length-1)+' autres':'l\'autre'}</button>`;
-  el.querySelectorAll('img[data-id]').forEach(im=>url(im.dataset.id,'t').then(u=>{if(u)im.src=u}))}
-function burstKeep(){const p=byId(tri.cur);if(!p)return;const bs=burstOf(p);if(bs.length<2)return;const b=[];
+/* ---------- photos semblables (tri) ----------
+   Candidates : les photos prises autour (15 min, 12 de chaque côté) ; on ne garde que celles liées à la photo affichée
+   par les mêmes règles que le pré-tri (doublons, même scène malgré zoom ou cadrage). */
+let BURST=null,burstTok=0;
+function burstCand(p){if(!p||!p.date)return[];const ps=S.photos,i=ps.indexOf(p);if(i<0)return[p];const out=[p];
+  for(let j=i-1,n=0;j>=0&&n<12&&p.date-ps[j].date<=900000;j--)if(ps[j].st!=='del'){out.unshift(ps[j]);n++}
+  for(let j=i+1,n=0;j<ps.length&&n<12&&ps[j].date-p.date<=900000;j++)if(ps[j].st!=='del'){out.push(ps[j]);n++}return out}
+async function simOf(p,still=()=>true){const c=burstCand(p);if(c.length<2)return[p];const ok=[];for(const x of c){if(!still())return null;const q=await quality(x);if(q)ok.push([x,q])}
+  const pi=ok.findIndex(x=>x[0]===p);if(pi<0)return[p];const N=ok.length,par=[...Array(N).keys()],fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(simPair(ok[i],ok[j])){const x=fd(i),y=fd(j);if(x!==y)par[y]=x}
+  const r=fd(pi);return ok.filter((x,i)=>fd(i)===r).map(x=>x[0])}
+function renderBurst(p){const el=$('#burst'),tok=++burstTok;if(!p){el.hidden=true;el.innerHTML='';BURST=null;return}
+  if(!(BURST&&BURST.ids.includes(p.id))){el.hidden=true;el.innerHTML=''}
+  simOf(p,()=>tok===burstTok).then(bs=>{if(!bs||tok!==burstTok||tri.cur!==p.id)return;if(bs.length<2||bs.length>24){el.hidden=true;el.innerHTML='';BURST=null;return}
+    BURST={id:p.id,ids:bs.map(q=>q.id)};el.hidden=false;const ic=q=>q.fav?'♥':q.st==='keep'?'✓':q.st==='no'?'✕':'';
+    el.innerHTML=`<span class="lbl">${bs.length} photos semblables</span><div class="bthumbs">${bs.map(q=>`<button class="bth${q.id===p.id?' cur':''}" data-bid="${q.id}" title="${esc(q.name)}"><img data-id="${q.id}" data-k="t" alt=""><i>${ic(q)}</i></button>`).join('')}</div><button class="pri" data-burstkeep="1">Garder celle-ci, écarter ${bs.length>2?'les '+(bs.length-1)+' autres':'l\'autre'}</button>`;
+    el.querySelectorAll('img[data-id]').forEach(im=>url(im.dataset.id,'t').then(u=>{if(u)im.src=u}))}).catch(()=>{})}
+function burstKeep(){const p=byId(tri.cur);if(!p||!BURST||!BURST.ids.includes(p.id))return;const bs=BURST.ids.map(byId).filter(Boolean),ids=new Set(BURST.ids);if(bs.length<2)return;const b=[];
   bs.forEach(q=>{b.push({id:q.id,st:q.st,fav:q.fav});if(q===p){if(q.st!=='keep')q.st='keep'}else if(!q.fav){q.st='no'}});hist.push({batch:b});save();
-  const keptF=bs.filter(q=>q!==p&&q.fav).length;tri.end=false;const list=S.photos.filter(F),nx=list.find(q=>q.date>bs[bs.length-1].date);if(nx)tri.cur=nx.id;renderTri();renderHead();
+  const keptF=bs.filter(q=>q!==p&&q.fav).length;tri.end=false;BURST=null;const list=S.photos.filter(F),nx=list.find(q=>q.date>p.date&&!ids.has(q.id))||list.find(q=>q.date>p.date);if(nx)tri.cur=nx.id;renderTri();renderHead();
   toast(`Gardée, ${bs.length-1-keptF} autre${bs.length-1-keptF>1?'s':''} écartée${bs.length-1-keptF>1?'s':''}${keptF?` (${keptF} coup${keptF>1?'s':''} de cœur conservé${keptF>1?'s':''})`:''}. Z pour annuler.`)}
 
 /* ---------- légendes proposées ---------- */
@@ -1178,7 +1266,7 @@ function planKml(a){const{groups}=planOrdered(a),X=s=>String(s).replace(/[<>&"]/
   return`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${X(a.name)}</name>${groups.filter(g=>g.items.length).map(g=>`<Folder><name>${g.i==null?'À placer':`Jour ${g.i+1} · ${X(dLab(g.t))}`}</name>${g.items.map(x=>`<Placemark><name>${++n}. ${X(x.n)}</name>${x.note?`<description>${X(x.note)}</description>`:''}<Point><coordinates>${x.lon},${x.lat},0</coordinates></Point></Placemark>`).join('')}</Folder>`).join('')}</Document></kml>`}
 async function renderPlan(side=true){const LF=()=>window.L;
   if(planNew){const L2=planList();$('#pside').innerHTML=`<div class="phd"><h2>Prochain voyage</h2><div class="mute">Tes voyages actuels sont déjà faits. Crée le prochain pour y placer les endroits que tu veux voir.</div></div>
-    <form id="pnew" style="display:grid;gap:8px"><input name="n" placeholder="Nom : Séoul 2027…" autocomplete="off" aria-label="Nom du voyage"><div style="display:flex;gap:8px"><label style="flex:1;font-size:13px">Du<input type="date" name="a"></label><label style="flex:1;font-size:13px">Au<input type="date" name="b"></label></div><button class="pri">🗺 Créer et préparer</button><span class="mute" style="font-size:12px">Les dates sont facultatives : tu pourras les ajouter plus tard.</span></form>
+    <form id="pnew" style="display:grid;gap:8px"><input name="n" placeholder="Nom : Séoul 2027…" autocomplete="off" aria-label="Nom du voyage"><div style="display:flex;gap:8px"><label style="flex:1;font-size:13px;display:grid;gap:2px;min-width:0">Du<input type="date" name="a" style="min-width:0;width:100%"></label><label style="flex:1;font-size:13px;display:grid;gap:2px;min-width:0">Au<input type="date" name="b" style="min-width:0;width:100%"></label></div><button class="pri">🗺 Créer et préparer</button><span class="mute" style="font-size:12px">Les dates sont facultatives : tu pourras les ajouter plus tard.</span></form>
     ${L2.length?`<div class="mute" style="font-size:13px">Ou rouvre un planning : ${L2.map(x=>`<button data-popen="${x.id}" style="min-height:30px;font-size:13px;margin:4px 4px 0 0">${esc(x.name)}</button>`).join('')}</div>`:''}
     <p class="mute" style="font-size:13px">Pour revoir un voyage déjà fait : <button data-pold="1" style="min-height:30px;font-size:13px">son planning</button></p>`;
     try{await loadLeaflet()}catch(e){return}if(PM){PG.clearLayers();setTimeout(()=>PM.invalidateSize(),0)}else{PM=LF().map('pmap',{worldCopyJump:true}).setView([30,60],2);LF().tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(PM);PG=LF().layerGroup().addTo(PM);PM.on('click',planMapClick)}return}
@@ -1653,6 +1741,13 @@ async function blurOf(p){if(BLUR.has(p.id))return BLUR.get(p.id);if(p.qz&&p.qz.v
 const isBlurry=r=>!!r&&r.b>=5&&r.q>=5;
 const sigD=(a,b)=>{let d=0;for(let i=0;i<256;i++)d+=Math.abs(a.sig[i]-b.sig[i]);return d/256},colD=(a,b)=>(Math.abs(a.col[0]-b.col[0])+Math.abs(a.col[1]-b.col[1])+Math.abs(a.col[2]-b.col[2]))/3;
 /* 2 = doublon (presque identique), 1 = photo similaire (même scène, quelques secondes d'écart), 0 = différente — réglé sur tes photos du Japon et de Corée */
+/* lien entre deux photos ([photo, qualité]) : 2 = doublon, 1 = semblable, 0 = rien. Un selfie et une photo qui n'en est pas un ne sont jamais liés,
+   deux selfies seulement à moins de 2 min. Résultat gardé en mémoire : le pré-tri et le tri profitent des comparaisons de l'autre. */
+const SPAIR=new Map();
+function simPair(A,B){const k=A[0].id<B[0].id?A[0].id+'|'+B[0].id:B[0].id+'|'+A[0].id;let l=SPAIR.get(k);if(l!==undefined)return l;
+  const[a,qa]=A[0].date<=B[0].date?A:B,[b,qb]=A[0].date<=B[0].date?B:A,dt=(b.date-a.date)/1e3,fa=a.fc,fb=b.fc;l=0;
+  if(!(fa!=null&&fb!=null&&(fa!==fb||(fa&&dt>120)))&&dt<=900){l=twin(a,qa,b,qb);if(!l){if(kpMatch(qa.kp,qb.kp).inl>=12)l=1;else if(dt<=300){const q=globD(qa.gl,qb.gl);if(q.s<=.46&&q.h<=.25)l=1}}}
+  SPAIR.set(k,l);return l}
 const twin=(p,qp,r,qr)=>{if(Math.abs(qp.ar-qr.ar)>.02)return 0;const s=sigD(qp,qr),c=colD(qp,qr),dt=Math.abs(r.date-p.date);if((s<=8&&c<=8&&dt<=30000)||(s<=1.5&&c<=2))return 2;if(s<=14&&c<=10&&dt<=30000)return 1;return 0};
 let PRE=null;
 const preSet=k=>k==='dup'||k==='sim'?PRE.sel.del:k==='out'?PRE.sel.out:PRE.sel.no;
@@ -1667,8 +1762,7 @@ async function openPre(){const a=AL(),ps=S.photos.filter(p=>p.st==='new'&&inTrip
   // liens entre photos proches dans le temps : 2 = doublon (presque identique), 1 = similaire (mêmes coins retrouvés malgré zoom/cadrage, ou même allure pour les ciels et la mer)
   const N=ok.length,par=Array.from({length:N},(_,i)=>i),fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x},E=[];
   for(let i=0;i<N;i++){if(await tick(i,N,'Je cherche les photos semblables…'))return;
-    for(let j=i+1;j<Math.min(N,i+31);j++){const a=ok[i],b=ok[j],dt=(b[0].date-a[0].date)/1e3;if(dt>900)break;const fa=a[0].fc,fb=b[0].fc;if(fa!=null&&fb!=null&&(fa!==fb||(fa&&dt>120)))continue;let l=twin(a[0],a[1],b[0],b[1]);
-      if(!l){if(kpMatch(a[1].kp,b[1].kp).inl>=12)l=1;else if(dt<=300){const q=globD(a[1].gl,b[1].gl);if(q.s<=.46&&q.h<=.25)l=1}}
+    for(let j=i+1;j<Math.min(N,i+31);j++){const a=ok[i],b=ok[j],dt=(b[0].date-a[0].date)/1e3;if(dt>900)break;const l=simPair(a,b);
       if(l){E.push([i,j,l]);const x=fd(i),y=fd(j);if(x!==y)par[y]=x}}}
   const comp=new Map();for(let i=0;i<N;i++){const r=fd(i);if(!comp.has(r))comp.set(r,[]);comp.get(r).push(i)}
   const groups=[],dupOf=new Set();
@@ -1734,13 +1828,13 @@ document.addEventListener('keydown',e=>{if($('#pre').hidden)return;const v=!$('#
 /* ---------- interface ---------- */
 let toastT;
 function toast(m,label,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();t.hidden=true};t.appendChild(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?7000:4500)}
-function setTab(t){const from=tab;tab=t;if(t!=='alb'&&kbOpen){kbOpen=false;renderKb()}
+function setTab(t){const from=tab;tab=t;if(t!=='tri')setFocus(false);if(t!=='alb'&&kbOpen){kbOpen=false;renderKb()}
   if(t==='plan'&&from!=='plan'){const a=AL();planNew=false;if(!(a&&(isUpc(a)||(a.plan&&a.plan.length)))){const u=S.albums.filter(isUpc).sort((x,y)=>(x.trip.nod?9e15:x.trip.from)-(y.trip.nod?9e15:y.trip.from))[0];if(u)selectAlb(u.id);else planNew=true}}
   if(t==='tri'&&from!=='tri'){const a=AL(),v=a&&a.trip?'T:'+a.trip.from+':'+a.trip.to:'';if(v!==tri.pl){tri.pl=v;tri.city='';tri.ids=null;tri.cur=null;tri.end=false}}
   for(const k of ['home','tri','alb','plan','world']){const b=$('#t-'+k);b.classList.toggle('on',t===k);b.setAttribute('aria-selected',t===k?'true':'false');$('#v-'+k).hidden=t!==k}
-  renderAll();const v=$('#v-'+t);if(v)v.scrollTop=0}
+  renderAll();const v=$('#v-'+t);if(v)v.scrollTop=0;if(t==='tri'&&from!=='tri'&&tri.mode==='one')oneIntoView()}
 function renderAll(){renderHead();renderCur();if(tab==='world')return renderWorld();if(tab==='plan')return renderPlan();if(tab==='home')renderHome();else if(tab==='tri')renderTri();else renderAlbum()}
-function renderCur(){const b=$('#curtrip'),a=AL();b.hidden=tab==='home'||tab==='world'||S.albums.length<2&&!a.trip&&tab!=='plan';b.textContent='Voyage : '+a.name+' ▾';b.setAttribute('aria-label','Voyage en cours : '+a.name+'. Changer de voyage')}
+function renderCur(){const b=$('#curtrip'),a=AL();b.hidden=tab==='home'||tab==='world'||S.albums.length<2&&!a.trip&&tab!=='plan';b.innerHTML='<span class="ct0">Voyage : </span>'+esc(a.name)+' ▾';b.setAttribute('aria-label','Voyage en cours : '+a.name+'. Changer de voyage')}
 /* ---------- mes voyages ---------- */
 const ovl=(a,t)=>a.from<t.to&&t.from<a.to;
 function albPhotos(a){return S.photos.filter(p=>inTrip(p,a.trip))}
@@ -1792,7 +1886,7 @@ function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classLi
   if(tab==='tri'){const sorted=st.n-st.todo,pc=st.n?Math.round(sorted/st.n*100):0;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${sorted} / ${st.n} photos triées · ${st.fav} coup${st.fav>1?'s':''} de cœur</span><div class="pbar" aria-hidden="true"><i style="width:${pc}%"></i></div>
       ${st.todo?'':'<span class="mute">Tri terminé ✓</span>'}
-      <span class="sp">${st.todo>=20?'<button data-nx="pre" title="Repère les doublons, les photos floues ou noires et celles qui ne sont pas du voyage, et te les montre avant de décider">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
+      <span class="sp">${st.todo>=2?'<button data-nx="pre" title="Repère les doublons, les photos floues ou noires et celles qui ne sont pas du voyage, et te les montre avant de décider">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${st.todo?'':st.pages?'<button class="pri" data-nx="alb">Voir l\'album →</button>':st.keep?'<button class="pri" data-nx="auto">Créer l\'album automatiquement →</button>':''}</span>`}
   else{const np=st.pages,odd=np%2;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${np} page${np>1?'s':''}${np&&odd?' · <span title="La plupart des imprimeurs demandent un nombre pair de pages">nombre impair</span>':''}${st.todo?` · <a href="#" data-nx="tri">${st.todo} photo${st.todo>1?'s':''} encore à trier</a>`:''}</span>
       <span class="sp">${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier avant d\'imprimer</button>':st.keep?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
@@ -1947,13 +2041,14 @@ $('#dellist').onclick=async()=>{const ps=S.photos.filter(p=>p.st==='del').sort((
 $('#bulkkeep').onclick=()=>{const ps=S.photos.filter(p=>F(p)&&p.st!=='keep');if(!ps.length)return;
   hist.push({batch:ps.map(p=>({id:p.id,st:p.st,fav:p.fav}))});ps.forEach(p=>{p.st='keep'});save();renderTri();renderHead();
   toast(`${ps.length} photos gardées.`,'Annuler',()=>act('undo'))};
-$('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;tri.end=false;renderTri()};
+$('#plc').onchange=e=>{tri.pl=e.target.value;tri.city='';tri.cur=null;tri.end=false;renderTri()};$('#ctsel').onchange=e=>{tri.city=e.target.value;tri.ids=null;tri.cur=null;tri.end=false;renderTri()};
+mqW.addEventListener('change',()=>{if(tab==='tri')renderTri()});
 $('#fi').onchange=e=>{importFiles(e.target.files);e.target.value=''};$('#fd').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const pk=t.closest('[data-pick]');if(pk)return $(pk.dataset.pick==='f'?'#fi':'#fd').click();
   const tb=t.closest('[data-trip]');if(tb){const ma=S.albums.find(a=>a.trip&&'T:'+a.trip.from+':'+a.trip.to===tb.dataset.trip);if(ma&&ma.id!==S.cur){S.cur=ma.id;pi=0;sel=null;save();renderCur()}tri.ids=null;tri.pl=tb.dataset.trip;tri.city='';tri.cur=null;tri.end=false;return renderTri()}
   const cb=t.closest('[data-city]');if(cb){tri.ids=null;tri.city=cb.dataset.city;tri.cur=null;tri.end=false;return renderTri()}
-  const m=t.closest('[data-m]');if(m){tri.ids=null;tri.mode=m.dataset.m;return renderTri()}
+  const m=t.closest('[data-m]');if(m){tri.ids=null;tri.mode=m.dataset.m;if(tri.mode!=='one')setFocus(false);renderTri();if(tri.mode==='one')oneIntoView();return}
   const f=t.closest('[data-f]');if(f){if(tri.mode==='over')tri.mode='grid';tri.filter=f.dataset.f;tri.cur=null;tri.end=false;return renderTri()}
   const a=t.closest('.acts [data-a],.acts2 [data-a]');if(a)return act(a.dataset.a);
   const go=t.closest('[data-go]');if(go)return setTab('alb');if(t.closest('[data-autogo]')){setTab('alb');return autofill()}
@@ -1982,6 +2077,7 @@ pgs.addEventListener('pointerup',pgEnd);pgs.addEventListener('pointercancel',pgE
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   sbSetSes(null);SB.loadedFor='';SB.synced=new Map();SB.cursor='';await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
 document.addEventListener('keydown',e=>{if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(!$('#dups').hidden&&e.key==='Escape'){$('#dups').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(tab==='tri'&&tri.mode==='one'&&S.photos.length&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){if(e.key==='p'||e.key==='P'){e.preventDefault();return setFocus(!document.body.classList.contains('focus'))}if(e.key==='Escape'){const v=document.querySelector('#one .view');if(v&&v.classList.contains('z')){e.preventDefault();return oneZoom()}if(document.body.classList.contains('focus')){e.preventDefault();return setFocus(false)}}}
   if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',h:'out',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&AL().pages.length){e.preventDefault();const n=AL().pages.length,k=e.key;
     const j=k==='Home'?0:k==='End'?n-1:Math.max(0,Math.min(n-1,pi+(/Right|Down|PageDown/.test(k)?1:-1)));if(j===pi)return;pi=j;sel=null;renderPages();renderCtx();renderStage();const c=$(`#pages .pcard[data-p="${j}"]`);if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
