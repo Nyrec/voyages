@@ -758,7 +758,7 @@ function goStage(n){const a=AL(),st=albStats(a);if(tab!=='tri')setTab('tri');
   if(n===2&&!st.keep)toast('Garde d\'abord des photos à l\'étape 1 : tu choisiras ensuite, parmi elles, celles qui vont dans l\'album.')}
 // « à modifier » : l'album « À modifier » s'ouvre dans Photos (outil Nettoyer pour enlever des personnes…), puis les versions retouchées reviennent sur le site
 const ymdS=d=>{const x=new Date(d);return`${x.getFullYear()}-${x.getMonth()+1}-${x.getDate()}`};
-const edList=a=>S.photos.filter(p=>p.edit&&p.st==='keep'&&inTrip(p,a.trip));
+const edList=a=>S.photos.filter(p=>p.edit&&(p.st==='keep'||p.st==='new')&&inTrip(p,a.trip));
 function edPhotos(a,mode){const ps=edList(a);if(!ps.length)return toast('Aucune photo « à modifier » dans ce voyage.');
   if(!isMac())return toast('Ça se fait depuis le site ouvert sur ton Mac (avec l\'app Photos). Ici, tu peux faire une petite retouche avec 🎨 (touche R).');
   const r=albRange(a)||{from:Math.min(...ps.map(p=>p.date)),to:Math.max(...ps.map(p=>p.date))+1},n=ps.length;
@@ -2105,11 +2105,12 @@ function photosPayload(a){const r=albRange(a)||(S.photos.length?{from:Math.min(.
   const keep=ps.filter(p=>p.st==='keep'||p.st==='no'),del=ps.filter(p=>p.st==='del');
   return{txt:['VOYAGES2','CMD:album','A:'+a.name.replace(/[\r\n,]/g,' '),'F:'+ymd(r.from),'T:'+ymd(r.to-1),...keep.map(p=>'K:'+base(p.name)),...del.map(p=>'D:'+base(p.name))].join('\n'),keep:keep.length,del:del.length}}
 async function toPhotos(a){const r=photosPayload(a);if(!r)return toast('Ce voyage n\'a pas encore de photos.');if(!r.keep&&!r.del)return toast('Trie d\'abord les photos : garde-les (→) ou marque celles à supprimer de la galerie (S).');
-  if(!/Mac/.test(navigator.userAgent))return toast('Cette fonction marche depuis le site ouvert sur ton Mac.');
+  if(!isMac())return toast('Cette fonction marche depuis le site ouvert sur ton Mac.');
   if(!scOk()){phNext=()=>{const r2=photosPayload(a);if(r2)runShortcut(r2)};$('#ph').hidden=false;return}
   runShortcut(r)}
 function openSC(){window.location.href='shortcuts://run-shortcut?name=Voyages'}
-const isMac=()=>/Mac/.test(navigator.userAgent);
+// un vrai Mac (l'iPhone dit « like Mac OS X » et l'iPad se fait passer pour un Mac, mais tactile)
+const isMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
 function scOk(){try{return localStorage.getItem('voy-sc')===SC_VER}catch(e){return false}}
 let phNext=null;
 async function scSend(lines,msg){try{await navigator.clipboard.writeText(['VOYAGES2',...lines].join('\n'))}catch(e){toast('Le navigateur a refusé le presse-papiers : réessaie.');return false}
@@ -2231,7 +2232,7 @@ $('#v-tri').addEventListener('click',e=>{const t=e.target;
   const mi=t.closest('[data-mapids]');if(mi){tri.ids=new Set(mi.dataset.mapids.split(','));tri.city='';tri.mode='grid';tri.filter='all';tri.cur=null;tri.end=false;return renderTri()}
   const og=t.closest('[data-ovgo]');if(og){tri.filter=og.dataset.ovgo;tri.mode='grid';tri.cur=null;tri.end=false;return renderTri()}
   const tile=t.closest('.tile');if(tile&&tile.dataset.ovf)tri.filter=tile.dataset.ovf;if(tile){const q=t.closest('[data-q]'),p=byId(tile.dataset.id);
-    if(q){const qa=q.dataset.q;if(triStg()===2&&(qa==='keep'||qa==='no'||qa==='fav')){if(p.st==='keep')markAlb(p,qa)}else mark(p,qa);save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
+    if(q){const qa=q.dataset.q;if(triStg()===2&&(qa==='keep'||qa==='no'||qa==='fav')){if(p.st==='keep')markAlb(p,qa)}else{mark(p,qa);if(qa==='edit'&&p.edit&&p.st!=='keep')p.st='keep'}save();renderTri();renderHead()}else{tri.cur=p.id;tri.end=false;tri.mode='one';renderTri()}}});
 let resetArm=0,redoArm=0;
 let pdrag=null,pgJust=false;const pgs=$('#pages');
 const pgRow=()=>getComputedStyle(pgs).flexDirection==='row';
