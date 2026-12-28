@@ -79,6 +79,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <ol class="phins"><li>Clique sur <button class="pri" data-phc="1">Copier le code</button></li>
   <li>Ouvre l'app <b>Raccourcis</b>, fais <code>⌘N</code> et nomme le raccourci exactement <b>Voyages</b>.</li>
   <li>À droite, cherche l'action <b>Exécuter AppleScript</b> et ajoute-la. Clique dans son texte, <code>⌘A</code> puis <code>⌘V</code> pour coller le code.</li>
+  <li>En haut de l'action, clique sur le mot bleu <b>Entrée</b> et choisis <b>Entrée de raccourci</b> : le site pourra lui passer ses commandes directement.</li>
   <li>Reviens ici et clique sur <b>C'est fait</b>. La première fois, macOS demande d'autoriser Raccourcis à utiliser Photos (et les touches pour la suppression) : accepte.</li></ol>
   <p class="mute" style="margin:0;font-size:13px">Les albums vont dans le dossier « Voyages » de Photos (un album par voyage). Les photos à supprimer passent par un album « À supprimer » ; Photos te demande toujours de confirmer, et elles restent 30 jours dans « Supprimés récemment ».</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button data-phx="1">Annuler</button><button class="pri" data-phgo="1">C'est fait</button></div></div></div>
@@ -2113,8 +2114,11 @@ async function toPhotos(a){const r=photosPayload(a);if(!r)return toast('Ce voyag
   if(!scOk()){phNext=()=>{const r2=photosPayload(a);if(r2)runShortcut(r2)};$('#ph').hidden=false;return}
   runShortcut(r)}
 function openSC(txt){const u='shortcuts://run-shortcut?name=Voyages'+(txt?'&input=text&text='+encodeURIComponent(txt):'');if(window.V)window.V.lastSC=u;window.location.href=u}
-// courte : dans l'adresse ; très longue (des centaines de photos) : par le presse-papiers
-async function scPass(txt){if(txt.length<=7000){openSC(txt);return true}try{await navigator.clipboard.writeText(txt)}catch(e){toast('Le navigateur a refusé le presse-papiers : réessaie.');return false}openSC();return true}
+// la commande va toujours dans le presse-papiers (secours si le raccourci ne reçoit pas l'adresse) ; courte, elle part aussi dans l'adresse
+async function scPass(txt){let clip=true;try{await navigator.clipboard.writeText(txt)}catch(e){clip=false}
+  if(txt.length<=7000){openSC(txt);return true}
+  if(!clip){toast('Le navigateur a refusé le presse-papiers : réessaie.');return false}
+  openSC();return true}
 // un vrai Mac (l'iPhone dit « like Mac OS X » et l'iPad se fait passer pour un Mac, mais tactile)
 const isMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
 function scOk(){try{return localStorage.getItem('voy-sc')===SC_VER}catch(e){return false}}
