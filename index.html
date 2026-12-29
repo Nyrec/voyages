@@ -321,7 +321,7 @@ button.lay{width:38px;padding:0;justify-content:center}.ico{position:relative;wi
 button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 #stage{grid-column:2;grid-row:3;background:var(--desk);display:grid;place-items:center;overflow:hidden;position:relative;min-height:320px}
 .pg{position:relative;overflow:hidden;box-shadow:0 1px 2px #0002,0 12px 34px #0003;flex:none}
-.slot{position:absolute;overflow:hidden;background:#8881}
+.slot{position:absolute;overflow:hidden;background:#8881}.slot.fitd{background:transparent}
 .slot img{position:absolute;max-width:none;user-select:none;pointer-events:none;display:block}
 #stage .slot{cursor:grab;outline:1px dashed #8886;outline-offset:-1px}#stage .slot:has(img){outline:0}
 #stage .slot.sel{outline:3px solid var(--acc);outline-offset:-3px}#stage .slot.over{outline:3px dashed var(--acc);outline-offset:-3px}
@@ -548,10 +548,17 @@ const L={
   two_m:{n:'Une en hauteur, une en largeur',r:[[5,16,41,54.7],[49,26,46,34.5]]},
   three_l:{n:'Une large et deux petites',r:[[5,4,90,52],[5,59,44,33],[51,59,44,33]]},
   four_l:{n:'Quatre en largeur',r:[[5,15,44,33],[51,15,44,33],[5,52,44,33],[51,52,44,33]]},
-  four_p:{n:'Une grande et trois petites',r:[[5,5,61,90],[69,5,26,28],[69,36,26,28],[69,67,26,28]]}
+  four_p:{n:'Une grande et trois petites',r:[[5,5,61,90],[69,5,26,28],[69,36,26,28],[69,67,26,28]]},
+  one_l:{n:'Une photo en largeur',r:[[8,18.5,84,63]]},
+  three_p:{n:'Trois en hauteur',r:[[5,12.6,56,74.7],[64.5,12.6,27,36],[64.5,51.3,27,36]]},
+  one_l_t:{n:'Une photo en largeur et une légende',r:[[8,8,84,63]],t:{x:8,y:76,w:84,size:18,font:DEFF,align:'center'}},
+  two_l_t:{n:'Deux en largeur et une légende',r:[[23.35,3,53.3,40],[23.35,45.5,53.3,40]],t:{x:8,y:89,w:84,size:16,font:DEFF,align:'center'}},
+  two_m_t:{n:'Une en hauteur, une en largeur et une légende',r:[[5,8,41,54.7],[49,18,46,34.5]],t:{x:8,y:70,w:84,size:18,font:DEFF,align:'center'}},
+  three_l_t:{n:'Une large, deux petites et une légende',r:[[18,3,64,48],[5,54,43,32.3],[52,54,43,32.3]],t:{x:8,y:90,w:84,size:16,font:DEFF,align:'center'}},
+  four_l_t:{n:'Quatre en largeur et une légende',r:[[5,4,44,33],[51,4,44,33],[5,40,44,33],[51,40,44,33]],t:{x:8,y:79,w:84,size:18,font:DEFF,align:'center'}}
 };
 /* choisir la forme de page qui rogne le moins les photos, et mettre chaque photo dans la case qui lui va le mieux */
-const LAYC={1:['one_p','solo','one'],2:['two_p','two_l','two_m','two_v','two_h'],3:['three','three_l'],4:['four_p','four','four_l'],6:['six']},LAYT={1:['one_p_t','one'],2:['two_p_t','two_v_t','two_h_t'],3:['three_t'],4:['four_t'],6:['six_t']};
+const LAYC={1:['one_p','one_l','solo'],2:['two_p','two_l','two_m','two_v','two_h'],3:['three_p','three','three_l'],4:['four_l','four_p','four'],6:['six']},LAYT={1:['one_p_t','one_l_t','one'],2:['two_p_t','two_l_t','two_m_t','two_v_t','two_h_t'],3:['three_t','three_l_t'],4:['four_l_t','four_t'],6:['six_t']};
 const slotR=(lay,j)=>{const[W,H]=dims(),r=L[lay].r[j];return r[2]*W/(r[3]*H)},crop=(a,r)=>1-Math.min(a,r)/Math.max(a,r);
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(q=>[x,...q]));
 function fitLayout(ps,capt){const n=ps.length>4?6:ps.length,C=(capt?LAYT:LAYC)[n]||LAYC[n]||['six'];let best=null;
@@ -567,8 +574,9 @@ async function profSet(list){let k=0;await Promise.all([0,1,2,3].map(async()=>{w
 function focusPt(p,r){const pr=PROF.get(p.id+'|'+(p.rv||0)),a=p.w/p.h;if(!pr||Math.abs(Math.log(a/r))<.04)return[.5,.5];
   const hz=a>r,f=hz?r/a:a/r,A=hz?pr.cx:pr.cy,N=A.length,w=Math.max(1,Math.round(f*N));if(w>=N)return[.5,.5];let best=0,bv=-1;
   for(let s0=0;s0+w<=N;s0++){let e=0;for(let i=s0;i<s0+w;i++)e+=A[i];const v=e*(1-.5*Math.abs((s0+w/2)/N-.5));if(v>bv){bv=v;best=s0}}const pos=best/(N-w);return hz?[pos,.5]:[.5,pos]}
-function frameSlot(pg,j){const x=pg.slots[j],p=x&&byId(x.pid);if(!p||p.map||!L[pg.layout]||!L[pg.layout].r[j])return;const[ox,oy]=focusPt(p,slotR(pg.layout,j));x.z=1;x.ox=ox;x.oy=oy}
-const autoFramed=x=>x&&x.z===1&&(x.ox===.5&&x.oy===.5||x.af);
+function frameSlot(pg,j){const x=pg.slots[j],p=x&&byId(x.pid);if(!p||p.map||!L[pg.layout]||!L[pg.layout].r[j])return;const r=slotR(pg.layout,j),a=p.w/p.h;
+  if(crop(a,r)>.08&&!pg.back&&!(pg===AL().pages[0])){x.z=Math.min(a/r,r/a);x.ox=x.oy=.5;x.fit=1;return}delete x.fit;const[ox,oy]=focusPt(p,r);x.z=1;x.ox=ox;x.oy=oy}
+const autoFramed=x=>x&&(x.af||x.z===1&&x.ox===.5&&x.oy===.5);
 const FONTS=[['Gowun Batang','Élégante (français + coréen)'],['Gowun Dodum','Simple (français + coréen)'],['Caveat','Manuscrite (penchée)'],['Gaegu','Coréen manuscrit'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
 
 const freshS=()=>({photos:[],albums:[{id:'a1',name:'Mon album',format:'square',pages:[]}],cur:'a1'});
@@ -1041,13 +1049,16 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=4;
+const POLISH_VER=5;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
-function placeLoc(pg){const t=pg.texts.find(t=>t.loc),r=L[pg.layout]&&L[pg.layout].r;if(!t||!r||!r.length)return;let k=0;r.forEach((q,i)=>{if(q[2]*q[3]>r[k][2]*r[k][3])k=i});const q=r[k];Object.assign(t,{x:q[0]+1.5,y:q[1]+q[3]-6,w:q[2]-3})}
+// le lieu et la date dans la légende de la page (comme l'album d'avant) ; les pages sans légende restent sans texte
+const capOf=g=>g.texts.find(t=>!t.ko&&!t.loc&&!t.letter&&!t.deco),hasBand=g=>!!(L[g.layout]&&L[g.layout].t);
+function ensureCap(g){if(!hasBand(g))return null;let t=capOf(g);if(!t){t={id:uid(),...L[g.layout].t,text:''};g.texts.unshift(t)}return t}
 async function locTags(al){let n=0;for(let i=1;i<al.pages.length;i++){const g=al.pages[i];if(g.back||g.chap||g.isTitle||g.tripMap||g.layout==='full'||!L[g.layout]||!L[g.layout].r.length)continue;
-    if(g.texts.some(t=>t.loc)){placeLoc(g);continue}if(g.texts.some(t=>!t.ko&&t.text.trim()))continue;const ps=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)continue;
+    const old=g.texts.filter(t=>t.loc);g.texts=g.texts.filter(t=>!t.loc);const t=ensureCap(g);if(!t||t.text.trim())continue;if(old[0]){t.text=old[0].text;t.auto=1;n++;continue}
+    const ps=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)continue;
     const q=ps.slice().sort((a,b)=>a.date-b.date).find(p=>p.lat!=null);if(q){const k='s'+q.lat.toFixed(3)+','+q.lon.toFixed(3);if(geoCache[k]===undefined)await geoLookup(k,q.lat,q.lon)}
-    const txt=suggestFor(g);if(!txt)continue;g.texts=g.texts.filter(t=>t.text.trim());g.texts.push({id:uid(),x:0,y:0,w:50,size:13,font:DEFF,align:'left',color:'#ffffff',sh:1,text:txt,loc:1});placeLoc(g);n++;if(n%8===0&&AL()===al)renderAlbum()}
+    const txt=suggestFor(g);if(!txt||t.text.trim())continue;t.text=txt;t.auto=1;n++;if(n%6===0&&AL()===al)renderAlbum()}
   if(n){if(AL()===al)renderAlbum();changed()}return n}
 /* améliorer un album déjà fait, sans toucher aux autres pages ni aux légendes :
    la plus belle photo en couverture (sauf si tu l'as choisie toi-même), un vrai dos avec photo, et plus de chapitre pour une ou deux photos */
@@ -1101,22 +1112,22 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   for(let i=2;i<P.length;i++){const g=P[i],pv=P[i-1];if(nPh(g)!==1||g.slots.length!==1||!brk(P[i+1])||brk(pv)||i-1<1)continue;const pp=pv.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map),ph=byId(g.slots[0].pid);
     if(!pp.length||pp.length>3||g.texts.some(t=>!t.ko&&t.text.trim())||pv.texts.some(t=>!t.ko&&t.text.trim()))continue;const all=pp.concat([ph]).sort((a,b)=>a.date-b.date);pv.layout=layFor(all);pv.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1);merged++;i--}
   if(merged)done.push(`${merged>1?merged+' photos seules regroupées':'une photo seule regroupée'} avec la page d'avant`);
-  // 5. photos plus grandes et mieux cadrées : la légende vide en bas laisse sa place à la photo, et chaque photo va dans la case qui lui va
-  let nLay=0,nFr=0;
+  // 5. photos entières : chaque page prend la forme qui va à ses photos ; une page sur deux garde sa légende, comme avant (le lieu y est écrit)
+  let nLay=0,nFr=0,k5=0;
   for(let i=1;i<P.length;i++){const g=P[i];if(g.back||g.chap||g.isTitle||g.tripMap||!L[g.layout]||!L[g.layout].r.length)continue;const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||ph.length!==g.slots.filter(x=>x.pid).length)continue;
-    const words=g.texts.some(t=>!t.ko&&!t.loc&&t.text.trim()),fixed=g.slots.some(x=>x.pid&&!autoFramed(x));
-    if(!fixed&&!g.texts.some(t=>t.letter)){const cur=g.slots.reduce((s,x,j)=>{const p=byId(x.pid);return p?s+crop(p.w/p.h,slotR(g.layout,j)):s},0),fit=fitLayout(ph,words);
-      if(fit&&(fit.loss<cur-.08||!words&&L[g.layout].t)){if(!words)g.texts=g.texts.filter(t=>t.text.trim());else{const t0=g.texts.find(t=>!t.ko&&!t.loc&&t.text.trim()),lt=L[fit.lay].t;if(t0&&lt)Object.assign(t0,{x:lt.x,y:lt.y,w:lt.w})}g.layout=fit.lay;g.slots=L[fit.lay].r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});nLay++}}
-    g.slots.forEach((x,j)=>{if(x.pid&&autoFramed(x)){const o=[x.ox,x.oy];frameSlot(g,j);x.af=1;if(o[0]!==x.ox||o[1]!==x.oy)nFr++}})}
+    const words=g.texts.some(t=>!t.ko&&!t.loc&&!t.letter&&!t.auto&&t.text.trim()),fixed=g.slots.some(x=>x.pid&&!autoFramed(x)),wantT=words||hasBand(g)||(al.polished||0)>=3&&k5%2===0;k5++;
+    if(!fixed&&!g.texts.some(t=>t.letter)){const fit=fitLayout(ph,wantT);
+      if(fit&&fit.lay!==g.layout){const t0=capOf(g),lt=L[fit.lay].t;if(t0&&lt)Object.assign(t0,{x:lt.x,y:lt.y,w:lt.w,size:lt.size});if(!lt)g.texts=g.texts.filter(t=>t.loc||t.ko||t.text.trim());g.layout=fit.lay;g.slots=L[fit.lay].r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});nLay++}}
+    ensureCap(g);g.slots.forEach((x,j)=>{if(x.pid&&autoFramed(x)){const o=[x.ox,x.oy,x.z];frameSlot(g,j);x.af=1;if(o[0]!==x.ox||o[1]!==x.oy||o[2]!==x.z)nFr++}})}
   [P[0],P.find(g=>g.back)].forEach(g=>{if(g&&g.layout==='full'&&g.slots[0]&&autoFramed(g.slots[0])&&!byId(g.slots[0].pid)?.map){frameSlot(g,0);g.slots[0].af=1}});
-  if(nLay||nFr)done.push(`photos recadrées et agrandies (${nLay} page${nLay>1?'s':''} réorganisée${nLay>1?'s':''}, légendes vides enlevées)`);
+  if(nLay||nFr)done.push(`photos entières, plus aucune tronquée (${nLay} page${nLay>1?'s':''} réorganisée${nLay>1?'s':''}), avec une légende une page sur deux comme avant, où j'écris le lieu`);
   // la carte du voyage est redessinée : sans les escales d'un autre pays, avec des noms qui ne se chevauchent pas
   const tmI=P.findIndex((g,i)=>i>0&&!g.back&&!g.chap&&(g.tripMap||g.layout==='full'&&g.slots.some(x=>byId(x.pid)&&byId(x.pid).map)&&g.texts.some(t=>t.text==='Notre voyage')));
   if(tmI>0&&!CL){P.splice(tmI,1);done.push('la carte du voyage redessinée (noms lisibles, sans les escales)')}
-  const needMaps=!CL&&(P.some(g=>g.chap&&g.layout==='text')||!hasTripMap(al));done.push((needMaps?'les cartes avec les points de tes photos et ':'')+'le lieu écrit en petit sur les photos (ça se remplit dans la minute)');
+  const needMaps=!CL&&(P.some(g=>g.chap&&g.layout==='text')||!hasTripMap(al));if(needMaps)done.push('les cartes avec les points de tes photos');done.push('les lieux dans les légendes (ils se remplissent dans la minute)');
   al.polished=POLISH_VER;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();afterBuild(al,6000,true);if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
   toast(done.length?'C\'est fait : '+done.join(', ')+'. Tes légendes écrites n\'ont pas bougé'+(nBad||nDup?' ; les photos retirées restent dans « Pas encore placées ».':'.'):'Rien à changer : la couverture est déjà la plus belle (ou choisie par toi).','Annuler',()=>{al.pages=old;delete al.polished;pi=0;sel=null;renderAlbum();changed()})}
-async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&!x.loc&&x.text.trim()));
+async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&!x.loc&&!x.auto&&x.text.trim()));
   const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));if(!chosen.length)return autofill();
   if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
   await scoreSet(chosen);await descSet(chosen);await profSet(chosen);
@@ -1135,7 +1146,7 @@ function box(r,ph,s){const[W,H]=dims(),a=(r[2]*W)/(r[3]*H),ia=ph.w/ph.h;let w,h;
 const imgStyle=b=>`left:${b.l}%;top:${b.t}%;width:${b.w}%;height:${b.h}%`;
 function pageHTML(pg,k,live,full){const[W,H]=dims();let o=`<div class="pg" style="width:${W*k}px;height:${H*k}px;background:${esc(pg.bg)}">`;
   L[pg.layout].r.forEach((r,i)=>{const s=pg.slots[i]||{},ph=s.pid&&byId(s.pid);
-    o+=`<div class="slot${live&&sel&&sel.type==='slot'&&sel.i===i?' sel':''}" data-i="${i}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">`;
+    o+=`<div class="slot${live&&sel&&sel.type==='slot'&&sel.i===i?' sel':''}${s&&s.z<1?' fitd':''}" data-i="${i}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">`;
     if(ph)o+=`<img data-id="${ph.id}" data-k="${live||full?'f':'t'}" alt="" draggable="false" class="${s.fx?'fx-'+s.fx:''}" style="${imgStyle(box(r,ph,s))}">`;else if(live)o+=`<span class="ph">Dépose ou clique une photo</span>`;o+='</div>'});
   pg.texts.forEach(t=>{if(t.deco){o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%"><div class="deco">${decoSVG(t)}</div>${live?'<div class="rs" title="Taille"></div>':''}</div>`;return}if(!live&&!t.text.trim())return;const st=`font-family:'${esc(t.font)}';font-size:${t.size*.3528*k}px;color:${esc(t.color)};text-align:${esc(t.align)}${t.sh?`;text-shadow:0 ${.5*k}px ${2.2*k}px rgba(0,0,0,.6)`:''}`;
     o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%">${live?'<div class="grip" title="Déplacer"></div>':''}<div class="tx" ${live?'contenteditable="plaintext-only" spellcheck="false" data-ph="Écris ici…"':''} style="${st}">${esc(t.text)}</div>${live?'<div class="rs" title="Largeur"></div>':''}</div>`});
@@ -1165,7 +1176,7 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   let h=`<div class="grp"><span class="lbl">Mise en page</span>${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
   <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label>${BGS.map(([c,n])=>`<button class="bgsw" data-a="bgp" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')}</div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
-  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="repph" title="Retouchée ailleurs (ChatGPT, une autre app…) ? Choisis l'image retouchée : elle remplace celle-ci">⇄ Remplacer…</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
+  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="0.4" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="repph" title="Retouchée ailleurs (ChatGPT, une autre app…) ? Choisis l'image retouchée : elle remplace celle-ci">⇄ Remplacer…</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
   {const isCov=pg.layout==='full'&&(pi===0||pg.back);if(isCov){const ideas=coverIdeas(pg),chs=S.photos.filter(p=>albSel(p)&&inTrip(p,AL().trip)),key=AL().id+':'+chs.length;if(!covScoring&&covKey!==key&&chs.some(p=>!BEAUTY.has(p.id))){covScoring=1;covKey=key;scoreSet(chs).then(()=>{covScoring=0;if(tab==='alb')renderCtx()})}
     if(ideas.length)h+=`<div class="grp selg covi"><span class="lbl">${pg.back?'Pour le dos':'Pour la couverture'}, les plus belles</span>${ideas.map(p=>`<button data-cov="${p.id}" title="${esc(fdate(p.date))}${p.fav?' · coup de cœur':''}"><img data-id="${p.id}" alt=""></button>`).join('')}</div>`}}
   if(decoOpen)h+=`<div class="grp selg decopal"><span class="lbl">Ajouter</span>${Object.entries(DECOS).map(([k,d])=>`<button data-deco="${k}" title="${d.n}">${decoSVG({deco:k,id:'p'+k,color:k==='tape'?'#d9a441':k==='corners'?'#1b1a1f':'#c8463d',text:'JEJU / 08.10'})}<span>${d.n}</span></button>`).join('')}</div>`;
@@ -1271,7 +1282,9 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
     {let want=cyc[c++%cyc.length];const jj=pages.length,fp=jj>=2&&jj%2===0?pages[jj-1]:null,FM=new Set(fp?fp.slots.map(s=>s.pid&&byId(s.pid)).filter(Boolean).map(q=>M.get(q)).filter(v=>v!=null):[]);
       let k0=0;for(let j=0;j<Math.min(RS.length,10);j++){const q=RS[j];if((q.co||co)!==co||(cty(q)&&pl&&cty(q)!==pl))break;if(!FM.has(M.get(q))){k0=j;break}}
       let left=0;for(const q of RS){if((q.co||co)!==co||(cty(q)&&pl&&cty(q)!==pl))break;left++}
+      if(want===4&&RS.slice(0,4).filter(q=>q.h>q.w).length>=3)want=3; // quatre photos en hauteur ne tiennent pas sans être coupées
       if(left-want===1)want=want<4?want+1:want-1; // sinon il resterait une photo seule sur sa page
+      if(want===4&&RS.slice(0,4).filter(q=>q.h>q.w).length>=3)want=left===4?2:3;
       if(want===1){let bv=-9;for(let j=0;j<Math.min(left,8);j++){const q=RS[j],e=effC(q);if(e&&pl&&e!==pl)continue;const v=beauty(q)-(FM.has(M.get(q))?.5:0);if(v>bv){bv=v;k0=j}}} // pleine page : la plus belle du lieu (jamais une photo d'un autre lieu)
       const grp=[RS.splice(k0,1)[0]],ok=q=>(q.co||co)===co&&(!cty(q)||!pl||cty(q)===pl);
       const pick=f=>{for(let j=0;j<Math.min(RS.length,14);j++){const q=RS[j];if(!ok(q))return -1;if(f(q))return j}return -1};
@@ -1279,7 +1292,7 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       {let rem=0;for(const q of RS){if(!ok(q))break;rem++}if(rem===1&&grp.length<4)grp.push(RS.splice(0,1)[0])} // la dernière photo du lieu ne reste pas seule
       grp.sort((a,b)=>a.date-b.date);
       const n=grp.length,lay0=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
-      const ppn=planPlaceFor(grp,al),fit=fitLayout(grp,!!ppn)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0])pg.texts[0].text=ppn}
+      const ppn=planPlaceFor(grp,al),fit=fitLayout(grp,!!ppn||c%2===0)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0]){pg.texts[0].text=ppn;pg.texts[0].auto=1}}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
    pages.push(bk0||backPage(ps,bkUse))}al.polished=POLISH_VER;
@@ -2557,7 +2570,7 @@ $('#v-alb').addEventListener('input',e=>{const t=e.target;
   if(tx&&t.id==='tcol'){tx.color=t.value;if(tx.deco)redrawDeco(tx);else el.style.color=t.value;return save()}
   if(tx&&t.id==='dtext'){tx.text=t.value;redrawDeco(tx);return save()}
   if(t.id==='fxsel'&&sel&&sel.type==='slot'){const s=pg.slots[sel.i];if(s){s.fx=t.value||undefined;const im=$(`#stage .slot[data-i="${sel.i}"] img`);if(im)im.className=s.fx?'fx-'+s.fx:'';changed()}return}
-  const te=t.closest('.tx');if(te){kb.seq=[];kb.base=null;const w=te.closest('.txw'),x=pg.texts.find(y=>y.id===w.dataset.t);if(x){x.text=te.innerText.replace(/\n$/,'');save()}}});
+  const te=t.closest('.tx');if(te){kb.seq=[];kb.base=null;const w=te.closest('.txw'),x=pg.texts.find(y=>y.id===w.dataset.t);if(x){x.text=te.innerText.replace(/\n$/,'');delete x.auto;save()}}});
 $('#v-alb').addEventListener('submit',e=>{if(e.target.id!=='custalb')return;e.preventDefault();const f=e.target,v=k=>f.elements[k].value;
   const pd=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d).getTime()};let from=pd(v('a')),to=pd(v('b'))+864e5;if(to<=from)[from,to]=[pd(v('b')),pd(v('a'))+864e5];
   const a={id:uid(),name:v('n').trim()||'Nouvel album',format:AL().format,pages:[],ord:Date.now(),trip:{from,to},dedic:v('d').trim()};S.albums.push(a);S.cur=a.id;pi=0;sel=null;tAll=false;custOpen=false;
