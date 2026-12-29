@@ -1041,7 +1041,7 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=3;
+const POLISH_VER=4;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
 function placeLoc(pg){const t=pg.texts.find(t=>t.loc),r=L[pg.layout]&&L[pg.layout].r;if(!t||!r||!r.length)return;let k=0;r.forEach((q,i)=>{if(q[2]*q[3]>r[k][2]*r[k][3])k=i});const q=r[k];Object.assign(t,{x:q[0]+1.5,y:q[1]+q[3]-6,w:q[2]-3})}
 async function locTags(al){let n=0;for(let i=1;i<al.pages.length;i++){const g=al.pages[i];if(g.back||g.chap||g.isTitle||g.tripMap||g.layout==='full'||!L[g.layout]||!L[g.layout].r.length)continue;
@@ -1083,6 +1083,11 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
     if(!bk){bk=backPage(pool,bkP);P.push(bk)}
     else{const t0=bk.texts[0],ko=bk.texts.find(t=>t.ko);bk.layout='full';bk.autoBack=1;bk.slots=[{pid:bkP.id,z:1,ox:.5,oy:.5}];if(t0)Object.assign(t0,{x:8,y:82,w:84,color:'#ffffff',sh:1});if(ko)Object.assign(ko,{x:8,y:89,w:84,color:'#ffffff',sh:1})}
     done.push('un vrai dos avec une photo')}
+  // 3a. une ville qui revient plus tard (la dernière page de Tokyo…) : ses pages rejoignent le chapitre de la même ville
+  const endCh=k=>{let e=k+1;while(e<P.length&&!P[e].chap&&!P[e].isTitle&&!P[e].back&&!P[e].texts.some(t=>t.letter))e++;return e};let moved=0;
+  for(let i=1;i<P.length;i++){const g=P[i];if(!g.chap)continue;const fi=P.findIndex((x,j)=>j<i&&x.chap===g.chap);if(fi<0)continue;const j=endCh(i),body=P.slice(i+1,j);if(body.length>3)continue;
+    const e=endCh(fi);P.splice(i,j-i);P.splice(e,0,...body);moved+=body.length;i=e+body.length-1}
+  if(moved)done.push(`${moved>1?moved+' pages':'la page'} de fin de voyage remise${moved>1?'s':''} dans le chapitre de sa ville`);
   // 3. un chapitre (ville) d'une ou deux photos : on enlève sa page de titre et ses photos rejoignent la page d'avant
   let merged=0;
   for(let i=1;i<P.length;i++){const g=P[i];if(!g.chap||g.isTitle)continue;let j=i+1;while(j<P.length&&!P[j].chap&&!P[j].isTitle&&!P[j].back&&!P[j].texts.some(t=>t.letter))j++;
@@ -1105,8 +1110,11 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
     g.slots.forEach((x,j)=>{if(x.pid&&autoFramed(x)){const o=[x.ox,x.oy];frameSlot(g,j);x.af=1;if(o[0]!==x.ox||o[1]!==x.oy)nFr++}})}
   [P[0],P.find(g=>g.back)].forEach(g=>{if(g&&g.layout==='full'&&g.slots[0]&&autoFramed(g.slots[0])&&!byId(g.slots[0].pid)?.map){frameSlot(g,0);g.slots[0].af=1}});
   if(nLay||nFr)done.push(`photos recadrées et agrandies (${nLay} page${nLay>1?'s':''} réorganisée${nLay>1?'s':''}, légendes vides enlevées)`);
+  // la carte du voyage est redessinée : sans les escales d'un autre pays, avec des noms qui ne se chevauchent pas
+  const tmI=P.findIndex((g,i)=>i>0&&!g.back&&!g.chap&&(g.tripMap||g.layout==='full'&&g.slots.some(x=>byId(x.pid)&&byId(x.pid).map)&&g.texts.some(t=>t.text==='Notre voyage')));
+  if(tmI>0&&!CL){P.splice(tmI,1);done.push('la carte du voyage redessinée (noms lisibles, sans les escales)')}
   const needMaps=!CL&&(P.some(g=>g.chap&&g.layout==='text')||!hasTripMap(al));done.push((needMaps?'les cartes avec les points de tes photos et ':'')+'le lieu écrit en petit sur les photos (ça se remplit dans la minute)');
-  al.polished=POLISH_VER;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();afterBuild(al,6000);if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
+  al.polished=POLISH_VER;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();afterBuild(al,6000,true);if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
   toast(done.length?'C\'est fait : '+done.join(', ')+'. Tes légendes écrites n\'ont pas bougé'+(nBad||nDup?' ; les photos retirées restent dans « Pas encore placées ».':'.'):'Rien à changer : la couverture est déjà la plus belle (ou choisie par toi).','Annuler',()=>{al.pages=old;delete al.polished;pi=0;sel=null;renderAlbum();changed()})}
 async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&!x.loc&&x.text.trim()));
   const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));if(!chosen.length)return autofill();
@@ -1235,7 +1243,7 @@ function coverIdeas(pg){const al=AL(),cur=new Set(pg.slots.map(x=>x.pid)),ch=S.p
 async function autofill(){const al=AL(),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));await scoreSet(ch);await descSet(ch);await profSet(ch);const r=autofill0();afterBuild(al);return r}
 // cartes : la carte du voyage avec tous les points, et une carte par étape
 const hasTripMap=al=>al.pages.some((g,i)=>i>0&&!g.back&&!g.chap&&(g.tripMap||g.layout==='full'&&g.slots.some(x=>byId(x.pid)&&byId(x.pid).map)));
-function afterBuild(al,wait){if(CL){setTimeout(()=>locTags(al).catch(()=>{}),wait||400);return}setTimeout(async()=>{try{if(al.pages.some(p=>p.chap&&p.layout==='text'))await chapterMaps(al,true);if(!hasTripMap(al)&&al.pages.length>3)await makeMapPage({quiet:1,al})}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
+function afterBuild(al,wait,force){if(CL){setTimeout(()=>locTags(al).catch(()=>{}),wait||400);return}setTimeout(async()=>{try{if(al.pages.some(p=>p.chap&&(force||p.layout==='text')))await chapterMaps(al,true);if(!hasTripMap(al)&&al.pages.length>3)await makeMapPage({quiet:1,al})}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
@@ -1247,7 +1255,10 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
   const bkUse=!pages.some(p=>p.back)&&bkP&&ps.includes(bkP)&&ps.length>6?bkP:null;if(bkUse)ps.splice(ps.indexOf(bkUse),1);
   const GP=S.photos.filter(p=>cityOf(p)).sort((a,b)=>a.date-b.date),near=p=>{let lo=0,hi=GP.length-1;if(hi<0)return null;while(lo<hi){const m=(lo+hi)>>1;if(GP[m].date<p.date)lo=m+1;else hi=m}const a=GP[lo],b=GP[lo-1];return b&&Math.abs(b.date-p.date)<Math.abs(a.date-p.date)?b:a};
-  const effC=p=>cityOf(p)||((near(p)||{}).pl||'').replace(/^Près de /,''),CC={};ps.forEach(p=>{const v=effC(p);if(v)CC[v]=(CC[v]||0)+1});const CT=new Map();{const runs=[];ps.forEach(p=>{const e=effC(p),v=e&&CC[e]>=2?e:'',r=runs[runs.length-1];if(r&&r.v===v)r.ps.push(p);else runs.push({v,ps:[p]})});
+  const effC=p=>cityOf(p)||((near(p)||{}).pl||'').replace(/^Près de /,''),CC={};ps.forEach(p=>{const v=effC(p);if(v)CC[v]=(CC[v]||0)+1});const CT=new Map();{let runs=[];ps.forEach(p=>{const e=effC(p),v=e&&CC[e]>=2?e:'',r=runs[runs.length-1];if(r&&r.v===v)r.ps.push(p);else runs.push({v,ps:[p]})});
+    // une ville où tu reviens à la fin (Tokyo…) : ces photos rejoignent son chapitre au lieu d'en ouvrir un nouveau
+    {const first=new Map(),keep=[];runs.forEach(r=>{const f=r.v&&first.get(r.v);if(f&&r.ps.length<=8&&(r.ps[0].co||'')===(f.ps[0].co||''))f.ps.push(...r.ps);else{if(r.v&&!first.has(r.v))first.set(r.v,r);keep.push(r)}});
+     runs=keep.reduce((A,r)=>{const l=A[A.length-1];if(l&&l.v===r.v)l.ps.push(...r.ps);else A.push(r);return A},[]);ps=runs.flatMap(r=>r.ps)}
     // un lieu qui ne revient que pour 1 ou 2 photos (la dernière photo à Tokyo…) rejoint le lieu d'à côté : pas de chapitre pour une photo seule
     if(runs.length>1)for(let it=0;it<3;it++)runs.forEach((r,i)=>{if(r.ps.length<3){const nb=runs[i-1]||runs[i+1];if(nb)r.v=nb.v}});runs.forEach(r=>r.ps.forEach(p=>CT.set(p,r.v)))}
   const cty=p=>CT.get(p)||'';
@@ -1372,10 +1383,12 @@ function openCheck(){const r=checkAlbum();r.push({lvl:'info',msg:'Pour repérer 
 $('#chk').addEventListener('click',e=>{if(e.target.id==='chk'||e.target.id==='chkx'){$('#chk').hidden=true;return}const b=e.target.closest('[data-chkgo]');if(b){pi=+b.dataset.chkgo;sel=null;$('#chk').hidden=true;setTab('alb')}});
 
 /* ---------- carte du voyage ---------- */
+// les points d'un autre pays qui ne comptent presque pas (une escale à Incheon…) ne sont pas sur la carte : sinon elle dézoome et les noms se chevauchent
+function mainPts(pts){const n={};pts.forEach(p=>{if(p.co)n[p.co]=(n[p.co]||0)+1});const tot=Object.values(n).reduce((a,b)=>a+b,0);if(!tot)return pts;return pts.filter(p=>!p.co||n[p.co]/tot>=.1)}
 const merc=(lat,lon,z)=>{const s=512*2**z,sn=Math.sin(lat*Math.PI/180);return[(lon+180)/360*s,(.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s]};
 async function makeMapPage(o){o=o||{};if(CL)return o.quiet||toast('La page carte se crée sur la version GitHub du site.');const al=o.al||AL(),used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
   if(!used.length)return o.quiet||toast('Ajoute d\'abord des photos à l\'album.');const[from,to]=tripRange(al,used);
-  const pts=S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to).sort((a,b)=>a.date-b.date);if(!pts.length)return o.quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
+  const pts=mainPts(S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to)).sort((a,b)=>a.date-b.date);if(!pts.length)return o.quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
   toast('Je dessine la carte…');
   const[W,H]=dims(),sc=2400/Math.max(W,H),CW=Math.round(W*sc),CH=Math.round(H*sc),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
   const km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57),spots=[];pts.forEach(p=>{if(!spots.some(s=>km(s,p)<1.2))spots.push({lat:p.lat,lon:p.lon})});
@@ -1394,10 +1407,18 @@ async function makeMapPage(o){o=o||{};if(CL)return o.quiet||toast('La page carte
   if(seq.length>1){x.strokeStyle=acc;x.lineWidth=3.2*u;x.setLineDash([10*u,9*u]);x.beginPath();seq.forEach((s,i)=>{const[a,b]=P(s.lat,s.lon);if(!i)x.moveTo(a,b);else{const[p0,p1]=P(seq[i-1].lat,seq[i-1].lon),mx=(p0+a)/2,my=(p1+b)/2-Math.hypot(a-p0,b-p1)*.18;x.quadraticCurveTo(mx,my,a,b)}});x.stroke();x.setLineDash([])}
   spots.forEach(s=>{const[a,b]=P(s.lat,s.lon);x.beginPath();x.arc(a,b,3.6*u,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=1.8*u;x.strokeStyle=acc;x.stroke()});
   try{await document.fonts.load(`700 ${40*u}px "Caveat"`,'Séoul');await document.fonts.load(`${26*u}px "Gaegu"`,'서울')}catch(e){}
-  const done=new Set();seq.forEach(s=>{const[a,b]=P(s.lat,s.lon);x.beginPath();x.arc(a,b,9*u,0,7);x.fillStyle=acc;x.fill();x.lineWidth=3*u;x.strokeStyle='#fff';x.stroke();
-    if(done.has(s.k))return;done.add(s.k);const right=a<CW*.72,lx=a+(right?16:-16)*u;x.textAlign=right?'left':'right';x.textBaseline='alphabetic';
-    x.font=`700 ${42*u}px "Caveat"`;x.lineWidth=7*u;x.strokeStyle='rgba(255,255,255,.95)';x.strokeText(s.k,lx,b+4*u);x.fillStyle='#1b1a1f';x.fillText(s.k,lx,b+4*u);
-    if(KOC[s.k]){x.font=`${26*u}px "Gaegu"`;x.strokeText(KOC[s.k],lx,b+32*u);x.fillStyle='#5b5866';x.fillText(KOC[s.k],lx,b+32*u)}});
+  const dots=[],done=new Set();seq.forEach(s=>{const[a,b]=P(s.lat,s.lon);dots.push([a,b]);x.beginPath();x.arc(a,b,9*u,0,7);x.fillStyle=acc;x.fill();x.lineWidth=3*u;x.strokeStyle='#fff';x.stroke()});
+  const labs=seq.filter(s=>!done.has(s.k)&&done.add(s.k)),boxes=[],hit=(A,B)=>Math.max(0,Math.min(A.x+A.w,B.x+B.w)-Math.max(A.x,B.x))*Math.max(0,Math.min(A.y+A.h,B.y+B.h)-Math.max(A.y,B.y));
+  const DIR=[[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1],[0,-1],[0,1]];
+  for(const s of labs){const[a,b]=P(s.lat,s.lon),ko=KOC[s.k];x.font=`700 ${42*u}px "Caveat"`;let W=x.measureText(s.k).width;if(ko){x.font=`${26*u}px "Gaegu"`;W=Math.max(W,x.measureText(ko).width)}W+=8*u;const H=(ko?70:46)*u;
+    let best=null,bc=Infinity;
+    for(const r of [0,40*u,90*u,150*u,220*u]){for(const[cx,cy]of DIR){const n=Math.hypot(cx,cy),ux=cx/n,uy=cy/n,mx=a+ux*(W/2+14*u+r)+(cy&&!cx?0:0),my=b+uy*(H/2+10*u+r),bx={x:mx-W/2,y:my-H/2,w:W,h:H};
+        let cost=r*.02;if(bx.x<CW*.03||bx.x+bx.w>CW*.97||bx.y<top*1.05||bx.y+bx.h>CH-bot)cost+=1e6;boxes.forEach(B=>cost+=hit(bx,B)*10);dots.forEach(([da,db])=>cost+=hit(bx,{x:da-11*u,y:db-11*u,w:22*u,h:22*u})*10);
+        if(cost<bc){bc=cost;best={bx,r}}}if(bc<1)break}
+    const{bx,r}=best;boxes.push(bx);
+    if(r>0){const tx=Math.max(bx.x,Math.min(a,bx.x+bx.w)),ty=Math.max(bx.y,Math.min(b,bx.y+bx.h));x.beginPath();x.moveTo(a,b);x.lineTo(tx,ty);x.lineWidth=2*u;x.strokeStyle='rgba(27,26,31,.55)';x.stroke()}
+    x.textAlign='left';x.textBaseline='alphabetic';const lx=bx.x+4*u;x.font=`700 ${42*u}px "Caveat"`;x.lineWidth=7*u;x.strokeStyle='rgba(255,255,255,.95)';x.strokeText(s.k,lx,bx.y+38*u);x.fillStyle='#1b1a1f';x.fillText(s.k,lx,bx.y+38*u);
+    if(ko){x.font=`${26*u}px "Gaegu"`;x.strokeText(ko,lx,bx.y+64*u);x.fillStyle='#5b5866';x.fillText(ko,lx,bx.y+64*u)}}
   x.font=`${13*u}px system-ui,sans-serif`;x.textAlign='right';x.textBaseline='bottom';x.fillStyle='rgba(60,60,70,.75)';x.fillText(tainted?'':'Fond de carte © Esri',CW-10*u,CH-8*u);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!blob)return toast('La carte n\'a pas pu être créée.');
   const id=uid(),ph={id,name:'carte-'+id+'.jpg',size:blob.size,date:from,w:CW,h:CH,map:1};await putBlob(id+'f',blob);await putBlob(id+'t',await scaleTo(await createImageBitmap(blob),500,.85));
@@ -1547,7 +1568,7 @@ async function cityMapBlob(city,cpts,allPts,CW,CH){const c=document.createElemen
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return{blob,ok:!m.tainted&&m.got>0}}
 const isChap=pg=>pg&&!pg.back&&pg.texts[0]&&(pg.chap||(pg.layout==='text'&&!pg.texts.some(t=>t.letter)&&KOC[String(pg.texts[0].text).trim()]&&!String(pg.texts[0].text).includes('\n')));
 async function chapterMaps(al,quiet){if(CL)return quiet||toast('Les cartes des étapes se créent sur la version GitHub du site.');al=al||AL();const used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
-  if(!used.length)return;const[from,to]=tripRange(al,used),allPts=S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to);if(!allPts.length)return quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
+  if(!used.length)return;const[from,to]=tripRange(al,used),allPts=mainPts(S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to));if(!allPts.length)return quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
   const chaps=al.pages.filter(isChap);if(!chaps.length)return quiet||toast('Pas de page de chapitre (ville) dans cet album.');const[W,H]=dims(),r=L.chap.r[0],CW=2000,CH=Math.round(CW*(r[3]/100*H)/(r[2]/100*W));let n=0,bad=0;
   for(const pg of chaps){const city=pg.chap||String(pg.texts[0].text).trim(),cp=allPts.filter(p=>cityOf(p)===city);if(!cp.length)continue;if(!quiet)toast(`Carte de ${city}… (${n+1}/${chaps.length})`);
     const{blob,ok}=await cityMapBlob(city,cp,allPts,CW,CH);if(!blob)continue;if(!ok)bad++;const id=uid();await putBlob(id+'f',blob);await putBlob(id+'t',await scaleTo(await createImageBitmap(blob),500,.85));
