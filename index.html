@@ -317,7 +317,7 @@ body.viewer>*:not(#viewer):not(#toast){display:none!important}#viewer{position:f
 #ctx button{min-height:36px;padding:0 10px}#ctx select,#abar select,#albsel,#newalb,#tplc,#ctx input[type=number]{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;font-size:15px}
 #ctx input[type=number]{width:70px}input[type=color]{width:36px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .selg{padding-left:14px;border-left:2px solid var(--acc)}
-button.lay{width:38px;padding:0;justify-content:center}.ico{position:relative;width:24px;height:24px;background:var(--bg);border:1px solid var(--line)}.ico i{position:absolute;background:var(--mute)}
+button.lay{width:38px;padding:0;justify-content:center}button.lay.made{width:auto;padding:0 10px 0 7px;gap:6px}button.lay.made b{font-weight:500;font-size:13px}.ico{position:relative;width:24px;height:24px;background:var(--bg);border:1px solid var(--line)}.ico i{position:absolute;background:var(--mute)}
 button.lay.on .ico{background:var(--panel)}.danger{color:var(--acc)}
 #stage{grid-column:2;grid-row:3;background:var(--desk);display:grid;place-items:center;overflow:hidden;position:relative;min-height:320px}
 .pg{position:relative;overflow:hidden;box-shadow:0 1px 2px #0002,0 12px 34px #0003;flex:none}
@@ -524,7 +524,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const PAGE={square:[210,210,'Carré 21 × 21 cm'],a4l:[297,210,'A4 paysage (29,7 × 21 cm)'],a4p:[210,297,'A4 portrait (21 × 29,7 cm)'],sq30:[300,300,'Grand carré 30 × 30 cm']};
 const g3=(90-5)/3;
-const L={
+const L0={
   full:{n:'Pleine page',r:[[0,0,100,100]]},
   solo:{n:'Une photo centrée',r:[[8,8,84,84]]},
   one:{n:'Une photo et une légende',r:[[8,7,84,72]],t:{x:8,y:84,w:84,size:18,font:DEFF,align:'center'}},
@@ -563,6 +563,9 @@ const L={
   three_pm_t:{n:'Deux en hauteur, une en largeur et une légende',r:[[20,3,28.5,38],[51.5,3,28.5,38],[20,44,60,45]],t:{x:8,y:91.5,w:84,size:15,font:DEFF,align:'center'}},
   four_l_t:{n:'Quatre en largeur et une légende',r:[[5,4,44,33],[51,4,44,33],[5,40,44,33],[51,40,44,33]],t:{x:8,y:79,w:84,size:18,font:DEFF,align:'center'}}
 };
+/* mise en page « sur mesure » : chaque case a la forme exacte de sa photo, le tout centré ; elle est décrite dans son nom, donc rien à enregistrer à part */
+const LMK=new Map(),parseM=k=>{const r=[],o={n:'Sur mesure',r,dyn:1};k.split('|').slice(1).forEach(s=>{if(s[0]==='t'){const[y,z]=s.slice(1).split(',').map(Number);o.t={x:8,y,w:84,size:z,font:DEFF,align:'center'}}else r.push(s.split(',').map(Number))});return o};
+const L=new Proxy(L0,{get:(t,k)=>typeof k==='string'&&k.startsWith('m|')?(LMK.get(k)||(LMK.set(k,parseM(k)),LMK.get(k))):t[k]});
 /* choisir la forme de page qui rogne le moins les photos, et mettre chaque photo dans la case qui lui va le mieux */
 const LAYC={1:['one_p','one_l','solo'],2:['two_p','two_l','two_m','two_v','two_h'],3:['three_p','three_m','three_pm','three','three_l'],4:['four_l','four_m','four_p','four'],6:['six']},LAYT={1:['one_p_t','one_l_t','one'],2:['two_p_t','two_l_t','two_m_t','two_v_t','two_h_t'],3:['three_t','three_m_t','three_pm_t','three_l_t'],4:['four_l_t','four_m_t','four_t'],6:['six_t']};
 const slotR=(lay,j)=>{const[W,H]=dims(),r=L[lay].r[j];return r[2]*W/(r[3]*H)},crop=(a,r)=>1-Math.min(a,r)/Math.max(a,r);
@@ -571,6 +574,61 @@ function fitLayout(ps,capt){const n=ps.length>4?6:ps.length,C=(capt?LAYT:LAYC)[n
   for(const lay of C){const k=L[lay].r.length;if(k<ps.length)continue;const sl=[...Array(k).keys()],ords=ps.length<=4?perms(ps):[ps.slice().sort((a,b)=>a.w/a.h-b.w/b.h)];
     for(const o of ords){const ss=ps.length<=4?sl:sl.slice().sort((x,y)=>slotR(lay,x)-slotR(lay,y));let loss=0;o.forEach((p,i)=>loss+=crop(p.w/p.h,slotR(lay,ss[i])));if(!best||loss<best.loss-1e-6)best={lay,loss,pl:o.map((p,i)=>[ss[i],p])}}}
   return best}
+/* sur mesure : on essaie toutes les façons de ranger les photos en lignes et en colonnes, chaque photo gardant sa forme (rien de coupé, au plus 5 % pour gagner de la place),
+   et on garde celle qui remplit le mieux la page, sans photo minuscule */
+const SHP={};
+function shapes(n){if(SHP[n])return SHP[n];
+  const comps=(s,hi)=>{if(s===hi)return[[]];const res=[];for(let e=s+1;e<=hi;e++)for(const r of comps(e,hi))res.push([[s,e],...r]);return res};
+  const gen=(lo,hi,d)=>{if(hi-lo===1)return[lo];const out=[];
+    for(const c of comps(lo,hi)){if(c.length<2)continue;let acc=[[]];for(const[a,b]of c){const subs=b-a===1?[a]:gen(a,b,d==='r'?'c':'r'),nx=[];for(const x of acc)for(const y of subs)nx.push([...x,y]);acc=nx}acc.forEach(ch=>out.push({d,ch}))}
+    return out};
+  return SHP[n]=n===1?[0]:gen(0,n,'r').concat(gen(0,n,'c'))}
+function evalN(nd,A,g){if(typeof nd==='number')return[A[nd],0];const cs=nd.ch.map(c=>evalN(c,A,g)),k=cs.length;
+  if(nd.d==='r'){let a=0,b=g*(k-1);for(const[x,y]of cs){a+=x;b+=y}return[a,b]}
+  let si=0,sb=0;for(const[x,y]of cs){si+=1/x;sb+=y/x}const a=1/si;return[a,a*(sb-g*(k-1))]}
+function placeN(nd,A,g,x,y,w,h,out){if(typeof nd==='number'){out[nd]=[x,y,w,h];return}const cs=nd.ch.map(c=>evalN(c,A,g));
+  if(nd.d==='r'){let cx=x;nd.ch.forEach((c,i)=>{const cw=cs[i][0]*h+cs[i][1];placeN(c,A,g,cx,y,cw,h,out);cx+=cw+g})}
+  else{let cy=y;nd.ch.forEach((c,i)=>{const chh=(w-cs[i][1])/cs[i][0];placeN(c,A,g,x,cy,w,chh,out);cy+=chh+g})}}
+function uperms(keys){const n=keys.length,out=[],cur=[],used=Array(n).fill(false);
+  const rec=()=>{if(cur.length===n){out.push(cur.slice());return}const seen=new Set();for(let i=0;i<n;i++){if(used[i]||seen.has(keys[i]))continue;
+    let ok=true;for(let j=0;j<i;j++)if(!used[j]&&keys[j]===keys[i]){ok=false;break} // à forme égale, on garde l'ordre des dates
+    if(!ok)continue;seen.add(keys[i]);used[i]=true;cur.push(i);rec();cur.pop();used[i]=false}};rec();return out}
+const MADE=new Map();
+function madeLayout(ps,capt,mir){const n=ps.length;if(!n||n>6)return null;const[W,H]=dims(),ck=W+'x'+H+(capt?'t':'')+(mir?'m':'')+ps.map(p=>p.id+'.'+p.w+'.'+p.h).join(',');if(MADE.has(ck))return MADE.get(ck);
+  const u=Math.min(W,H)/210,m=10*u,g=5*u,cg=3.5*u,chh=7.5*u,bw=W-2*m,bh=H-2*m-(capt?cg+chh:0),A0=ps.map(p=>p.w&&p.h?p.w/p.h:4/3),Ab=bw*bh;
+  let best=null;
+  for(const pm of uperms(A0.map(a=>Math.round(a*20))))for(const s of n>4?[1]:[1,1.05,1/1.05])for(const nd of shapes(n)){const A=pm.map(i=>A0[i]*s),[al,be]=evalN(nd,A,g);
+    let h=Math.min(bh,(bw-be)/al),w=al*h+be;if(!(h>0&&w>0))continue;const out=[];placeN(nd,A,g,0,0,w,h,out);let area=0,mn=1e9,bad=false;
+    for(const r of out){if(!(r[2]>0&&r[3]>0)){bad=true;break}area+=r[2]*r[3];mn=Math.min(mn,r[2]*r[3])}if(bad)continue;
+    let inv=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(pm[i]>pm[j])inv++;
+    const fill=area/Ab,small=mn/Ab,sc=fill-(small<.09?(.09-small)*6:0)-(s===1?0:.025)-.002*inv;
+    if(!best||sc>best.sc+1e-9)best={sc,fill,out,pm,w,h}}
+  if(!best){MADE.set(ck,null);return null}
+  const{out,pm,w,h}=best,GH=h+(capt?cg+chh:0),x0=(W-w)/2,y0=Math.max(m,(H-GH)/2),f1=v=>Math.round(v*10)/10;
+  const key='m|'+out.map(r=>[f1((mir?W-x0-r[0]-r[2]:x0+r[0])/W*100),f1((y0+r[1])/H*100),f1(r[2]/W*100),f1(r[3]/H*100)].join(',')).join('|')+(capt?'|t'+f1((y0+h+cg)/H*100)+',15':'');
+  const res={lay:key,loss:0,fill:best.fill,score:best.sc,pl:pm.map((i,j)=>[j,ps[i]])};MADE.set(ck,res);return res}
+/* répartir les photos d'un chapitre (dans l'ordre des dates) en un nombre de pages donné, pour que chaque page soit bien remplie */
+function regroup(ps,m,base){const n=ps.length;m=Math.min(m,n);if(m<1)return null;const bs=ps.map(beauty).sort((a,b)=>b-a),bt=bs[Math.floor(n*.15)]??9,V0={};
+  const val=(i,k,t)=>{const key=i+'_'+k+'_'+((base+t)%2);if(key in V0)return V0[key];const f=madeLayout(ps.slice(i,i+k),(base+t)%2===0,(base+t)%2===1);let v=f?f.score+({1:-.04,2:0,3:.03,4:0,5:-.07,6:-.12})[k]:-9;if(f&&k===1&&beauty(ps[i])>=bt)v+=.08;return V0[key]=v};
+  const solve=m=>{const D=[...Array(m+1)].map(()=>Array(n+1).fill(-1e9)),B=[...Array(m+1)].map(()=>Array(n+1).fill(0));D[0][0]=0;
+    for(let t=0;t<m;t++)for(let i=0;i<n;i++){if(D[t][i]<-1e8)continue;for(let k=1;k<=6&&i+k<=n;k++){if(n-i-k<m-t-1)break;const v=D[t][i]+val(i,k,t);if(v>D[t+1][i+k]){D[t+1][i+k]=v;B[t+1][i+k]=k}}}
+    if(D[m][n]<-1e8)return null;const gr=[];let i=n;for(let t=m;t>0;t--){const k=B[t][i];gr.unshift(ps.slice(i-k,i));i-=k}return{mean:D[m][n]/m,gr}};
+  // une page de moins si les photos y sont nettement mieux rangées (deux photos en hauteur côte à côte laissent la moitié de la page vide…)
+  let r=solve(m);const r0=m>1&&n<=4*(m-1)?solve(m-1):null;if(r0&&(!r||r0.mean>r.mean+.05))r=r0;if(!r)return null;
+  return r.gr.map((g,t)=>({ps:g,capt:(base+t)%2===0}))}
+function applyMade(g,fit){const l=L[fit.lay];g.layout=fit.lay;g.slots=l.r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});
+  const t0=capOf(g);if(l.t){if(t0)Object.assign(t0,{x:l.t.x,y:l.t.y,w:l.t.w,size:l.t.size});else ensureCap(g)}else if(t0&&(t0.auto||!t0.text.trim()))g.texts=g.texts.filter(t=>t!==t0);
+  g.slots.forEach((x,j)=>{if(x.pid){frameSlot(g,j);x.af=1}})}
+/* les pages de photos qu'on peut refaire sans rien perdre (pas de légende écrite par toi, pas de photo recadrée à la main) sont regroupées chapitre par chapitre */
+const phPage=g=>g&&!g.back&&!g.chap&&!g.isTitle&&!g.tripMap&&g.layout!=='full'&&g.layout!=='text'&&g.slots.some(x=>x.pid&&byId(x.pid)),
+  freePage=g=>phPage(g)&&!g.slots.some(x=>x.pid&&byId(x.pid)&&(byId(x.pid).map||!autoFramed(x)))&&!g.texts.some(t=>t.letter||(!t.ko&&!t.loc&&!t.auto&&!t.deco&&t.text.trim()));
+function reflowFree(P,from){let pc=0,i=1;const done=new Set();
+  while(i<P.length){const g=P[i];if(!phPage(g)){i++;continue}if(i<(from||1)||!freePage(g)){pc++;i++;continue}
+    let j=i;while(j<P.length&&freePage(P[j]))j++;const run=P.slice(i,j),phs=run.flatMap(x=>x.slots.map(s=>byId(s.pid)).filter(Boolean)).sort((a,b)=>a.date-b.date),gr=regroup(phs,run.length,pc);
+    if(gr&&gr.length<=run.length&&gr.every(G=>madeLayout(G.ps,G.capt,!G.capt))){gr.forEach((G,t)=>{applyMade(run[t],madeLayout(G.ps,G.capt,!G.capt));done.add(run[t])});
+      if(gr.length<run.length){P.splice(i+gr.length,run.length-gr.length);done.dropped=(done.dropped||0)+run.length-gr.length;j=i+gr.length}}
+    pc+=j-i;i=j}
+  return done}
 /* cadrage : on garde la partie la plus riche de la photo (bâtiment, visages…) plutôt que le ciel ou le sol */
 const PROF=new Map();
 async function profSet(list){let k=0;await Promise.all([0,1,2,3].map(async()=>{while(k<list.length){const p=list[k++],key=p.id+'|'+(p.rv||0);if(PROF.has(key)||p.map)continue;
@@ -1055,11 +1113,11 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=6;
+const POLISH_VER=7;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
 // le lieu et la date dans la légende de la page (comme l'album d'avant) ; les pages sans légende restent sans texte
 const capOf=g=>g.texts.find(t=>!t.ko&&!t.loc&&!t.letter&&!t.deco),hasBand=g=>!!(L[g.layout]&&L[g.layout].t);
-function ensureCap(g){if(!hasBand(g))return null;let t=capOf(g);if(!t){t={id:uid(),...L[g.layout].t,text:''};g.texts.unshift(t)}return t}
+function ensureCap(g){if(!hasBand(g))return null;let t=capOf(g);if(!t){t={id:uid(),...L[g.layout].t,color:'#1b1a1f',text:''};g.texts.unshift(t)}return t}
 async function locTags(al){let n=0;for(let i=1;i<al.pages.length;i++){const g=al.pages[i];if(g.back||g.chap||g.isTitle||g.tripMap||g.layout==='full'||!L[g.layout]||!L[g.layout].r.length)continue;
     g.texts=g.texts.filter(t=>!t.loc);const t=ensureCap(g);if(!t||t.text.trim()&&!t.auto)continue;
     const ps=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)continue;
@@ -1118,15 +1176,17 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   for(let i=2;i<P.length;i++){const g=P[i],pv=P[i-1];if(nPh(g)!==1||g.slots.length!==1||!brk(P[i+1])||brk(pv)||i-1<1)continue;const pp=pv.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map),ph=byId(g.slots[0].pid);
     if(!pp.length||pp.length>3||g.texts.some(t=>!t.ko&&t.text.trim())||pv.texts.some(t=>!t.ko&&t.text.trim()))continue;const all=pp.concat([ph]).sort((a,b)=>a.date-b.date);pv.layout=layFor(all);pv.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1);merged++;i--}
   if(merged)done.push(`${merged>1?merged+' photos seules regroupées':'une photo seule regroupée'} avec la page d'avant`);
-  // 5. photos entières : chaque page prend la forme qui va à ses photos ; une page sur deux garde sa légende, comme avant (le lieu y est écrit)
-  let nLay=0,nFr=0,k5=0;
-  for(let i=1;i<P.length;i++){const g=P[i];if(g.back||g.chap||g.isTitle||g.tripMap||!L[g.layout]||!L[g.layout].r.length)continue;const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||ph.length!==g.slots.filter(x=>x.pid).length)continue;
-    const words=g.texts.some(t=>!t.ko&&!t.loc&&!t.letter&&!t.auto&&t.text.trim()),fixed=g.slots.some(x=>x.pid&&!autoFramed(x)),wantT=words||hasBand(g)||(al.polished||0)>=3&&k5%2===0;k5++;
-    if(!fixed&&!g.texts.some(t=>t.letter)){const fit=fitLayout(ph,wantT);
+  // 4b. pages sur mesure : les photos de chaque chapitre sont réparties pour que chaque page soit bien remplie, chaque photo entière, la légende juste en dessous
+  const reflowed=reflowFree(P,1);
+  // 5. les autres pages (légende écrite par toi…) prennent aussi la forme sur mesure de leurs photos
+  let nLay=reflowed.size,nFr=0,k5=0;if(reflowed.dropped)done.push(`${reflowed.dropped} page${reflowed.dropped>1?'s':''} à moitié vide${reflowed.dropped>1?'s':''} en moins (leurs photos vont sur les pages d'à côté)`);
+  for(let i=1;i<P.length;i++){const g=P[i];if(reflowed.has(g)||g.back||g.chap||g.isTitle||g.tripMap||!L[g.layout]||!L[g.layout].r.length)continue;const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||ph.length!==g.slots.filter(x=>x.pid).length)continue;
+    const words=g.texts.some(t=>!t.ko&&!t.loc&&!t.letter&&!t.auto&&t.text.trim()),fixed=g.slots.some(x=>x.pid&&!autoFramed(x)),wantT=words||hasBand(g);k5++;
+    if(!fixed&&!g.texts.some(t=>t.letter)){const fit=madeLayout(ph,wantT)||fitLayout(ph,wantT);
       if(fit&&fit.lay!==g.layout){const t0=capOf(g),lt=L[fit.lay].t;if(t0&&lt)Object.assign(t0,{x:lt.x,y:lt.y,w:lt.w,size:lt.size});if(!lt)g.texts=g.texts.filter(t=>t.loc||t.ko||t.text.trim());g.layout=fit.lay;g.slots=L[fit.lay].r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});nLay++}}
     ensureCap(g);g.slots.forEach((x,j)=>{if(x.pid&&autoFramed(x)){const o=[x.ox,x.oy,x.z];frameSlot(g,j);x.af=1;if(o[0]!==x.ox||o[1]!==x.oy||o[2]!==x.z)nFr++}})}
   [P[0],P.find(g=>g.back)].forEach(g=>{if(g&&g.layout==='full'&&g.slots[0]&&autoFramed(g.slots[0])&&!byId(g.slots[0].pid)?.map){frameSlot(g,0);g.slots[0].af=1}});
-  if(nLay||nFr)done.push(`photos entières, plus aucune tronquée (${nLay} page${nLay>1?'s':''} réorganisée${nLay>1?'s':''}), avec une légende une page sur deux comme avant, où j'écris le lieu`);
+  if(nLay||nFr)done.push(`pages refaites sur mesure (${nLay} page${nLay>1?'s':''}) : photos entières et plus grandes, page bien remplie, légende juste sous les photos une page sur deux`);
   // la carte du voyage est redessinée : sans les escales d'un autre pays, avec des noms qui ne se chevauchent pas
   const tmI=P.findIndex((g,i)=>i>0&&!g.back&&!g.chap&&(g.tripMap||g.layout==='full'&&g.slots.some(x=>byId(x.pid)&&byId(x.pid).map)&&g.texts.some(t=>t.text==='Notre voyage')));
   if(tmI>0&&!CL){P.splice(tmI,1);done.push('la carte du voyage redessinée (noms lisibles, sans les escales)')}
@@ -1179,7 +1239,8 @@ function renderStage(){const st=$('#stage'),pg=curPage();
   const[W,H]=dims();stageK=Math.max(.3,Math.min((st.clientWidth-48)/W,(st.clientHeight-56)/H));
   st.innerHTML=pageHTML(pg,stageK,true);hydrate(st)}
 function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hidden=true;return}c.hidden=false;const n=AL().pages.length;
-  let h=`<div class="grp"><span class="lbl">Mise en page</span>${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
+  const isM=/^m\|/.test(pg.layout),canM=pg.slots.some(x=>x.pid&&byId(x.pid)&&!byId(x.pid).map);
+  let h=`<div class="grp"><span class="lbl">Mise en page</span>${canM?`<button class="lay made${isM?' on':''}" data-lay="made" title="Sur mesure : chaque photo entière, la page bien remplie" aria-label="Sur mesure">${isM?layIcon(pg.layout):'<span class="ico"><i style="left:8%;top:14%;width:38%;height:72%"></i><i style="left:52%;top:14%;width:40%;height:34%"></i><i style="left:52%;top:52%;width:40%;height:34%"></i></span>'}<b>Sur mesure</b></button>`:''}${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
   <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label>${BGS.map(([c,n])=>`<button class="bgsw" data-a="bgp" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')}</div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
   if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="0.4" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="repph" title="Retouchée ailleurs (ChatGPT, une autre app…) ? Choisis l'image retouchée : elle remplace celle-ci">⇄ Remplacer…</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
@@ -1229,7 +1290,8 @@ function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=
   if(i==null)i=sel&&sel.type==='slot'?sel.i:pg.slots.findIndex(s=>!s.pid);
   if(i==null||i<0||!pg.slots[i]){toast('Plus de place sur cette page : choisis un emplacement, change la mise en page ou ajoute une page.');return}
   pg.slots[i]={pid,z:1,ox:.5,oy:.5};delete pg.autoCov;delete pg.autoBack;if(pg.back)pg.manBack=1;else if(AL().pages[0]===pg&&pg.layout==='full')pg.manCov=1;{const ph=byId(pid);if(ph&&ph.st==='keep'&&!albSel(ph))ph.alb=true}sel={type:'slot',i};renderStage();renderCtx();changed()}
-function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
+function setLayout(k){if(k==='made'){const pg=curPage(),ph=pg.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map),capt=hasBand(pg)||pg.texts.some(t=>!t.ko&&!t.letter&&!t.deco&&t.text.trim()),fit=ph.length&&madeLayout(ph,capt);if(!fit)return toast('Mets d\'abord des photos sur la page.');applyMade(pg,fit);sel=null;renderStage();renderCtx();changed();return}
+  const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
   if(!l.t)pg.texts=pg.texts.filter(t=>t.text.trim());
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
   if(old.length>l.r.length)toast(`${old.length-l.r.length} photo(s) retirée(s) de cette page.`);sel=null;renderStage();renderCtx();changed()}
@@ -1299,10 +1361,10 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       {let rem=0;for(const q of RS){if(!ok(q))break;rem++}if(rem===1&&grp.length<4)grp.push(RS.splice(0,1)[0])} // la dernière photo du lieu ne reste pas seule
       grp.sort((a,b)=>a.date-b.date);
       const n=grp.length,lay0=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
-      const ppn=planPlaceFor(grp,al),fit=fitLayout(grp,!!ppn||c%2===0)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0]){pg.texts[0].text=ppn;pg.texts[0].auto=1}}
+      const ppn=planPlaceFor(grp,al),fit=madeLayout(grp,!!ppn||c%2===0)||fitLayout(grp,!!ppn||c%2===0)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0]){pg.texts[0].text=ppn;pg.texts[0].auto=1}}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
-   pages.push(bk0||backPage(ps,bkUse))}al.polished=POLISH_VER;
+   pages.push(bk0||backPage(ps,bkUse))}reflowFree(pages,Math.max(1,start));al.polished=POLISH_VER;
 
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(dupD.size?` ${dupD.size} photo${dupD.size>1?'s':''} trop ressemblante${dupD.size>1?'s':''} à une autre laissée${dupD.size>1?'s':''} de côté (dans « Pas encore placées »).`:'')+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
 
