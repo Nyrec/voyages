@@ -555,10 +555,16 @@ const L={
   two_l_t:{n:'Deux en largeur et une légende',r:[[23.35,3,53.3,40],[23.35,45.5,53.3,40]],t:{x:8,y:89,w:84,size:16,font:DEFF,align:'center'}},
   two_m_t:{n:'Une en hauteur, une en largeur et une légende',r:[[5,8,41,54.7],[49,18,46,34.5]],t:{x:8,y:70,w:84,size:18,font:DEFF,align:'center'}},
   three_l_t:{n:'Une large, deux petites et une légende',r:[[18,3,64,48],[5,54,43,32.3],[52,54,43,32.3]],t:{x:8,y:90,w:84,size:16,font:DEFF,align:'center'}},
+  four_m:{n:'Deux en hauteur, deux en largeur',r:[[5,6.7,31.4,41.8],[39.4,6.7,55.6,41.8],[5,51.5,55.6,41.8],[63.6,51.5,31.4,41.8]]},
+  four_m_t:{n:'Deux en hauteur, deux en largeur et une légende',r:[[5,3,31.4,41.8],[39.4,3,55.6,41.8],[5,47.8,55.6,41.8],[63.6,47.8,31.4,41.8]],t:{x:8,y:91.5,w:84,size:15,font:DEFF,align:'center'}},
+  three_m:{n:'Une en hauteur, deux en largeur',r:[[5,18.6,47.1,62.8],[55.1,18.6,39.9,29.9],[55.1,51.5,39.9,29.9]]},
+  three_m_t:{n:'Une en hauteur, deux en largeur et une légende',r:[[5,6,47.1,62.8],[55.1,6,39.9,29.9],[55.1,38.9,39.9,29.9]],t:{x:8,y:74,w:84,size:18,font:DEFF,align:'center'}},
+  three_pm:{n:'Deux en hauteur, une en largeur',r:[[20,7,28.5,38],[51.5,7,28.5,38],[20,48,60,45]]},
+  three_pm_t:{n:'Deux en hauteur, une en largeur et une légende',r:[[20,3,28.5,38],[51.5,3,28.5,38],[20,44,60,45]],t:{x:8,y:91.5,w:84,size:15,font:DEFF,align:'center'}},
   four_l_t:{n:'Quatre en largeur et une légende',r:[[5,4,44,33],[51,4,44,33],[5,40,44,33],[51,40,44,33]],t:{x:8,y:79,w:84,size:18,font:DEFF,align:'center'}}
 };
 /* choisir la forme de page qui rogne le moins les photos, et mettre chaque photo dans la case qui lui va le mieux */
-const LAYC={1:['one_p','one_l','solo'],2:['two_p','two_l','two_m','two_v','two_h'],3:['three_p','three','three_l'],4:['four_l','four_p','four'],6:['six']},LAYT={1:['one_p_t','one_l_t','one'],2:['two_p_t','two_l_t','two_m_t','two_v_t','two_h_t'],3:['three_t','three_l_t'],4:['four_l_t','four_t'],6:['six_t']};
+const LAYC={1:['one_p','one_l','solo'],2:['two_p','two_l','two_m','two_v','two_h'],3:['three_p','three_m','three_pm','three','three_l'],4:['four_l','four_m','four_p','four'],6:['six']},LAYT={1:['one_p_t','one_l_t','one'],2:['two_p_t','two_l_t','two_m_t','two_v_t','two_h_t'],3:['three_t','three_m_t','three_pm_t','three_l_t'],4:['four_l_t','four_m_t','four_t'],6:['six_t']};
 const slotR=(lay,j)=>{const[W,H]=dims(),r=L[lay].r[j];return r[2]*W/(r[3]*H)},crop=(a,r)=>1-Math.min(a,r)/Math.max(a,r);
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(q=>[x,...q]));
 function fitLayout(ps,capt){const n=ps.length>4?6:ps.length,C=(capt?LAYT:LAYC)[n]||LAYC[n]||['six'];let best=null;
@@ -575,7 +581,7 @@ function focusPt(p,r){const pr=PROF.get(p.id+'|'+(p.rv||0)),a=p.w/p.h;if(!pr||Ma
   const hz=a>r,f=hz?r/a:a/r,A=hz?pr.cx:pr.cy,N=A.length,w=Math.max(1,Math.round(f*N));if(w>=N)return[.5,.5];let best=0,bv=-1;
   for(let s0=0;s0+w<=N;s0++){let e=0;for(let i=s0;i<s0+w;i++)e+=A[i];const v=e*(1-.5*Math.abs((s0+w/2)/N-.5));if(v>bv){bv=v;best=s0}}const pos=best/(N-w);return hz?[pos,.5]:[.5,pos]}
 function frameSlot(pg,j){const x=pg.slots[j],p=x&&byId(x.pid);if(!p||p.map||!L[pg.layout]||!L[pg.layout].r[j])return;const r=slotR(pg.layout,j),a=p.w/p.h;
-  if(crop(a,r)>.08&&!pg.back&&!(pg===AL().pages[0])){x.z=Math.min(a/r,r/a);x.ox=x.oy=.5;x.fit=1;return}delete x.fit;const[ox,oy]=focusPt(p,r);x.z=1;x.ox=ox;x.oy=oy}
+  if(crop(a,r)>.12&&!pg.back&&!(pg===AL().pages[0])){x.z=Math.min(a/r,r/a);x.ox=x.oy=.5;x.fit=1;return}delete x.fit;const[ox,oy]=focusPt(p,r);x.z=1;x.ox=ox;x.oy=oy}
 const autoFramed=x=>x&&(x.af||x.z===1&&x.ox===.5&&x.oy===.5);
 const FONTS=[['Gowun Batang','Élégante (français + coréen)'],['Gowun Dodum','Simple (français + coréen)'],['Caveat','Manuscrite (penchée)'],['Gaegu','Coréen manuscrit'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
 
@@ -1049,16 +1055,16 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=5;
+const POLISH_VER=6;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
 // le lieu et la date dans la légende de la page (comme l'album d'avant) ; les pages sans légende restent sans texte
 const capOf=g=>g.texts.find(t=>!t.ko&&!t.loc&&!t.letter&&!t.deco),hasBand=g=>!!(L[g.layout]&&L[g.layout].t);
 function ensureCap(g){if(!hasBand(g))return null;let t=capOf(g);if(!t){t={id:uid(),...L[g.layout].t,text:''};g.texts.unshift(t)}return t}
 async function locTags(al){let n=0;for(let i=1;i<al.pages.length;i++){const g=al.pages[i];if(g.back||g.chap||g.isTitle||g.tripMap||g.layout==='full'||!L[g.layout]||!L[g.layout].r.length)continue;
-    const old=g.texts.filter(t=>t.loc);g.texts=g.texts.filter(t=>!t.loc);const t=ensureCap(g);if(!t||t.text.trim())continue;if(old[0]){t.text=old[0].text;t.auto=1;n++;continue}
+    g.texts=g.texts.filter(t=>!t.loc);const t=ensureCap(g);if(!t||t.text.trim()&&!t.auto)continue;
     const ps=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)continue;
-    const q=ps.slice().sort((a,b)=>a.date-b.date).find(p=>p.lat!=null);if(q){const k='s'+q.lat.toFixed(3)+','+q.lon.toFixed(3);if(geoCache[k]===undefined)await geoLookup(k,q.lat,q.lon)}
-    const txt=suggestFor(g);if(!txt||t.text.trim())continue;t.text=txt;t.auto=1;n++;if(n%6===0&&AL()===al)renderAlbum()}
+    const q=ps.slice().sort((a,b)=>a.date-b.date).find(p=>p.lat!=null);if(q){const k='c'+q.lat.toFixed(3)+','+q.lon.toFixed(3);if(geoCache[k]===undefined)await geoLookup(k,q.lat,q.lon)}
+    const txt=placeFor(g);if(!txt||t.text===txt||t.text.trim()&&!t.auto)continue;t.text=txt;t.auto=1;n++;if(n%6===0&&AL()===al)renderAlbum()}
   if(n){if(AL()===al)renderAlbum();changed()}return n}
 /* améliorer un album déjà fait, sans toucher aux autres pages ni aux légendes :
    la plus belle photo en couverture (sauf si tu l'as choisie toi-même), un vrai dos avec photo, et plus de chapitre pour une ou deux photos */
@@ -1288,7 +1294,8 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       if(want===1){let bv=-9;for(let j=0;j<Math.min(left,8);j++){const q=RS[j],e=effC(q);if(e&&pl&&e!==pl)continue;const v=beauty(q)-(FM.has(M.get(q))?.5:0);if(v>bv){bv=v;k0=j}}} // pleine page : la plus belle du lieu (jamais une photo d'un autre lieu)
       const grp=[RS.splice(k0,1)[0]],ok=q=>(q.co||co)===co&&(!cty(q)||!pl||cty(q)===pl);
       const pick=f=>{for(let j=0;j<Math.min(RS.length,14);j++){const q=RS[j];if(!ok(q))return -1;if(f(q))return j}return -1};
-      while(grp.length<want){let k=pick(q=>!grp.some(g=>M.get(g)===M.get(q))&&!FM.has(M.get(q)));if(k<0)k=pick(q=>!grp.some(g=>M.get(g)===M.get(q)));if(k<0)k=pick(q=>grp.every(g=>Math.abs(g.date-q.date)>18e4));if(k<0)break;grp.push(RS.splice(k,1)[0])}
+      const sameO=q=>(q.h>q.w)===(grp[0].h>grp[0].w);
+      while(grp.length<want){let k=pick(q=>sameO(q)&&!grp.some(g=>M.get(g)===M.get(q))&&!FM.has(M.get(q)));if(k<0)k=pick(q=>!grp.some(g=>M.get(g)===M.get(q))&&!FM.has(M.get(q)));if(k<0)k=pick(q=>!grp.some(g=>M.get(g)===M.get(q)));if(k<0)k=pick(q=>grp.every(g=>Math.abs(g.date-q.date)>18e4));if(k<0)break;grp.push(RS.splice(k,1)[0])}
       {let rem=0;for(const q of RS){if(!ok(q))break;rem++}if(rem===1&&grp.length<4)grp.push(RS.splice(0,1)[0])} // la dernière photo du lieu ne reste pas seule
       grp.sort((a,b)=>a.date-b.date);
       const n=grp.length,lay0=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
@@ -1508,8 +1515,12 @@ function burstKeep(){const p=byId(tri.cur);if(!p||!BURST||!BURST.ids.includes(p.
   toast(`Gardée, ${bs.length-1-keptF} autre${bs.length-1-keptF>1?'s':''} écartée${bs.length-1-keptF>1?'s':''}${keptF?` (${keptF} coup${keptF>1?'s':''} de cœur conservé${keptF>1?'s':''})`:''}. Z pour annuler.`)}
 
 /* ---------- légendes proposées ---------- */
-function geoLookup(k,lat,lon){return geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr,en&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{};
-  geoCache[k]=j.name||a.tourism||a.attraction||a.leisure||a.amenity||a.natural||a.beach||a.neighbourhood||a.suburb||a.quarter||a.village||a.town||'';try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}await sleep(1100)})}
+const latin=v=>v&&!/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(v)?v:'';
+function geoLookup(k,lat,lon){return geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&namedetails=1&accept-language=fr,en&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{},nd=j.namedetails||{};
+  const nm=latin(nd['name:fr'])||latin(nd['name:en'])||latin(nd['name:ja-Latn'])||latin(nd['name:ja_rm'])||latin(nd['name:ko-Latn'])||latin(j.name),good=['tourism','historic','leisure','natural','place'].includes(j.category)||j.category==='amenity'&&/place_of_worship|townhall|university|theatre|arts_centre|marketplace/.test(j.type||'');
+  geoCache[k]=(good&&nm)||latin(a.tourism)||latin(a.attraction)||latin(a.historic)||latin(a.leisure)||latin(a.park)||(nm&&!/^(shop|highway|building|office|railway)$/.test(j.category)?nm:'')||latin(a.neighbourhood)||latin(a.suburb)||latin(a.quarter)||'';try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}await sleep(1100)})}
+function placeFor(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return'';ps.sort((a,b)=>a.date-b.date);
+  const g=ps.find(p=>p.lat!=null),k=g&&('c'+g.lat.toFixed(3)+','+g.lon.toFixed(3)),poi=k&&geoCache[k]||'',city=cityOf(ps[0])||(g&&cityOf(g))||'';return planPlaceFor(ps,AL())||(poi&&poi!==city?poi:city)}
 function suggestFor(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return null;ps.sort((a,b)=>a.date-b.date);
   const g=ps.find(p=>p.lat!=null),k=g&&('s'+g.lat.toFixed(3)+','+g.lon.toFixed(3)),poi=k&&geoCache[k]||'';const city=cityOf(ps[0])||(g&&cityOf(g))||'';
   const d=new Date(ps[0].date),ds=d.getDate()+' '+d.toLocaleDateString('fr-FR',{month:'long'});const place=planPlaceFor(ps,AL())||(poi&&poi!==city?poi:city);
