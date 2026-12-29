@@ -595,7 +595,7 @@ function uperms(keys){const n=keys.length,out=[],cur=[],used=Array(n).fill(false
     if(!ok)continue;seen.add(keys[i]);used[i]=true;cur.push(i);rec();cur.pop();used[i]=false}};rec();return out}
 const MADE=new Map();
 function madeLayout(ps,capt,mir){const n=ps.length;if(!n||n>6)return null;const[W,H]=dims(),ck=W+'x'+H+(capt?'t':'')+(mir?'m':'')+ps.map(p=>p.id+'.'+p.w+'.'+p.h).join(',');if(MADE.has(ck))return MADE.get(ck);
-  const u=Math.min(W,H)/210,m=10*u,g=5*u,cg=3.5*u,chh=7.5*u,bw=W-2*m,bh=H-2*m-(capt?cg+chh:0),A0=ps.map(p=>p.w&&p.h?p.w/p.h:4/3),Ab=bw*bh;
+  const u=Math.min(W,H)/210,m=10*u,g=5*u,cg=3.5*u,chh=12.5*u,bw=W-2*m,bh=H-2*m-(capt?cg+chh:0),A0=ps.map(p=>p.w&&p.h?p.w/p.h:4/3),Ab=bw*bh;
   let best=null;
   for(const pm of uperms(A0.map(a=>Math.round(a*20))))for(const s of n>4?[1]:[1,1.05,1/1.05])for(const nd of shapes(n)){const A=pm.map(i=>A0[i]*s),[al,be]=evalN(nd,A,g);
     let h=Math.min(bh,(bw-be)/al),w=al*h+be;if(!(h>0&&w>0))continue;const out=[];placeN(nd,A,g,0,0,w,h,out);let area=0,mn=1e9,bad=false;
@@ -605,7 +605,7 @@ function madeLayout(ps,capt,mir){const n=ps.length;if(!n||n>6)return null;const[
     if(!best||sc>best.sc+1e-9)best={sc,fill,out,pm,w,h}}
   if(!best){MADE.set(ck,null);return null}
   const{out,pm,w,h}=best,GH=h+(capt?cg+chh:0),x0=(W-w)/2,y0=Math.max(m,(H-GH)/2),f1=v=>Math.round(v*10)/10;
-  const key='m|'+out.map(r=>[f1((mir?W-x0-r[0]-r[2]:x0+r[0])/W*100),f1((y0+r[1])/H*100),f1(r[2]/W*100),f1(r[3]/H*100)].join(',')).join('|')+(capt?'|t'+f1((y0+h+cg)/H*100)+',15':'');
+  const key='m|'+out.map(r=>[f1((mir?W-x0-r[0]-r[2]:x0+r[0])/W*100),f1((y0+r[1])/H*100),f1(r[2]/W*100),f1(r[3]/H*100)].join(',')).join('|')+(capt?'|t'+f1((y0+h+cg)/H*100)+',14':'');
   const res={lay:key,loss:0,fill:best.fill,score:best.sc,pl:pm.map((i,j)=>[j,ps[i]])};MADE.set(ck,res);return res}
 /* répartir les photos d'un chapitre (dans l'ordre des dates) en un nombre de pages donné, pour que chaque page soit bien remplie */
 function regroup(ps,m,base){const n=ps.length;m=Math.min(m,n);if(m<1)return null;const bs=ps.map(beauty).sort((a,b)=>b-a),bt=bs[Math.floor(n*.15)]??9,V0={};
@@ -621,7 +621,7 @@ function applyMade(g,fit){const l=L[fit.lay];g.layout=fit.lay;g.slots=l.r.map(()
   g.slots.forEach((x,j)=>{if(x.pid){frameSlot(g,j);x.af=1}})}
 /* les pages de photos qu'on peut refaire sans rien perdre (pas de légende écrite par toi, pas de photo recadrée à la main) sont regroupées chapitre par chapitre */
 const phPage=g=>g&&!g.back&&!g.chap&&!g.isTitle&&!g.tripMap&&g.layout!=='full'&&g.layout!=='text'&&g.slots.some(x=>x.pid&&byId(x.pid)),
-  freePage=g=>phPage(g)&&!g.slots.some(x=>x.pid&&byId(x.pid)&&(byId(x.pid).map||!autoFramed(x)))&&!g.texts.some(t=>t.letter||(!t.ko&&!t.loc&&!t.auto&&!t.deco&&t.text.trim()));
+  freePage=g=>phPage(g)&&!g.slots.some(x=>x.pid&&byId(x.pid)&&(byId(x.pid).map||handZoom(x)))&&!g.texts.some(t=>t.letter||(!t.ko&&!t.loc&&!t.auto&&!t.deco&&t.text.trim()));
 function reflowFree(P,from){let pc=0,i=1;const done=new Set();
   while(i<P.length){const g=P[i];if(!phPage(g)){i++;continue}if(i<(from||1)||!freePage(g)){pc++;i++;continue}
     let j=i;while(j<P.length&&freePage(P[j]))j++;const run=P.slice(i,j),phs=run.flatMap(x=>x.slots.map(s=>byId(s.pid)).filter(Boolean)).sort((a,b)=>a.date-b.date),gr=regroup(phs,run.length,pc);
@@ -640,7 +640,7 @@ function focusPt(p,r){const pr=PROF.get(p.id+'|'+(p.rv||0)),a=p.w/p.h;if(!pr||Ma
   for(let s0=0;s0+w<=N;s0++){let e=0;for(let i=s0;i<s0+w;i++)e+=A[i];const v=e*(1-.5*Math.abs((s0+w/2)/N-.5));if(v>bv){bv=v;best=s0}}const pos=best/(N-w);return hz?[pos,.5]:[.5,pos]}
 function frameSlot(pg,j){const x=pg.slots[j],p=x&&byId(x.pid);if(!p||p.map||!L[pg.layout]||!L[pg.layout].r[j])return;const r=slotR(pg.layout,j),a=p.w/p.h;
   if(crop(a,r)>.12&&!pg.back&&!(pg===AL().pages[0])){x.z=Math.min(a/r,r/a);x.ox=x.oy=.5;x.fit=1;return}delete x.fit;const[ox,oy]=focusPt(p,r);x.z=1;x.ox=ox;x.oy=oy}
-const autoFramed=x=>x&&(x.af||x.z===1&&x.ox===.5&&x.oy===.5);
+const autoFramed=x=>x&&(x.af||x.z===1&&x.ox===.5&&x.oy===.5),handZoom=x=>x&&x.pid&&!autoFramed(x)&&x.z>1.02;
 const FONTS=[['Gowun Batang','Élégante (français + coréen)'],['Gowun Dodum','Simple (français + coréen)'],['Caveat','Manuscrite (penchée)'],['Gaegu','Coréen manuscrit'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
 
 const freshS=()=>({photos:[],albums:[{id:'a1',name:'Mon album',format:'square',pages:[]}],cur:'a1'});
@@ -1113,7 +1113,7 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=7;
+const POLISH_VER=8;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
 // le lieu et la date dans la légende de la page (comme l'album d'avant) ; les pages sans légende restent sans texte
 const capOf=g=>g.texts.find(t=>!t.ko&&!t.loc&&!t.letter&&!t.deco),hasBand=g=>!!(L[g.layout]&&L[g.layout].t);
@@ -1121,8 +1121,8 @@ function ensureCap(g){if(!hasBand(g))return null;let t=capOf(g);if(!t){t={id:uid
 async function locTags(al){let n=0;for(let i=1;i<al.pages.length;i++){const g=al.pages[i];if(g.back||g.chap||g.isTitle||g.tripMap||g.layout==='full'||!L[g.layout]||!L[g.layout].r.length)continue;
     g.texts=g.texts.filter(t=>!t.loc);const t=ensureCap(g);if(!t||t.text.trim()&&!t.auto)continue;
     const ps=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)continue;
-    const q=ps.slice().sort((a,b)=>a.date-b.date).find(p=>p.lat!=null);if(q){const k='c'+q.lat.toFixed(3)+','+q.lon.toFixed(3);if(geoCache[k]===undefined)await geoLookup(k,q.lat,q.lon)}
-    const txt=placeFor(g);if(!txt||t.text===txt||t.text.trim()&&!t.auto)continue;t.text=txt;t.auto=1;n++;if(n%6===0&&AL()===al)renderAlbum()}
+    for(const q of ps.slice().sort((a,b)=>a.date-b.date).filter(p=>p.lat!=null).slice(0,3)){const k=poiKey(q);if(geoCache[k]===undefined)await poiLookup(k,q.lat,q.lon);if(geoCache[k]&&geoCache[k].n)break}
+    if(!t.color){t.color='#1b1a1f';n++}const txt=capText(g,al);if(!txt||t.text===txt||t.text.trim()&&!t.auto)continue;t.text=txt;t.auto=1;n++;if(n%6===0&&AL()===al)renderAlbum()}
   if(n){if(AL()===al)renderAlbum();changed()}return n}
 /* améliorer un album déjà fait, sans toucher aux autres pages ni aux légendes :
    la plus belle photo en couverture (sauf si tu l'as choisie toi-même), un vrai dos avec photo, et plus de chapitre pour une ou deux photos */
@@ -1176,12 +1176,15 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   for(let i=2;i<P.length;i++){const g=P[i],pv=P[i-1];if(nPh(g)!==1||g.slots.length!==1||!brk(P[i+1])||brk(pv)||i-1<1)continue;const pp=pv.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map),ph=byId(g.slots[0].pid);
     if(!pp.length||pp.length>3||g.texts.some(t=>!t.ko&&t.text.trim())||pv.texts.some(t=>!t.ko&&t.text.trim()))continue;const all=pp.concat([ph]).sort((a,b)=>a.date-b.date);pv.layout=layFor(all);pv.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1);merged++;i--}
   if(merged)done.push(`${merged>1?merged+' photos seules regroupées':'une photo seule regroupée'} avec la page d'avant`);
+  // chapitres : le nom de la ville en coréen aussi, comme sur les autres
+  P.forEach(g=>{if(!g.chap||g.texts.some(t=>t.ko)||!KOC[g.chap])return;g.texts.push(g.layout==='chap'?{id:uid(),x:10,y:15,w:80,size:24,font:DEFF,align:'center',color:'#5b5866',text:KOC[g.chap],ko:1}:{id:uid(),x:12,y:56,w:76,size:28,font:DEFF,align:'center',color:'#5b5866',text:KOC[g.chap],ko:1})});
+  P.forEach((g,i)=>{if(i>0&&!g.back&&g.layout!=='full')g.texts.forEach(t=>{if(!t.color&&!t.deco)t.color='#1b1a1f'})});
   // 4b. pages sur mesure : les photos de chaque chapitre sont réparties pour que chaque page soit bien remplie, chaque photo entière, la légende juste en dessous
   const reflowed=reflowFree(P,1);
   // 5. les autres pages (légende écrite par toi…) prennent aussi la forme sur mesure de leurs photos
   let nLay=reflowed.size,nFr=0,k5=0;if(reflowed.dropped)done.push(`${reflowed.dropped} page${reflowed.dropped>1?'s':''} à moitié vide${reflowed.dropped>1?'s':''} en moins (leurs photos vont sur les pages d'à côté)`);
   for(let i=1;i<P.length;i++){const g=P[i];if(reflowed.has(g)||g.back||g.chap||g.isTitle||g.tripMap||!L[g.layout]||!L[g.layout].r.length)continue;const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||ph.length!==g.slots.filter(x=>x.pid).length)continue;
-    const words=g.texts.some(t=>!t.ko&&!t.loc&&!t.letter&&!t.auto&&t.text.trim()),fixed=g.slots.some(x=>x.pid&&!autoFramed(x)),wantT=words||hasBand(g);k5++;
+    const words=g.texts.some(t=>!t.ko&&!t.loc&&!t.letter&&!t.auto&&t.text.trim()),fixed=g.slots.some(handZoom),wantT=words||hasBand(g);k5++;
     if(!fixed&&!g.texts.some(t=>t.letter)){const fit=madeLayout(ph,wantT)||fitLayout(ph,wantT);
       if(fit&&fit.lay!==g.layout){const t0=capOf(g),lt=L[fit.lay].t;if(t0&&lt)Object.assign(t0,{x:lt.x,y:lt.y,w:lt.w,size:lt.size});if(!lt)g.texts=g.texts.filter(t=>t.loc||t.ko||t.text.trim());g.layout=fit.lay;g.slots=L[fit.lay].r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});nLay++}}
     ensureCap(g);g.slots.forEach((x,j)=>{if(x.pid&&autoFramed(x)){const o=[x.ox,x.oy,x.z];frameSlot(g,j);x.af=1;if(o[0]!==x.ox||o[1]!==x.oy||o[2]!==x.z)nFr++}})}
@@ -1190,7 +1193,7 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   // la carte du voyage est redessinée : sans les escales d'un autre pays, avec des noms qui ne se chevauchent pas
   const tmI=P.findIndex((g,i)=>i>0&&!g.back&&!g.chap&&(g.tripMap||g.layout==='full'&&g.slots.some(x=>byId(x.pid)&&byId(x.pid).map)&&g.texts.some(t=>t.text==='Notre voyage')));
   if(tmI>0&&!CL){P.splice(tmI,1);done.push('la carte du voyage redessinée (noms lisibles, sans les escales)')}
-  const needMaps=!CL&&(P.some(g=>g.chap&&g.layout==='text')||!hasTripMap(al));if(needMaps)done.push('les cartes avec les points de tes photos');done.push('les lieux dans les légendes (ils se remplissent dans la minute)');
+  const needMaps=!CL&&(P.some(g=>g.chap&&g.layout==='text')||!hasTripMap(al));if(needMaps)done.push('les cartes avec les points de tes photos');done.push('les légendes : le lieu (temple, sanctuaire, parc…) et son nom en coréen dessous, écrits en noir (ils se remplissent dans la minute)');
   al.polished=POLISH_VER;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();afterBuild(al,6000,true);if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
   toast(done.length?'C\'est fait : '+done.join(', ')+'. Tes légendes écrites n\'ont pas bougé'+(nBad||nDup?' ; les photos retirées restent dans « Pas encore placées ».':'.'):'Rien à changer : la couverture est déjà la plus belle (ou choisie par toi).','Annuler',()=>{al.pages=old;delete al.polished;pi=0;sel=null;renderAlbum();changed()})}
 async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&!x.loc&&!x.auto&&x.text.trim()));
@@ -1214,7 +1217,7 @@ function pageHTML(pg,k,live,full){const[W,H]=dims();let o=`<div class="pg" style
   L[pg.layout].r.forEach((r,i)=>{const s=pg.slots[i]||{},ph=s.pid&&byId(s.pid);
     o+=`<div class="slot${live&&sel&&sel.type==='slot'&&sel.i===i?' sel':''}${s&&s.z<1?' fitd':''}" data-i="${i}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">`;
     if(ph)o+=`<img data-id="${ph.id}" data-k="${live||full?'f':'t'}" alt="" draggable="false" class="${s.fx?'fx-'+s.fx:''}" style="${imgStyle(box(r,ph,s))}">`;else if(live)o+=`<span class="ph">Dépose ou clique une photo</span>`;o+='</div>'});
-  pg.texts.forEach(t=>{if(t.deco){o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%"><div class="deco">${decoSVG(t)}</div>${live?'<div class="rs" title="Taille"></div>':''}</div>`;return}if(!live&&!t.text.trim())return;const st=`font-family:'${esc(t.font)}';font-size:${t.size*.3528*k}px;color:${esc(t.color)};text-align:${esc(t.align)}${t.sh?`;text-shadow:0 ${.5*k}px ${2.2*k}px rgba(0,0,0,.6)`:''}`;
+  pg.texts.forEach(t=>{if(t.deco){o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%"><div class="deco">${decoSVG(t)}</div>${live?'<div class="rs" title="Taille"></div>':''}</div>`;return}if(!live&&!t.text.trim())return;const st=`font-family:'${esc(t.font)}';font-size:${t.size*.3528*k}px;color:${esc(t.color||'#1b1a1f')};text-align:${esc(t.align)}${t.sh?`;text-shadow:0 ${.5*k}px ${2.2*k}px rgba(0,0,0,.6)`:''}`;
     o+=`<div class="txw${live&&sel&&sel.id===t.id?' sel':''}" data-t="${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%">${live?'<div class="grip" title="Déplacer"></div>':''}<div class="tx" ${live?'contenteditable="plaintext-only" spellcheck="false" data-ph="Écris ici…"':''} style="${st}">${esc(t.text)}</div>${live?'<div class="rs" title="Largeur"></div>':''}</div>`});
   if(live)o+=`<div class="safe" style="left:${5/W*100}%;right:${5/W*100}%;top:${5/H*100}%;bottom:${5/H*100}%" title="Zone de sécurité"></div>`;
   return o+'</div>'}
@@ -1250,7 +1253,7 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   if(sel&&sel.type==='text'){const t0=pg.texts.find(x=>x.id===sel.id);if(t0&&t0.deco){h+=`<div class="grp selg"><span class="lbl">${DECOS[t0.deco].n}</span><input type="color" id="tcol" value="${esc(t0.color)}" aria-label="Couleur">${t0.deco==='stamp'?`<label class="grp lbl">Texte <input id="dtext" value="${esc(t0.text)}" style="min-width:200px" placeholder="JEJU / 2026.08.10"></label><span class="mute">« / » pour aller à la ligne</span>`:''}<span class="mute">Glisse-le pour le déplacer, poignée à droite pour la taille</span><button data-a="rmtext" class="danger">Supprimer</button></div>`;c.innerHTML=h;return}}
   if(sel&&sel.type==='text'){const t1=pg.texts.find(x=>x.id===sel.id);if(t1&&!t1.deco&&!t1.letter&&!String(t1.text||'').trim()&&pg.layout!=='text'){const sg=suggestFor(pg);if(sg)h+=`<div class="grp selg"><span class="lbl">Idée</span><button data-a="sugg" data-s="${esc(sg)}">« ${esc(sg)} »</button><span class="mute">clique pour l'écrire, puis modifie-le</span></div>`}}
   if(sel&&sel.type==='text'){const t2=pg.texts.find(x=>x.id===sel.id);if(t2&&!t2.deco)h+=`<div class="grp selg"><button data-a="tsh" class="${t2.sh?'on':''}" title="Ombre légère pour lire le texte sur une photo">Ombre</button></div>`}
-  if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><button data-a="fontall" title="Met cette police à tous les textes de l'album">Pour tout l'album</button><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color)}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
+  if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><button data-a="fontall" title="Met cette police à tous les textes de l'album">Pour tout l'album</button><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color||'#1b1a1f')}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
   c.innerHTML=h;hydrate(c)}
 let covScoring=0,covKey='';
 function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=>p.st==='keep'&&(tAll||inTrip(p,al.trip)));$('#tplc').innerHTML=placeOpts(kept,tpl);let list=kept.filter(p=>!tpl||plOf(p)===tpl);
@@ -1296,7 +1299,7 @@ function setLayout(k){if(k==='made'){const pg=curPage(),ph=pg.slots.map(x=>byId(
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
   if(old.length>l.r.length)toast(`${old.length-l.r.length} photo(s) retirée(s) de cette page.`);sel=null;renderStage();renderCtx();changed()}
 const KO={'Corée du Sud':'대한민국','Corée du Nord':'북한','Japon':'일본','Chine':'중국','Taïwan':'대만','France':'프랑스','Espagne':'스페인','Italie':'이탈리아','Portugal':'포르투갈','Royaume-Uni':'영국','Allemagne':'독일','Suisse':'스위스','Belgique':'벨기에','Pays-Bas':'네덜란드','Grèce':'그리스','États-Unis':'미국','Thaïlande':'태국','Vietnam':'베트남'};
-const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀포','Incheon':'인천','Daejeon':'대전','Daegu':'대구','Gwangju':'광주','Ulsan':'울산','Suwon':'수원','Gyeongju':'경주','Jeonju':'전주','Sokcho':'속초','Gangneung':'강릉','Andong':'안동','Yeosu':'여수','Tongyeong':'통영','Pohang':'포항','Chuncheon':'춘천','Tokyo':'도쿄','Kyoto':'교토','Osaka':'오사카','Nara':'나라','Hiroshima':'히로시마','Fukuoka':'후쿠오카','Sapporo':'삿포로','Paris':'파리','Lyon':'리옹','Barcelone':'바르셀로나','Taipei':'타이베이'};
+const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀포','Incheon':'인천','Daejeon':'대전','Daegu':'대구','Gwangju':'광주','Ulsan':'울산','Suwon':'수원','Gyeongju':'경주','Jeonju':'전주','Sokcho':'속초','Gangneung':'강릉','Andong':'안동','Yeosu':'여수','Tongyeong':'통영','Pohang':'포항','Chuncheon':'춘천','Tokyo':'도쿄','Kyoto':'교토','Osaka':'오사카','Nara':'나라','Hiroshima':'히로시마','Fukuoka':'후쿠오카','Sapporo':'삿포로','Himeji':'히메지','Miyajima':'미야지마','Hatsukaichi':'하쓰카이치','Nikko':'닛코','Nikkō':'닛코','Kobe':'고베','Kōbe':'고베','Nagoya':'나고야','Yokohama':'요코하마','Kamakura':'가마쿠라','Hakone':'하코네','Kanazawa':'가나자와','Takayama':'다카야마','Naha':'나하','Okinawa':'오키나와','Uji':'우지','Nagasaki':'나가사키','Sendai':'센다이','Kumamoto':'구마모토','Kagoshima':'가고시마','Matsumoto':'마쓰모토','Okayama':'오카야마','Kurashiki':'구라시키','Fujikawaguchiko':'후지카와구치코','Kawaguchiko':'가와구치코','Hakodate':'하코다테','Otaru':'오타루','Kanagawa':'가나가와','Paris':'파리','Lyon':'리옹','Barcelone':'바르셀로나','Taipei':'타이베이'};
 const cityOf=p=>{const v=(p.pl||'').replace(/^Près de /,'');return v&&!/^Autre lieu|inconnu/i.test(v)?v:''};
 const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
 const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
@@ -1376,7 +1379,7 @@ async function renderCanvas(pg,dpi){const[W,H]=dims(),kk=dpi/25.4,CW=Math.round(
     const bm0=await createImageBitmap(b),bmp=ob&&ph.adj?adjCanvas(bm0,ph.adj,1e5):bm0,r=rs[i],rx=r[0]/100*CW,ry=r[1]/100*CH,rw=r[2]/100*CW,rh=r[3]/100*CH,bx=box(r,ph,s);
     x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();if(s.fx&&canFilter)x.filter=FX[s.fx][1];x.drawImage(bmp,rx+bx.l/100*rw,ry+bx.t/100*rh,bx.w/100*rw,bx.h/100*rh);x.restore();if(s.fx&&!canFilter)fxPixels(x,rx,ry,rw,rh,s.fx);if(bm0.close)bm0.close()}
   for(const t of pg.texts){if(t.deco){await drawDeco(x,t,CW,CH);continue}if(!t.text.trim())continue;const fp=t.size*.3528*kk,lh=fp*1.25,f=`${fp}px "${t.font}"`;try{await document.fonts.load(f,t.text)}catch(e){}
-    x.font=f;x.fillStyle=t.color;x.textBaseline='middle';x.textAlign=t.align;if(t.sh){x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=2.2*kk;x.shadowOffsetY=.5*kk}else{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0}const tx=t.x/100*CW,ty=t.y/100*CH,tw=t.w/100*CW,ax=t.align==='center'?tx+tw/2:t.align==='right'?tx+tw:tx;
+    x.font=f;x.fillStyle=t.color||'#1b1a1f';x.textBaseline='middle';x.textAlign=t.align;if(t.sh){x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=2.2*kk;x.shadowOffsetY=.5*kk}else{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0}const tx=t.x/100*CW,ty=t.y/100*CH,tw=t.w/100*CW,ax=t.align==='center'?tx+tw/2:t.align==='right'?tx+tw:tx;
     wrap(x,t.text,tw).forEach((ln,j)=>x.fillText(ln,ax,ty+lh*(j+.5)))}
   return c}
 function loadLib(ok,src){return ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('bibliothèque non chargée'));document.head.appendChild(s)})}
@@ -1581,8 +1584,24 @@ const latin=v=>v&&!/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(v)?v:'';
 function geoLookup(k,lat,lon){return geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&namedetails=1&accept-language=fr,en&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{},nd=j.namedetails||{};
   const nm=latin(nd['name:fr'])||latin(nd['name:en'])||latin(nd['name:ja-Latn'])||latin(nd['name:ja_rm'])||latin(nd['name:ko-Latn'])||latin(j.name),good=['tourism','historic','leisure','natural','place'].includes(j.category)||j.category==='amenity'&&/place_of_worship|townhall|university|theatre|arts_centre|marketplace/.test(j.type||'');
   geoCache[k]=(good&&nm)||latin(a.tourism)||latin(a.attraction)||latin(a.historic)||latin(a.leisure)||latin(a.park)||(nm&&!/^(shop|highway|building|office|railway)$/.test(j.category)?nm:'')||latin(a.neighbourhood)||latin(a.suburb)||latin(a.quarter)||'';try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}}catch(e){geoCache[k]=geoCache[k]||''}await sleep(1100)})}
-function placeFor(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return'';ps.sort((a,b)=>a.date-b.date);
-  const g=ps.find(p=>p.lat!=null),k=g&&('c'+g.lat.toFixed(3)+','+g.lon.toFixed(3)),poi=k&&geoCache[k]||'',city=cityOf(ps[0])||(g&&cityOf(g))||'';return planPlaceFor(ps,AL())||(poi&&poi!==city?poi:city)}
+const hanOnly=v=>v&&/[\uac00-\ud7af]/.test(v)?v:'',poiKey=p=>'o'+p.lat.toFixed(3)+','+p.lon.toFixed(3);
+const poiType=t=>{if(t.historic)return 1;if(t.amenity==='place_of_worship')return 1;if(/^(castle|temple|shrine|cathedral|church)$/.test(t.building||''))return .9;
+  if(t.tourism){if(/^(hotel|hostel|guest_house|apartment|motel|information|camp_site|caravan_site|chalet|picnic_site)$/.test(t.tourism))return 0;return t.tourism==='museum'?.7:.9}
+  if(/^(park|garden|nature_reserve)$/.test(t.leisure||''))return .8;if(t.natural)return .8;if(t.man_made==='tower')return .8;if(t.railway==='station')return .4;if(/^(theatre|university|arts_centre|marketplace|townhall)$/.test(t.amenity||''))return .5;return 0};
+/* le lieu connu le plus proche de la photo (moins de 300 m, connu de Wikipédia) : son nom en français ou en anglais, et en coréen */
+function poiLookup(k,lat,lon){return geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;
+  const q=`[out:json][timeout:20];nwr(around:300,${lat},${lon})[name][wikidata][~"^(tourism|historic|leisure|natural|amenity|building|man_made|railway)$"~"."];out tags center 60;`;
+  for(const u of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)});if(!r.ok)throw 0;const j=await r.json();let best=null;
+      for(const e of j.elements||[]){const t=e.tags||{},c=e.center||e,ts=poiType(t),nm=latin(t['name:fr'])||latin(t['name:en'])||latin(t.name)||latin(t['name:ja-Latn'])||latin(t['name:ja_rm']);if(!ts||!nm||c.lat==null)continue;
+        const nn=Object.keys(t).filter(x=>x.startsWith('name:')).length,d=Math.hypot((lat-c.lat)*111e3,(lon-c.lon)*111e3*Math.cos(lat*Math.PI/180)),sc=ts+.1*Math.log2(1+nn)-d/1000;if(!best||sc>best.sc)best={sc,n:nm,k:hanOnly(t['name:ko'])}}
+      geoCache[k]=best&&best.sc>.55?{n:best.n,k:best.k}:'';try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}break}catch(e){}}
+  await sleep(1100)})}
+const chapOf=pg=>{const P=AL().pages;for(let i=P.indexOf(pg);i>=0;i--)if(P[i].chap)return P[i].chap;return''};
+function placeInfo(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return{n:'',k:''};ps.sort((a,b)=>a.date-b.date);
+  const gs=ps.filter(p=>p.lat!=null),o=gs.map(p=>geoCache[poiKey(p)]).find(v=>v&&v.n),city=cityOf(ps[0])||(gs[0]&&cityOf(gs[0]))||chapOf(pg)||'',plan=planPlaceFor(ps,AL());
+  if(plan)return{n:plan,k:plan===city?KOC[city]||'':''};if(o)return{n:o.n,k:o.k||''};return{n:city,k:KOC[city]||''}}
+function placeFor(pg){return placeInfo(pg).n}
+const capText=(pg,al)=>{const i=placeInfo(pg);return i.n?i.n+(i.k&&(al||AL()).koCap!==false?'\n'+i.k:''):''};
 function suggestFor(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return null;ps.sort((a,b)=>a.date-b.date);
   const g=ps.find(p=>p.lat!=null),k=g&&('s'+g.lat.toFixed(3)+','+g.lon.toFixed(3)),poi=k&&geoCache[k]||'';const city=cityOf(ps[0])||(g&&cityOf(g))||'';
   const d=new Date(ps[0].date),ds=d.getDate()+' '+d.toLocaleDateString('fr-FR',{month:'long'});const place=planPlaceFor(ps,AL())||(poi&&poi!==city?poi:city);
