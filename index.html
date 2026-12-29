@@ -83,7 +83,7 @@ header h1{margin:0;font:600 30px/1 Caveat,cursive;letter-spacing:.01em}
   <li>Reviens ici et clique sur <b>C'est fait</b>. La première fois, macOS demande d'autoriser Raccourcis à utiliser Photos (et les touches pour la suppression) : accepte.</li></ol>
   <p class="mute" style="margin:0;font-size:13px">Les albums vont dans le dossier « Voyages » de Photos (un album par voyage). Les photos à supprimer passent par un album « À supprimer » ; Photos te demande toujours de confirmer, et elles restent 30 jours dans « Supprimés récemment ».</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button data-phx="1">Annuler</button><button class="pri" data-phgo="1">C'est fait</button></div></div></div>
-<style>#xm[hidden]{display:none!important}.xmr{display:grid;grid-template-columns:auto 92px auto 92px 1fr;gap:10px;align-items:center;padding:6px;border-radius:12px;cursor:pointer}.xmr:hover{background:#0000000a}.xmr img{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#0001}.xmr input{width:18px;height:18px}.xmr small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xmu{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:start;padding:6px}.xmu>div>img{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#0001;display:block}.xmu small{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px}.xmc{display:flex;flex-wrap:wrap;gap:6px}.xmc button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;background:#0001;width:64px;height:64px;overflow:hidden;cursor:pointer}.xmc button img{width:100%;height:100%;object-fit:cover;display:block}.xmc button b{position:absolute;right:3px;bottom:2px;font-size:12px;color:#fff;text-shadow:0 0 3px #000}.xmc button.on{border-color:var(--acc)}.xmc .ign{width:auto;padding:0 12px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:inherit;font-weight:600;opacity:1}.xmc .ign.on{border:3px solid var(--acc)}</style><div id="xm" hidden role="dialog" aria-modal="true" aria-labelledby="xmt" style="position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:300;padding:16px"><div class="card" style="background:var(--panel);border-radius:18px;padding:20px 22px;max-width:620px;width:100%;display:grid;gap:10px;max-height:92vh;overflow:auto">
+<style>#xm[hidden]{display:none!important}.xmr{display:grid;grid-template-columns:auto 92px auto 92px 1fr;gap:10px;align-items:center;padding:6px;border-radius:12px;cursor:pointer}.xmr:hover{background:#0000000a}.xmr img{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#0001}.xmr input{width:18px;height:18px}.xmr small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.covi button{padding:0;width:54px;height:54px;border-radius:8px;overflow:hidden;border:2px solid transparent;background:#0001}.covi button:hover{border-color:var(--acc)}.covi button img{width:100%;height:100%;object-fit:cover;display:block}.xmu{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:start;padding:6px}.xmu>div>img{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#0001;display:block}.xmu small{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px}.xmc{display:flex;flex-wrap:wrap;gap:6px}.xmc button{position:relative;padding:0;border:3px solid transparent;border-radius:10px;background:#0001;width:64px;height:64px;overflow:hidden;cursor:pointer}.xmc button img{width:100%;height:100%;object-fit:cover;display:block}.xmc button b{position:absolute;right:3px;bottom:2px;font-size:12px;color:#fff;text-shadow:0 0 3px #000}.xmc button.on{border-color:var(--acc)}.xmc .ign{width:auto;padding:0 12px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:inherit;font-weight:600;opacity:1}.xmc .ign.on{border:3px solid var(--acc)}</style><div id="xm" hidden role="dialog" aria-modal="true" aria-labelledby="xmt" style="position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:300;padding:16px"><div class="card" style="background:var(--panel);border-radius:18px;padding:20px 22px;max-width:620px;width:100%;display:grid;gap:10px;max-height:92vh;overflow:auto">
   <h2 id="xmt" style="margin:0;font-size:22px">Retouches faites ailleurs</h2>
   <p class="mute" style="margin:0">Ces images n'ont pas le nom de tes photos (ChatGPT, une autre app…) : je les ai reconnues à ce qu'elles montrent. Vérifie les paires (avant → après), puis remplace : l'album prendra la version retouchée.</p>
   <div id="xml" style="display:grid;gap:4px"></div>
@@ -819,7 +819,7 @@ document.addEventListener('keydown',e=>{if($('#rt').hidden)return;e.stopPropagat
   if(!inp&&(e.key==='\\'||e.key==='c')&&!e.repeat&&RT){RT.cmp=true;rtDraw()}},true);
 document.addEventListener('keyup',e=>{if($('#rt').hidden||!RT)return;if((e.key==='\\'||e.key==='c')&&RT.cmp){RT.cmp=false;rtDraw()}},true);
 // accès pour les tests automatiques uniquement (adresse …?debug)
-if(/[?&]debug\b/.test(location.search))window.V={get S(){return S},get tri(){return tri},get RT(){return RT},albSel,albPend,albUnsel:a=>albUnsel(a||AL()),AL:()=>AL(),byId:id=>byId(id),adjCanvas,openRetouch,getBlob:k=>getBlob(k),rc:(pg,d)=>renderCanvas(pg,d),checkAlbum:()=>checkAlbum()};
+if(/[?&]debug\b/.test(location.search))window.V={get S(){return S},get pi(){return pi},cIdeas:()=>coverIdeas(AL().pages[pi]),get tri(){return tri},get RT(){return RT},albSel,albPend,albUnsel:a=>albUnsel(a||AL()),AL:()=>AL(),byId:id=>byId(id),adjCanvas,openRetouch,getBlob:k=>getBlob(k),rc:(pg,d)=>renderCanvas(pg,d),checkAlbum:()=>checkAlbum(),redo:b=>redoAlbum(b),auto:()=>autofill(),beauty:p=>beauty(p)};
 function goStage(n){const a=AL(),st=albStats(a);if(tab!=='tri')setTab('tri');
   if(a.trip){const v='T:'+a.trip.from+':'+a.trip.to;if(tri.pl!==v){tri.pl=v;tri.city='';tri.ids=null}}
   tri.filter=n===2?(st.pick||!st.keep?'pick':'ain'):(st.todo?'new':'keep');if(tri.mode==='map')tri.mode='one';tri.cur=null;tri.end=false;renderTri();renderHead();if(tri.mode==='one')oneIntoView();
@@ -1013,13 +1013,18 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&p.texts.some(x=>x.text.trim()));
-  if(!S.photos.some(p=>albSel(p)&&inTrip(p,al.trip)))return autofill();
+async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&x.text.trim()));
+  const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));if(!chosen.length)return autofill();
   if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
-  const old=JSON.parse(JSON.stringify(P0)),lets=P0.filter(p=>p.texts.some(t=>t.letter)||p.back),cov=P0[0]&&P0[0].layout==='full'?P0[0]:null;
-  if(cov&&cov.slots[0]){const c=byId(cov.slots[0].pid);if(!c||(!c.map&&!albSel(c))){const r=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)).sort((x,y)=>x.date-y.date),n=r.find(p=>p.w>=p.h)||r[0];if(n)cov.slots[0]={pid:n.id,z:1,ox:.5,oy:.5}}}
-  al.pages=cov?[cov]:[];autofill();if(lets.length){const N=al.pages.filter(p=>!p.texts.some(t=>t.letter)&&!p.back);al.pages=N.concat(lets.filter(p=>!p.back),lets.filter(p=>p.back));renderAlbum();changed()}
-  toast(bySel?'Album refait avec les photos que tu as choisies.':'Mise en page refaite, avec des photos plus variées sur chaque page.','Annuler',()=>{al.pages=old;pi=0;sel=null;renderAlbum();changed()})}
+  await scoreSet(chosen);
+  const old=JSON.parse(JSON.stringify(P0)),cov=P0[0]&&P0[0].layout==='full'&&!P0[0].back?P0[0]:null,oldB=P0.find(p=>p.back),keepB=oldB&&oldB.layout!=='text'&&!oldB.autoBack?oldB:null,lets=P0.filter(p=>!p.back&&p.texts.some(t=>t.letter));
+  // couverture : on garde celle que tu as choisie toi-même ; celle mise automatiquement est re-choisie parmi les plus belles
+  if(cov&&cov.slots[0]){const c=byId(cov.slots[0].pid),srt=chosen.slice().sort((x,y)=>x.date-y.date),oldAuto=srt.find(p=>p.w>=p.h)||srt[0];if(!c||(!c.map&&!albSel(c))||cov.autoCov||c===oldAuto)cov.slots[0]={pid:null,z:1,ox:.5,oy:.5}}
+  al.pages=(cov?[cov]:[]).concat(keepB?[keepB]:[]);autofill0();
+  if(oldB&&!keepB&&oldB.texts[0]){const nb=al.pages.find(p=>p.back);if(nb&&nb.texts[0])nb.texts[0].text=oldB.texts[0].text}
+  if(lets.length){const N=al.pages.filter(p=>!p.back&&!p.texts.some(t=>t.letter)),B=al.pages.filter(p=>p.back);al.pages=N.concat(lets,B)}
+  renderAlbum();changed();
+  toast(bySel?'Album refait avec les photos que tu as choisies, et les plus belles en couverture.':'Mise en page refaite, avec les plus belles photos en couverture.','Annuler',()=>{al.pages=old;pi=0;sel=null;renderAlbum();changed()})}
 function rebuildSel(){if(tab!=='alb')setTab('alb');redoAlbum(true)}
 function usedSet(){const s=new Set();AL().pages.forEach(pg=>pg.slots.forEach(x=>x.pid&&s.add(x.pid)));return s}
 function newPage(lay,dark){const l=L[lay];const pg={id:uid(),layout:lay,bg:'#ffffff',slots:l.r.map(()=>({pid:null,z:1,ox:.5,oy:.5})),texts:[]};if(l.t)pg.texts.push({id:uid(),...l.t,text:'',color:dark?'#ffffff':'#1b1a1f'});return pg}
@@ -1058,12 +1063,15 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   <div class="grp"><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label>${BGS.map(([c,n])=>`<button class="bgsw" data-a="bgp" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')}</div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
   if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="repph" title="Retouchée ailleurs (ChatGPT, une autre app…) ? Choisis l'image retouchée : elle remplace celle-ci">⇄ Remplacer…</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
+  {const isCov=pg.layout==='full'&&(pi===0||pg.back);if(isCov){const ideas=coverIdeas(pg),chs=S.photos.filter(p=>albSel(p)&&inTrip(p,AL().trip)),key=AL().id+':'+chs.length;if(!covScoring&&covKey!==key&&chs.some(p=>!BEAUTY.has(p.id))){covScoring=1;covKey=key;scoreSet(chs).then(()=>{covScoring=0;if(tab==='alb')renderCtx()})}
+    if(ideas.length)h+=`<div class="grp selg covi"><span class="lbl">${pg.back?'Pour le dos':'Pour la couverture'}, les plus belles</span>${ideas.map(p=>`<button data-cov="${p.id}" title="${esc(fdate(p.date))}${p.fav?' · coup de cœur':''}"><img data-id="${p.id}" alt=""></button>`).join('')}</div>`}}
   if(decoOpen)h+=`<div class="grp selg decopal"><span class="lbl">Ajouter</span>${Object.entries(DECOS).map(([k,d])=>`<button data-deco="${k}" title="${d.n}">${decoSVG({deco:k,id:'p'+k,color:k==='tape'?'#d9a441':k==='corners'?'#1b1a1f':'#c8463d',text:'JEJU / 08.10'})}<span>${d.n}</span></button>`).join('')}</div>`;
   if(sel&&sel.type==='text'){const t0=pg.texts.find(x=>x.id===sel.id);if(t0&&t0.deco){h+=`<div class="grp selg"><span class="lbl">${DECOS[t0.deco].n}</span><input type="color" id="tcol" value="${esc(t0.color)}" aria-label="Couleur">${t0.deco==='stamp'?`<label class="grp lbl">Texte <input id="dtext" value="${esc(t0.text)}" style="min-width:200px" placeholder="JEJU / 2026.08.10"></label><span class="mute">« / » pour aller à la ligne</span>`:''}<span class="mute">Glisse-le pour le déplacer, poignée à droite pour la taille</span><button data-a="rmtext" class="danger">Supprimer</button></div>`;c.innerHTML=h;return}}
   if(sel&&sel.type==='text'){const t1=pg.texts.find(x=>x.id===sel.id);if(t1&&!t1.deco&&!t1.letter&&!String(t1.text||'').trim()&&pg.layout!=='text'){const sg=suggestFor(pg);if(sg)h+=`<div class="grp selg"><span class="lbl">Idée</span><button data-a="sugg" data-s="${esc(sg)}">« ${esc(sg)} »</button><span class="mute">clique pour l'écrire, puis modifie-le</span></div>`}}
   if(sel&&sel.type==='text'){const t2=pg.texts.find(x=>x.id===sel.id);if(t2&&!t2.deco)h+=`<div class="grp selg"><button data-a="tsh" class="${t2.sh?'on':''}" title="Ombre légère pour lire le texte sur une photo">Ombre</button></div>`}
   if(sel&&sel.type==='text'){const t=pg.texts.find(x=>x.id===sel.id);if(t)h+=`<div class="grp selg"><select id="font" aria-label="Police">${FONTS.map(f=>`<option value="${f[0]}"${t.font===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select><button data-a="fontall" title="Met cette police à tous les textes de l'album">Pour tout l'album</button><input type="number" id="size" min="6" max="120" value="${t.size}" aria-label="Taille en points"><input type="color" id="tcol" value="${esc(t.color)}" aria-label="Couleur">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(a=>`<button data-al="${a[0]}" class="${t.align===a[0]?'on':''}">${a[1]}</button>`).join('')}<button data-a="rmtext" class="danger">Supprimer le texte</button></div>`}
-  c.innerHTML=h}
+  c.innerHTML=h;hydrate(c)}
+let covScoring=0,covKey='';
 function renderTray(){const used=usedSet(),al=AL();const kept=S.photos.filter(p=>p.st==='keep'&&(tAll||inTrip(p,al.trip)));$('#tplc').innerHTML=placeOpts(kept,tpl);let list=kept.filter(p=>!tpl||plOf(p)===tpl);
   const oth=new Set();S.albums.forEach(x=>{if(x!==al)x.pages.forEach(pg=>pg.slots.forEach(q=>q.pid&&oth.add(q.pid)))});const fl=list.filter(albSel),cnt={all:list.length,fav:fl.length,free:fl.filter(p=>!used.has(p.id)).length,other:fl.filter(p=>!oth.has(p.id)).length};
   const tb=al.trip?`<button data-tall="1" class="${tAll?'':'on'}">${tAll?'Photos de tous les voyages':'Photos de ce voyage'}</button>`:'';
@@ -1100,7 +1108,7 @@ function changed(){save();renderPages();renderTray();renderHead()}
 function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=0}const pg=curPage();
   if(i==null)i=sel&&sel.type==='slot'?sel.i:pg.slots.findIndex(s=>!s.pid);
   if(i==null||i<0||!pg.slots[i]){toast('Plus de place sur cette page : choisis un emplacement, change la mise en page ou ajoute une page.');return}
-  pg.slots[i]={pid,z:1,ox:.5,oy:.5};{const ph=byId(pid);if(ph&&ph.st==='keep'&&!albSel(ph))ph.alb=true}sel={type:'slot',i};renderStage();renderCtx();changed()}
+  pg.slots[i]={pid,z:1,ox:.5,oy:.5};delete pg.autoCov;delete pg.autoBack;{const ph=byId(pid);if(ph&&ph.st==='keep'&&!albSel(ph))ph.alb=true}sel={type:'slot',i};renderStage();renderCtx();changed()}
 function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
   if(!l.t)pg.texts=pg.texts.filter(t=>t.text.trim());
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
@@ -1110,33 +1118,56 @@ const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀
 const cityOf=p=>{const v=(p.pl||'').replace(/^Près de /,'');return v&&!/^Autre lieu|inconnu/i.test(v)?v:''};
 const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
 const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
-function autofill(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;let ps=chosen.filter(p=>!used.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
+/* les plus belles photos : nettes, colorées, contrastées, bien exposées (réglé sur tes photos du Japon), coups de cœur en tête ; pas une « à modifier » */
+const BEAUTY=new Map();
+async function scoreSet(list){const todo=list.filter(p=>!QUAL.has(p.id));if(todo.length>40)toast('Je cherche les plus belles photos…');
+  let k=0;await Promise.all([0,1,2,3].map(async()=>{while(k<todo.length){const p=todo[k++];try{await quality(p)}catch(e){}}}));
+  const Q=list.map(p=>[p,QUAL.get(p.id)]).filter(x=>x[1]),rk=f=>{const v=Q.map(x=>f(x[1])).sort((a,b)=>a-b);return q=>{const t=f(q);let lo=0,hi=v.length;while(lo<hi){const m=(lo+hi)>>1;if(v[m]<t)lo=m+1;else hi=m}return v.length?lo/v.length:.5}};
+  const rS=rk(q=>Math.log1p(q.sharp||0)),rC=rk(q=>q.cf||0),rN=rk(q=>q.con||0);
+  for(const [p,q] of Q)BEAUTY.set(p.id,.3*rC(q)+.25*rS(q)+.2*rN(q)+.25*Math.max(0,1-Math.abs(q.bright-118)/90)+(p.fav?.35:0)-(p.edit?.5:0))}
+const beauty=p=>BEAUTY.has(p.id)?BEAUTY.get(p.id):(p.fav?.35:0)-(p.edit?.5:0);
+// couverture : la plus belle (sans trop la recadrer) ; dos : la plus belle d'un autre moment et, si possible, d'un autre lieu
+function pickCovers(ps,al){const[W,H]=PAGE[al.format]||PAGE.square,fit=p=>Math.abs(Math.log((p.w/p.h)/(W/H)))>.45?-.2:0,sc=p=>beauty(p)+fit(p),s=ps.filter(p=>!p.map).sort((a,b)=>sc(b)-sc(a)),f=s[0];if(!f)return[];
+  const b=s.find(p=>p!==f&&Math.abs(p.date-f.date)>36e5&&(!cityOf(p)||!cityOf(f)||cityOf(p)!==cityOf(f)))||s.find(p=>p!==f&&Math.abs(p.date-f.date)>36e5)||s[1];return[f,b]}
+function coverIdeas(pg){const al=AL(),cur=new Set(pg.slots.map(x=>x.pid)),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)&&!cur.has(p.id));return ch.sort((a,b)=>beauty(b)-beauty(a)).slice(0,8)}
+async function autofill(){const al=AL();await scoreSet(S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)));return autofill0()}
+function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;let ps=chosen.filter(p=>!used.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
     return toast('Garde d\'abord des photos dans l\'onglet 1, puis choisis celles qui vont dans l\'album.')}
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
-  if(!pages.length){const cv=ps.find(p=>p.w>=p.h)||ps[0];const pg=newPage('full');pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:DEFF,align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:DEFF,align:'center',color:'#ffffff',text:al.name})}
+  const[cvP,bkP]=pickCovers(ps,al);
+  if(pages.length===1&&pages[0].layout==='full'&&!pages[0].slots[0].pid&&cvP){pages[0].slots[0]={pid:cvP.id,z:1,ox:.5,oy:.5};pages[0].autoCov=1;ps.splice(ps.indexOf(cvP),1)}
+  if(!pages.length){const cv=cvP||ps[0];const pg=newPage('full');pg.autoCov=1;pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:DEFF,align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:DEFF,align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
+  const bkUse=!pages.some(p=>p.back)&&bkP&&ps.includes(bkP)&&ps.length>6?bkP:null;if(bkUse)ps.splice(ps.indexOf(bkUse),1);
   const GP=S.photos.filter(p=>cityOf(p)).sort((a,b)=>a.date-b.date),near=p=>{let lo=0,hi=GP.length-1;if(hi<0)return null;while(lo<hi){const m=(lo+hi)>>1;if(GP[m].date<p.date)lo=m+1;else hi=m}const a=GP[lo],b=GP[lo-1];return b&&Math.abs(b.date-p.date)<Math.abs(a.date-p.date)?b:a};
-  const effC=p=>cityOf(p)||((near(p)||{}).pl||'').replace(/^Près de /,''),CC={};ps.forEach(p=>{const v=effC(p);if(v)CC[v]=(CC[v]||0)+1});const cty=p=>{const v=effC(p);return v&&CC[v]>=2?v:''};
+  const effC=p=>cityOf(p)||((near(p)||{}).pl||'').replace(/^Près de /,''),CC={};ps.forEach(p=>{const v=effC(p);if(v)CC[v]=(CC[v]||0)+1});const CT=new Map();{const runs=[];ps.forEach(p=>{const e=effC(p),v=e&&CC[e]>=2?e:'',r=runs[runs.length-1];if(r&&r.v===v)r.ps.push(p);else runs.push({v,ps:[p]})});
+    // un lieu qui ne revient que pour 1 ou 2 photos (la dernière photo à Tokyo…) rejoint le lieu d'à côté : pas de chapitre pour une photo seule
+    if(runs.length>1)for(let it=0;it<3;it++)runs.forEach((r,i)=>{if(r.ps.length<3){const nb=runs[i-1]||runs[i+1];if(nb)r.v=nb.v}});runs.forEach(r=>r.ps.forEach(p=>CT.set(p,r.v)))}
+  const cty=p=>CT.get(p)||'';
   const M=new Map();{let m=0;ps.forEach((p,k)=>{const q=ps[k-1];if(q&&(p.date-q.date>12e5||(p.lat!=null&&q.lat!=null&&Math.hypot((p.lat-q.lat)*111,(p.lon-q.lon)*88)>.4)))m++;M.set(p,m)})}
   const RS=ps.slice();let lastCo=null,lastPl=null;
   while(RS.length){let pg;const co=RS[0].co||lastCo||(RS.find(q=>q.co)||{}).co||'',pl=cty(RS[0])||lastPl||cty(RS.find(q=>cty(q))||{});
     if(co&&co!==lastCo){const tp=newPage('text');tp.isTitle=1;const mo=new Date(RS[0].date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});tp.texts[0].text=co+'\n'+mo;tp.texts[0].size=36;tp.texts.push({id:uid(),x:12,y:62,w:76,size:24,font:DEFF,align:'center',color:'#5b5866',text:(KO[co]?KO[co]+'\n':'')+koDate(RS[0].date),ko:1});pages.push(tp);if(pl){const cp=newPage('text');cp.chap=pl;cp.texts[0].text=pl;cp.texts[0].size=40;if(KOC[pl])cp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:DEFF,align:'center',color:'#5b5866',text:KOC[pl],ko:1});pages.push(cp)}}
     else if(pl&&lastPl&&pl!==lastPl){const tp=newPage('text');tp.chap=pl;tp.texts[0].text=pl;tp.texts[0].size=40;tp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:DEFF,align:'center',color:'#5b5866',text:KOC[pl]||'',ko:1});if(!KOC[pl])tp.texts.pop();pages.push(tp)}
     lastCo=co;lastPl=pl;
-    {const want=cyc[c++%cyc.length],jj=pages.length,fp=jj>=2&&jj%2===0?pages[jj-1]:null,FM=new Set(fp?fp.slots.map(s=>s.pid&&byId(s.pid)).filter(Boolean).map(q=>M.get(q)).filter(v=>v!=null):[]);
+    {let want=cyc[c++%cyc.length];const jj=pages.length,fp=jj>=2&&jj%2===0?pages[jj-1]:null,FM=new Set(fp?fp.slots.map(s=>s.pid&&byId(s.pid)).filter(Boolean).map(q=>M.get(q)).filter(v=>v!=null):[]);
       let k0=0;for(let j=0;j<Math.min(RS.length,10);j++){const q=RS[j];if((q.co||co)!==co||(cty(q)&&pl&&cty(q)!==pl))break;if(!FM.has(M.get(q))){k0=j;break}}
+      let left=0;for(const q of RS){if((q.co||co)!==co||(cty(q)&&pl&&cty(q)!==pl))break;left++}
+      if(left-want===1)want=want<4?want+1:want-1; // sinon il resterait une photo seule sur sa page
+      if(want===1){let bv=-9;for(let j=0;j<Math.min(left,8);j++){const q=RS[j],e=effC(q);if(e&&pl&&e!==pl)continue;const v=beauty(q)-(FM.has(M.get(q))?.5:0);if(v>bv){bv=v;k0=j}}} // pleine page : la plus belle du lieu (jamais une photo d'un autre lieu)
       const grp=[RS.splice(k0,1)[0]],ok=q=>(q.co||co)===co&&(!cty(q)||!pl||cty(q)===pl);
       const pick=f=>{for(let j=0;j<Math.min(RS.length,14);j++){const q=RS[j];if(!ok(q))return -1;if(f(q))return j}return -1};
       while(grp.length<want){let k=pick(q=>!grp.some(g=>M.get(g)===M.get(q))&&!FM.has(M.get(q)));if(k<0)k=pick(q=>!grp.some(g=>M.get(g)===M.get(q)));if(k<0)k=pick(q=>grp.every(g=>Math.abs(g.date-q.date)>18e4));if(k<0)break;grp.push(RS.splice(k,1)[0])}
+      {let rem=0;for(const q of RS){if(!ok(q))break;rem++}if(rem===1&&grp.length<4)grp.push(RS.splice(0,1)[0])} // la dernière photo du lieu ne reste pas seule
       grp.sort((a,b)=>a.date-b.date);
       const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
       const ppn=planPlaceFor(grp,al),capt=(ppn||c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id);if(ppn&&pg.texts[0])pg.texts[0].text=ppn}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
-   pages.push(bk0||backPage(ps))}
+   pages.push(bk0||backPage(ps,bkUse))}
   if(!CL&&pages.some(p=>p.chap&&p.layout==='text'))setTimeout(()=>chapterMaps(al,true),300);
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
 
@@ -1307,9 +1338,10 @@ function addBleed(c,b){if(!b)return c;const w=c.width,h=c.height,n=document.crea
   x.drawImage(c,0,0,1,1,0,0,b,b);x.drawImage(c,w-1,0,1,1,b+w,0,b,b);x.drawImage(c,0,h-1,1,1,0,b+h,b,b);x.drawImage(c,w-1,h-1,1,1,b+w,b+h,b,b);c.width=c.height=0;return n}
 
 /* ---------- dos de l'album ---------- */
-function backPage(ps){const cos=[...new Set(ps.map(p=>p.co).filter(Boolean))],yrs=[...new Set(ps.map(p=>new Date(p.date).getFullYear()))];const pg=newPage('text');pg.back=1;
-  Object.assign(pg.texts[0],{x:12,y:76,w:76,size:20,align:'center',text:(cos.join(' · ')||'Souvenirs')+' · '+yrs.join('-')});
-  const ko=cos.map(c=>KO[c]).filter(Boolean).join(' · ');if(ko)pg.texts.push({id:uid(),x:12,y:83,w:76,size:16,font:DEFF,align:'center',color:'#5b5866',text:ko,ko:1});return pg}
+function backPage(ps,ph){const cos=[...new Set(ps.concat(ph?[ph]:[]).map(p=>p.co).filter(Boolean))],yrs=[...new Set(ps.concat(ph?[ph]:[]).map(p=>new Date(p.date).getFullYear()))],txt=(cos.join(' · ')||'Souvenirs')+' · '+yrs.join('-'),ko=cos.map(c=>KO[c]).filter(Boolean).join(' · ');
+  if(ph){const pg={id:uid(),layout:'full',bg:'#ffffff',back:1,autoBack:1,slots:[{pid:ph.id,z:1,ox:.5,oy:.5}],texts:[{id:uid(),x:8,y:82,w:84,size:20,font:DEFF,align:'center',color:'#ffffff',sh:1,text:txt}]};if(ko)pg.texts.push({id:uid(),x:8,y:89,w:84,size:16,font:DEFF,align:'center',color:'#ffffff',sh:1,text:ko,ko:1});return pg}
+  const pg=newPage('text');pg.back=1;Object.assign(pg.texts[0],{x:12,y:76,w:76,size:20,align:'center',text:txt});
+  if(ko)pg.texts.push({id:uid(),x:12,y:83,w:76,size:16,font:DEFF,align:'center',color:'#5b5866',text:ko,ko:1});return pg}
 
 /* ---------- photos semblables (tri) ----------
    Candidates : les photos prises autour (15 min, 12 de chaque côté) ; on ne garde que celles liées à la photo affichée
@@ -1955,11 +1987,12 @@ function grayOf(bm,max){const s=Math.min(1,max/Math.max(bm.width,bm.height)),W=M
   const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(bm,0,0,W,H);const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];return{g,W,H,d}}
 const QUAL=new Map(),BLUR=new Map();
 async function quality(p){if(QUAL.has(p.id))return QUAL.get(p.id);let q=null;
-  try{const b=await thumbBlob(p);if(b){const bm=await createImageBitmap(b),{g,W,H,d}=grayOf(bm,420);if(bm.close)bm.close();const n=W*H,hist=new Uint32Array(256),S16=new Float32Array(256),N16=new Uint32Array(256);let sum=0,r=0,gg=0,bb=0;
-    for(let y=0;y<H;y++){const by=Math.min(15,(y*16/H)|0)*16;for(let x=0;x<W;x++){const i=y*W+x,v=g[i],k=by+Math.min(15,(x*16/W)|0);sum+=v;hist[v|0]++;S16[k]+=v;N16[k]++;r+=d[i*4];gg+=d[i*4+1];bb+=d[i*4+2]}}
+  try{const b=await thumbBlob(p);if(b){const bm=await createImageBitmap(b),{g,W,H,d}=grayOf(bm,420);if(bm.close)bm.close();const n=W*H,hist=new Uint32Array(256),S16=new Float32Array(256),N16=new Uint32Array(256);let sum=0,r=0,gg=0,bb=0,a1=0,a2=0,y1=0,y2=0;
+    for(let y=0;y<H;y++){const by=Math.min(15,(y*16/H)|0)*16;for(let x=0;x<W;x++){const i=y*W+x,v=g[i],k=by+Math.min(15,(x*16/W)|0);sum+=v;hist[v|0]++;S16[k]+=v;N16[k]++;const R=d[i*4],G=d[i*4+1],B=d[i*4+2],rg=R-G,yb=.5*(R+G)-B;r+=R;gg+=G;bb+=B;a1+=rg;a2+=rg*rg;y1+=yb;y2+=yb*yb}}
     let acc=0,b995=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=n*.995){b995=v;break}}let m=0;for(let k=0;k<256;k++){S16[k]/=N16[k]||1;m+=S16[k]}m/=256;for(let k=0;k<256;k++)S16[k]-=m;
     let s1=0,s2=0,c=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,v=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];s1+=v;s2+=v*v;c++}
-    q={bright:sum/n,b995,sig:S16,col:[r/n,gg/n,bb/n],sharp:c?s2/c-(s1/c)**2:0,ar:W/H};try{q.kp=kpFeat(g,W,H);q.gl=kpGlob(d,W,H)}catch(e){}}}catch(e){}QUAL.set(p.id,q);return q}
+    let cv=0;for(let k=0;k<256;k++)cv+=S16[k]*S16[k];const mrg=a1/n,myb=y1/n,cf=Math.sqrt(Math.max(0,a2/n-mrg*mrg)+Math.max(0,y2/n-myb*myb))+.3*Math.hypot(mrg,myb);
+    q={bright:sum/n,b995,sig:S16,col:[r/n,gg/n,bb/n],sharp:c?s2/c-(s1/c)**2:0,ar:W/H,cf,con:Math.sqrt(cv/256)};try{q.kp=kpFeat(g,W,H);q.gl=kpGlob(d,W,H)}catch(e){}}}catch(e){}QUAL.set(p.id,q);return q}
 /* largeur des bords les plus nets : pour chaque bord fort, nombre de pixels de la montée (ou descente) ; médiane par tuile 4×4 → la tuile la plus nette */
 function edgeStats(g,W,H){const hist=new Uint32Array(256);for(let y=0;y<H;y++){const o=y*W;for(let x=1;x<W-1;x++){let a=(g[o+x+1]-g[o+x-1])*.5;if(a<0)a=-a;hist[a>255?255:a|0]++}}
   const cnt=H*(W-2);let acc=0,thr=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=cnt*.97){thr=v;break}}if(thr<8)thr=8;
@@ -2346,6 +2379,7 @@ document.addEventListener('drop',e=>{document.body.classList.remove('dropping');
 
 $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
   const pc=t.closest('[data-p]');if(pc&&pgJust)return;if(pc){pi=+pc.dataset.p;sel=null;renderPages();renderCtx();renderStage();return}
+  const cvb=t.closest('[data-cov]');if(cvb){place(cvb.dataset.cov,0);return renderCtx()}
   const ly=t.closest('[data-lay]');if(ly)return setLayout(ly.dataset.lay);
   const ta=t.closest('[data-tall]');if(ta){tAll=!tAll;return renderTray()}
   const tf=t.closest('[data-tf]');if(tf){tfilt=tf.dataset.tf;return renderTray()}
