@@ -1013,13 +1013,62 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
+/* améliorer un album déjà fait, sans toucher aux autres pages ni aux légendes :
+   la plus belle photo en couverture (sauf si tu l'as choisie toi-même), un vrai dos avec photo, et plus de chapitre pour une ou deux photos */
+const nPh=g=>g.slots.filter(x=>x.pid&&byId(x.pid)&&!byId(x.pid).map).length;
+const layFor=ps=>{const n=ps.length;return n===1?'one':n===2?(ps.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six'};
+async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast('Album vide : commence par « Remplir automatiquement ».');
+  const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)),inAlb=[...usedSet()].map(byId).filter(p=>p&&!p.map),pool=(chosen.length?chosen:inAlb).filter(p=>!p.map);if(!pool.length)return;
+  await scoreSet(pool.concat(inAlb));await descSet(pool.concat(inAlb));const old=JSON.parse(JSON.stringify(P)),done=[];
+  // 0. photos qui n'ont rien à faire dans l'album (pas choisies, écartées, d'un autre voyage) et photos trop ressemblantes
+  const pend=S.photos.filter(p=>albPend(p)&&inTrip(p,al.trip)).length,bad=p=>p.st!=='keep'||!inTrip(p,al.trip)||p.alb===false||(!pend&&!albSel(p));
+  const inPages=P.filter((g,i)=>i>0&&!g.back).flatMap(g=>g.slots.map(x=>byId(x.pid))).filter(p=>p&&!p.map),dup=dupDrop(inPages.filter(p=>!bad(p)));
+  let nBad=0,nDup=0;const gone=new Set(),shrunk=new Set();inPages.forEach(p=>{if(bad(p)){gone.add(p.id);nBad++}else if(dup.has(p.id)){gone.add(p.id);nDup++}});
+  if(gone.size){for(let i=P.length-1;i>0;i--){const g=P[i];if(g.back||!g.slots.some(x=>gone.has(x.pid)))continue;const rest=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!gone.has(p.id)),mp=g.slots.some(x=>byId(x.pid)&&byId(x.pid).map);
+      if(mp){g.slots.forEach(x=>{if(gone.has(x.pid))x.pid=null});continue}
+      if(!rest.length&&!g.texts.some(t=>!t.ko&&t.text.trim())){P.splice(i,1);continue}
+      if(rest.length){const lay=layFor(rest),lt=/_t$/.test(g.layout)&&L[lay+'_t']?lay+'_t':lay;g.layout=lt;g.slots=rest.sort((a,b)=>a.date-b.date).map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));if(rest.length===1)shrunk.add(g)}else{g.slots=[];g.layout='text'}}
+    // une page réduite à une photo rejoint la page d'à côté (même chapitre, sans légende)
+    const phOf=g=>g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map),free=g=>g&&!g.back&&!g.chap&&!g.isTitle&&!g.texts.some(t=>t.letter||(!t.ko&&t.text.trim()))&&phOf(g).length&&!g.slots.some(x=>byId(x.pid)&&byId(x.pid).map);
+    for(const g of shrunk){const i=P.indexOf(g);if(i<1||!free(g))continue;const nb=[P[i-1],P[i+1]].find(x=>x&&P.indexOf(x)>0&&free(x)&&phOf(x).length<=3);if(!nb)continue;const all=phOf(nb).concat(phOf(g)).sort((a,b)=>a.date-b.date);nb.layout=layFor(all);nb.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1)}
+    if(nBad)done.push(`${nBad} photo${nBad>1?'s':''} que tu n'as pas choisie${nBad>1?'s':''} retirée${nBad>1?'s':''}`);
+    if(nDup)done.push(`${nDup} photo${nDup>1?'s':''} trop ressemblante${nDup>1?'s':''} à une autre retirée${nDup>1?'s':''} (la plus belle reste)`)}
+  const okP=p=>!gone.has(p.id)&&!bad(p)&&!dupDrop(pool.filter(q=>!bad(q))).has(p.id);pool.splice(0,pool.length,...pool.filter(okP));if(!pool.length)return;
+  const inner=new Set(P.filter((g,i)=>i>0&&!g.back).flatMap(g=>g.slots.map(x=>x.pid))),free=pool.filter(p=>!inner.has(p.id)),best=list=>pickCovers(list,al);
+  const top=(a,b)=>a&&b&&beauty(b)>=beauty(a)-.12?b:a; // une photo pas déjà dans les pages, si elle est presque aussi belle
+  const[f0,b0]=best(pool),[f1,b1]=best(free),cvP=top(f0,f1);
+  // 1. couverture
+  const cov=P[0]&&P[0].layout==='full'&&!P[0].back?P[0]:null;
+  if(cov&&!cov.manCov&&cvP&&(!cov.slots[0]||cov.slots[0].pid!==cvP.id)){cov.slots[0]={pid:cvP.id,z:1,ox:.5,oy:.5};cov.autoCov=1;done.push('la plus belle photo en couverture')}
+  // 2. dos avec photo
+  const cid=cov&&cov.slots[0]&&cov.slots[0].pid,okB=p=>p&&p.id!==cid&&(!byId(cid)||Math.abs(p.date-byId(cid).date)>36e5),bkP=[b1,b0,...pickCovers(pool.filter(p=>p.id!==cid),al)].find(okB);
+  let bk=P.find(p=>p.back);
+  if(bkP&&(!bk||(bk.layout==='text'&&!bk.manBack))){
+    if(!bk){bk=backPage(pool,bkP);P.push(bk)}
+    else{const t0=bk.texts[0],ko=bk.texts.find(t=>t.ko);bk.layout='full';bk.autoBack=1;bk.slots=[{pid:bkP.id,z:1,ox:.5,oy:.5}];if(t0)Object.assign(t0,{x:8,y:82,w:84,color:'#ffffff',sh:1});if(ko)Object.assign(ko,{x:8,y:89,w:84,color:'#ffffff',sh:1})}
+    done.push('un vrai dos avec une photo')}
+  // 3. un chapitre (ville) d'une ou deux photos : on enlève sa page de titre et ses photos rejoignent la page d'avant
+  let merged=0;
+  for(let i=1;i<P.length;i++){const g=P[i];if(!g.chap||g.isTitle)continue;let j=i+1;while(j<P.length&&!P[j].chap&&!P[j].isTitle&&!P[j].back&&!P[j].texts.some(t=>t.letter))j++;
+    const body=P.slice(i+1,j),phs=body.flatMap(x=>x.slots.map(s=>s.pid)).map(byId).filter(p=>p&&!p.map);if(!phs.length||phs.length>2)continue;
+    let k=i-1;while(k>0&&(P[k].chap||P[k].isTitle||!nPh(P[k])))k--;const prev=k>0?P[k]:null,pp=prev?prev.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map):[];
+    if(prev&&pp.length+phs.length<=4&&!prev.texts.some(t=>!t.ko&&t.text.trim())&&body.every(x=>!x.texts.some(t=>!t.ko&&t.text.trim()))){const all=pp.concat(phs).sort((a,b)=>a.date-b.date);prev.layout=layFor(all);prev.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,j-i)}
+    else P.splice(i,1);
+    merged+=phs.length;i--}
+  // 4. une photo restée seule sur la dernière page d'un chapitre : elle rejoint la page d'avant
+  const brk=g=>!g||g.chap||g.isTitle||g.back||g.texts.some(t=>t.letter);
+  for(let i=2;i<P.length;i++){const g=P[i],pv=P[i-1];if(nPh(g)!==1||g.slots.length!==1||!brk(P[i+1])||brk(pv)||i-1<1)continue;const pp=pv.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map),ph=byId(g.slots[0].pid);
+    if(!pp.length||pp.length>3||g.texts.some(t=>!t.ko&&t.text.trim())||pv.texts.some(t=>!t.ko&&t.text.trim()))continue;const all=pp.concat([ph]).sort((a,b)=>a.date-b.date);pv.layout=layFor(all);pv.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1);merged++;i--}
+  if(merged)done.push(`${merged>1?merged+' photos seules regroupées':'une photo seule regroupée'} avec la page d'avant`);
+  al.polished=1;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
+  toast(done.length?'C\'est fait : '+done.join(', ')+'. Tes légendes n\'ont pas bougé ; les photos retirées restent dans « Pas encore placées ».':'Rien à changer : la couverture est déjà la plus belle (ou choisie par toi).','Annuler',()=>{al.pages=old;delete al.polished;pi=0;sel=null;renderAlbum();changed()})}
 async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&x.text.trim()));
   const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));if(!chosen.length)return autofill();
   if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
   await scoreSet(chosen);
-  const old=JSON.parse(JSON.stringify(P0)),cov=P0[0]&&P0[0].layout==='full'&&!P0[0].back?P0[0]:null,oldB=P0.find(p=>p.back),keepB=oldB&&oldB.layout!=='text'&&!oldB.autoBack?oldB:null,lets=P0.filter(p=>!p.back&&p.texts.some(t=>t.letter));
+  const old=JSON.parse(JSON.stringify(P0)),cov=P0[0]&&P0[0].layout==='full'&&!P0[0].back?P0[0]:null,oldB=P0.find(p=>p.back),keepB=oldB&&oldB.layout!=='text'&&oldB.manBack?oldB:null,lets=P0.filter(p=>!p.back&&p.texts.some(t=>t.letter));
   // couverture : on garde celle que tu as choisie toi-même ; celle mise automatiquement est re-choisie parmi les plus belles
-  if(cov&&cov.slots[0]){const c=byId(cov.slots[0].pid),srt=chosen.slice().sort((x,y)=>x.date-y.date),oldAuto=srt.find(p=>p.w>=p.h)||srt[0];if(!c||(!c.map&&!albSel(c))||cov.autoCov||c===oldAuto)cov.slots[0]={pid:null,z:1,ox:.5,oy:.5}}
+  if(cov&&cov.slots[0]){const c=byId(cov.slots[0].pid),srt=chosen.slice().sort((x,y)=>x.date-y.date),oldAuto=srt.find(p=>p.w>=p.h)||srt[0];if(!c||(!c.map&&!albSel(c))||!cov.manCov)cov.slots[0]={pid:null,z:1,ox:.5,oy:.5}}
   al.pages=(cov?[cov]:[]).concat(keepB?[keepB]:[]);autofill0();
   if(oldB&&!keepB&&oldB.texts[0]){const nb=al.pages.find(p=>p.back);if(nb&&nb.texts[0])nb.texts[0].text=oldB.texts[0].text}
   if(lets.length){const N=al.pages.filter(p=>!p.back&&!p.texts.some(t=>t.letter)),B=al.pages.filter(p=>p.back);al.pages=N.concat(lets,B)}
@@ -1108,7 +1157,7 @@ function changed(){save();renderPages();renderTray();renderHead()}
 function place(pid,i){if(!AL().pages.length){AL().pages.push(newPage('one'));pi=0}const pg=curPage();
   if(i==null)i=sel&&sel.type==='slot'?sel.i:pg.slots.findIndex(s=>!s.pid);
   if(i==null||i<0||!pg.slots[i]){toast('Plus de place sur cette page : choisis un emplacement, change la mise en page ou ajoute une page.');return}
-  pg.slots[i]={pid,z:1,ox:.5,oy:.5};delete pg.autoCov;delete pg.autoBack;{const ph=byId(pid);if(ph&&ph.st==='keep'&&!albSel(ph))ph.alb=true}sel={type:'slot',i};renderStage();renderCtx();changed()}
+  pg.slots[i]={pid,z:1,ox:.5,oy:.5};delete pg.autoCov;delete pg.autoBack;if(pg.back)pg.manBack=1;else if(AL().pages[0]===pg&&pg.layout==='full')pg.manCov=1;{const ph=byId(pid);if(ph&&ph.st==='keep'&&!albSel(ph))ph.alb=true}sel={type:'slot',i};renderStage();renderCtx();changed()}
 function setLayout(k){const pg=curPage(),old=pg.slots.filter(s=>s.pid),l=L[k];pg.layout=k;pg.slots=l.r.map((r,i)=>old[i]?{pid:old[i].pid,z:1,ox:.5,oy:.5}:{pid:null,z:1,ox:.5,oy:.5});
   if(!l.t)pg.texts=pg.texts.filter(t=>t.text.trim());
   if(l.t&&!pg.texts.length)pg.texts.push({id:uid(),...l.t,text:'',color:'#1b1a1f'});
@@ -1129,9 +1178,16 @@ const beauty=p=>BEAUTY.has(p.id)?BEAUTY.get(p.id):(p.fav?.35:0)-(p.edit?.5:0);
 // couverture : la plus belle (sans trop la recadrer) ; dos : la plus belle d'un autre moment et, si possible, d'un autre lieu
 function pickCovers(ps,al){const[W,H]=PAGE[al.format]||PAGE.square,fit=p=>Math.abs(Math.log((p.w/p.h)/(W/H)))>.45?-.2:0,sc=p=>beauty(p)+fit(p),s=ps.filter(p=>!p.map).sort((a,b)=>sc(b)-sc(a)),f=s[0];if(!f)return[];
   const b=s.find(p=>p!==f&&Math.abs(p.date-f.date)>36e5&&(!cityOf(p)||!cityOf(f)||cityOf(p)!==cityOf(f)))||s.find(p=>p!==f&&Math.abs(p.date-f.date)>36e5)||s[1];return[f,b]}
+// photos trop ressemblantes (réglé sur tes photos du Japon : même endroit, même cadrage, prises à moins de 15 min d'intervalle) : on garde la plus belle
+async function descSet(list){let k=0;await Promise.all([0,1,2,3].map(async()=>{while(k<list.length){const p=list[k++];try{await photoDesc(p)}catch(e){}}}))}
+const descOfP=p=>DESC.get(p.id+'|'+(p.rv||0));
+function dupDrop(list,keep){const ps=list.filter(p=>!p.map&&p.date).sort((a,b)=>a.date-b.date),par=new Map(ps.map(p=>[p,p])),f=p=>{while(par.get(p)!==p)p=par.get(p);return p};
+  for(let i=0;i<ps.length;i++){const a=descOfP(ps[i]);if(!a)continue;for(let j=i+1;j<ps.length&&ps[j].date-ps[i].date<=9e5;j++){const b=descOfP(ps[j]);if(b&&a.o===b.o&&dDist(a.g,b.g)<.5)par.set(f(ps[j]),f(ps[i]))}}
+  const G=new Map();ps.forEach(p=>{const r=f(p);if(!G.has(r))G.set(r,[]);G.get(r).push(p)});const drop=new Set();
+  for(const g of G.values())if(g.length>1){const k=g.find(p=>keep&&keep.has(p.id))||g.slice().sort((a,b)=>beauty(b)-beauty(a))[0];g.forEach(p=>{if(p!==k)drop.add(p.id)})}return drop}
 function coverIdeas(pg){const al=AL(),cur=new Set(pg.slots.map(x=>x.pid)),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)&&!cur.has(p.id));return ch.sort((a,b)=>beauty(b)-beauty(a)).slice(0,8)}
-async function autofill(){const al=AL();await scoreSet(S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)));return autofill0()}
-function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;let ps=chosen.filter(p=>!used.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
+async function autofill(){const al=AL(),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));await scoreSet(ch);await descSet(ch);return autofill0()}
+function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
     return toast('Garde d\'abord des photos dans l\'onglet 1, puis choisis celles qui vont dans l\'album.')}
@@ -1167,9 +1223,9 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       const ppn=planPlaceFor(grp,al),capt=(ppn||c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id);if(ppn&&pg.texts[0])pg.texts[0].text=ppn}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
-   pages.push(bk0||backPage(ps,bkUse))}
+   pages.push(bk0||backPage(ps,bkUse))}al.polished=1;
   if(!CL&&pages.some(p=>p.chap&&p.layout==='text'))setTimeout(()=>chapterMaps(al,true),300);
-  pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
+  pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(dupD.size?` ${dupD.size} photo${dupD.size>1?'s':''} trop ressemblante${dupD.size>1?'s':''} à une autre laissée${dupD.size>1?'s':''} de côté (dans « Pas encore placées »).`:'')+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
 
 /* ---------- export ---------- */
 function wrap(ctx,text,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const w of para.split(' ')){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxW&&line){out.push(line);line=w}else line=tt}out.push(line)}return out}
@@ -2158,9 +2214,9 @@ function renderNext(){const nb=$('#nextbar');if(!nb)return;document.body.classLi
       <span class="sp">${edButtons(a)}${!s2&&st.todo>=2?'<button data-nx="pre" title="Repère les doublons, les photos floues ou noires et celles qui ne sont pas du voyage, et te les montre avant de décider">✨ Pré-tri auto</button>':''}${!st.todo&&(st.keep||st.del)?'<button data-nx="photos" title="Albums dans l\'app Photos du Mac + suppression des photos à supprimer">📷 Vers l\'app Photos</button>':''}${st.pages?'<button data-nx="book">Feuilleter</button>':''}${cta}</span>`}
   else{const np=st.pages,odd=np%2;
     nb.innerHTML=`<span><b>${esc(a.name)}</b> · ${np} page${np>1?'s':''}${np&&odd?' · <span title="La plupart des imprimeurs demandent un nombre pair de pages">nombre impair</span>':''}${st.todo?` · <a href="#" data-nx="tri">${st.todo} photo${st.todo>1?'s':''} encore à trier</a>`:''}${st.pick?` · <a href="#" data-nx="pick">${st.pick} gardée${st.pick>1?'s':''} à choisir pour l'album</a>`:''}</span>
-      <span class="sp">${edButtons(a)}${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?(!st.pick&&albUnsel(a)?'<button data-nx="rebuild" title="L\'album contient des photos que tu n\'as pas choisies à l\'étape 2">Refaire avec ta sélection</button>':'')+'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier avant d\'imprimer</button>':st.pick?`<button class="pri" data-nx="pick">Choisir d'abord les photos de l'album (${st.pick})</button>${st.sel?`<button data-nx="auto">Remplir avec les ${st.sel} déjà choisies</button>`:''}`:st.sel?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
+      <span class="sp">${np&&(!a.polished||albUnsel(a))?'<button class="pri" data-nx="polish" title="La plus belle photo en couverture, un vrai dos avec photo, retire les photos que tu n\'as pas choisies et celles qui se ressemblent trop, regroupe les photos seules. Tes légendes ne bougent pas, et tu peux annuler.">✨ Améliorer l\'album</button>':''}${edButtons(a)}${np&&odd?'<button data-nx="even" title="Ajoute une page libre avant la dernière, pour avoir un nombre pair">+1 page (nombre pair)</button>':''}${np?(!st.pick&&albUnsel(a)?'<button data-nx="rebuild" title="L\'album contient des photos que tu n\'as pas choisies à l\'étape 2">Refaire avec ta sélection</button>':'')+'<button data-nx="book">Feuilleter</button><button data-nx="chk">Vérifier avant d\'imprimer</button>':st.pick?`<button class="pri" data-nx="pick">Choisir d'abord les photos de l'album (${st.pick})</button>${st.sel?`<button data-nx="auto">Remplir avec les ${st.sel} déjà choisies</button>`:''}`:st.sel?'<button class="pri" data-nx="auto">Remplir automatiquement</button>':'<button class="pri" data-nx="tri">Trier les photos d\'abord</button>'}</span>`}}
 $('#nextbar').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.preventDefault();const k=b.dataset.nx;if(k==='pre')return openPre();if(k==='s1')return goStage(1);if(k==='edph')return edPhotos(AL(),'edit');if(k==='edget')return edPhotos(AL(),'fetch');if(k==='edhere'){const ids=edList(AL()).map(p=>p.id);return openRetouch(ids,0)}if(k==='s2'||k==='pick')return goStage(2);if(k==='rebuild')return rebuildSel();
-  if(k==='tri')return setTab('tri');if(k==='alb')return setTab('alb');if(k==='auto'){if(tab!=='alb')setTab('alb');return autofill()}if(k==='photos')return toPhotos(AL());if(k==='even'){const P=AL().pages,i=Math.max(1,P.length-1);P.splice(i,0,newPage('text'));pi=i;changed();renderAlbum();return toast('Page libre ajoutée avant la dernière : écris-y un mot ou ajoute une photo.')}if(k==='book')return bkOpen();if(k==='chk')return openCheck();if(k==='exp')return $('#exp').click()});
+  if(k==='tri')return setTab('tri');if(k==='alb')return setTab('alb');if(k==='auto'){if(tab!=='alb')setTab('alb');return autofill()}if(k==='photos')return toPhotos(AL());if(k==='even'){const P=AL().pages,i=Math.max(1,P.length-1);P.splice(i,0,newPage('text'));pi=i;changed();renderAlbum();return toast('Page libre ajoutée avant la dernière : écris-y un mot ou ajoute une photo.')}if(k==='book')return bkOpen();if(k==='chk')return openCheck();if(k==='polish')return polishAlbum();if(k==='exp')return $('#exp').click()});
 /* ---------- ma carte ---------- */
 let WM=null,WMg=null,wOff=new Set(),wFit=true;const WCOL=['#e8492f','#2f6fe8','#1e9e5a','#a54be0','#e89a2f','#0fa3b1','#d6336c','#6b7a1f','#7a5af8','#8a5a2b'];
 function albRange(a){if(a.trip)return a.trip;const ds=a.pages.flatMap(pg=>pg.slots.map(x=>{const q=x.pid&&byId(x.pid);return q?q.date:null})).filter(Boolean);if(!ds.length)return null;const f=new Date(Math.min(...ds));f.setHours(0,0,0,0);const t=new Date(Math.max(...ds));t.setHours(24,0,0,0);return{from:f.getTime(),to:t.getTime()}}
