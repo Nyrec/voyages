@@ -539,8 +539,36 @@ const L={
   chap:{n:'Chapitre avec carte',r:[[10,26,80,66]]},
   six:{n:'Six',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),6,g3,42.5],[5+c*(g3+2.5),51.5,g3,42.5]])},
   six_t:{n:'Six et une légende',r:[0,1,2].flatMap(c=>[[5+c*(g3+2.5),4,g3,36],[5+c*(g3+2.5),42.5,g3,36]]),t:{x:8,y:81.5,w:84,size:12,font:DEFF,align:'center'}},
-  text:{n:'Page de texte',r:[],t:{x:12,y:40,w:76,size:32,font:DEFF,align:'center'}}
+  text:{n:'Page de texte',r:[],t:{x:12,y:40,w:76,size:32,font:DEFF,align:'center'}},
+  one_p:{n:'Une photo en hauteur',r:[[16,4,68,90.7]]},
+  one_p_t:{n:'Une photo en hauteur et une légende',r:[[19,3,62,82.7]],t:{x:8,y:88.5,w:84,size:14,font:DEFF,align:'center'}},
+  two_p:{n:'Deux en hauteur',r:[[5,20.6,44,58.7],[51,20.6,44,58.7]]},
+  two_p_t:{n:'Deux en hauteur et une légende',r:[[5,12,44,58.7],[51,12,44,58.7]],t:{x:8,y:76,w:84,size:14,font:DEFF,align:'center'}},
+  two_l:{n:'Deux en largeur',r:[[19,3,62,46.5],[19,50.5,62,46.5]]},
+  two_m:{n:'Une en hauteur, une en largeur',r:[[5,16,41,54.7],[49,26,46,34.5]]},
+  three_l:{n:'Une large et deux petites',r:[[5,4,90,52],[5,59,44,33],[51,59,44,33]]},
+  four_l:{n:'Quatre en largeur',r:[[5,15,44,33],[51,15,44,33],[5,52,44,33],[51,52,44,33]]},
+  four_p:{n:'Une grande et trois petites',r:[[5,5,61,90],[69,5,26,28],[69,36,26,28],[69,67,26,28]]}
 };
+/* choisir la forme de page qui rogne le moins les photos, et mettre chaque photo dans la case qui lui va le mieux */
+const LAYC={1:['one_p','solo','one'],2:['two_p','two_l','two_m','two_v','two_h'],3:['three','three_l'],4:['four_p','four','four_l'],6:['six']},LAYT={1:['one_p_t','one'],2:['two_p_t','two_v_t','two_h_t'],3:['three_t'],4:['four_t'],6:['six_t']};
+const slotR=(lay,j)=>{const[W,H]=dims(),r=L[lay].r[j];return r[2]*W/(r[3]*H)},crop=(a,r)=>1-Math.min(a,r)/Math.max(a,r);
+const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(q=>[x,...q]));
+function fitLayout(ps,capt){const n=ps.length>4?6:ps.length,C=(capt?LAYT:LAYC)[n]||LAYC[n]||['six'];let best=null;
+  for(const lay of C){const k=L[lay].r.length;if(k<ps.length)continue;const sl=[...Array(k).keys()],ords=ps.length<=4?perms(ps):[ps.slice().sort((a,b)=>a.w/a.h-b.w/b.h)];
+    for(const o of ords){const ss=ps.length<=4?sl:sl.slice().sort((x,y)=>slotR(lay,x)-slotR(lay,y));let loss=0;o.forEach((p,i)=>loss+=crop(p.w/p.h,slotR(lay,ss[i])));if(!best||loss<best.loss-1e-6)best={lay,loss,pl:o.map((p,i)=>[ss[i],p])}}}
+  return best}
+/* cadrage : on garde la partie la plus riche de la photo (bâtiment, visages…) plutôt que le ciel ou le sol */
+const PROF=new Map();
+async function profSet(list){let k=0;await Promise.all([0,1,2,3].map(async()=>{while(k<list.length){const p=list[k++],key=p.id+'|'+(p.rv||0);if(PROF.has(key)||p.map)continue;
+  try{const b=await thumbBlob(p);if(!b)continue;const bm=await createImageBitmap(b),N=48,c=document.createElement('canvas');c.width=N;c.height=N;const x=c.getContext('2d');x.drawImage(bm,0,0,N,N);if(bm.close)bm.close();
+    const d=x.getImageData(0,0,N,N).data,g=new Float32Array(N*N);for(let i=0;i<N*N;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];const cx=new Float32Array(N),cy=new Float32Array(N);
+    for(let y=1;y<N-1;y++)for(let xx=1;xx<N-1;xx++){const i=y*N+xx,e=Math.abs(g[i+1]-g[i-1])+Math.abs(g[i+N]-g[i-N]);cx[xx]+=e;cy[y]+=e}PROF.set(key,{cx,cy})}catch(e){}}}))}
+function focusPt(p,r){const pr=PROF.get(p.id+'|'+(p.rv||0)),a=p.w/p.h;if(!pr||Math.abs(Math.log(a/r))<.04)return[.5,.5];
+  const hz=a>r,f=hz?r/a:a/r,A=hz?pr.cx:pr.cy,N=A.length,w=Math.max(1,Math.round(f*N));if(w>=N)return[.5,.5];let best=0,bv=-1;
+  for(let s0=0;s0+w<=N;s0++){let e=0;for(let i=s0;i<s0+w;i++)e+=A[i];const v=e*(1-.5*Math.abs((s0+w/2)/N-.5));if(v>bv){bv=v;best=s0}}const pos=best/(N-w);return hz?[pos,.5]:[.5,pos]}
+function frameSlot(pg,j){const x=pg.slots[j],p=x&&byId(x.pid);if(!p||p.map||!L[pg.layout]||!L[pg.layout].r[j])return;const[ox,oy]=focusPt(p,slotR(pg.layout,j));x.z=1;x.ox=ox;x.oy=oy}
+const autoFramed=x=>x&&x.z===1&&(x.ox===.5&&x.oy===.5||x.af);
 const FONTS=[['Gowun Batang','Élégante (français + coréen)'],['Gowun Dodum','Simple (français + coréen)'],['Caveat','Manuscrite (penchée)'],['Gaegu','Coréen manuscrit'],['Homemade Apple','Plume'],['Cormorant Garamond','Élégante'],['Playfair Display','Classique'],['DM Sans','Simple']];
 
 const freshS=()=>({photos:[],albums:[{id:'a1',name:'Mon album',format:'square',pages:[]}],cur:'a1'});
@@ -819,7 +847,7 @@ document.addEventListener('keydown',e=>{if($('#rt').hidden)return;e.stopPropagat
   if(!inp&&(e.key==='\\'||e.key==='c')&&!e.repeat&&RT){RT.cmp=true;rtDraw()}},true);
 document.addEventListener('keyup',e=>{if($('#rt').hidden||!RT)return;if((e.key==='\\'||e.key==='c')&&RT.cmp){RT.cmp=false;rtDraw()}},true);
 // accès pour les tests automatiques uniquement (adresse …?debug)
-if(/[?&]debug\b/.test(location.search))window.V={get S(){return S},get pi(){return pi},cIdeas:()=>coverIdeas(AL().pages[pi]),get tri(){return tri},get RT(){return RT},albSel,albPend,albUnsel:a=>albUnsel(a||AL()),AL:()=>AL(),byId:id=>byId(id),adjCanvas,openRetouch,getBlob:k=>getBlob(k),rc:(pg,d)=>renderCanvas(pg,d),checkAlbum:()=>checkAlbum(),redo:b=>redoAlbum(b),auto:()=>autofill(),beauty:p=>beauty(p)};
+if(/[?&]debug\b/.test(location.search))window.V={get S(){return S},L,get pi(){return pi},cIdeas:()=>coverIdeas(AL().pages[pi]),get tri(){return tri},get RT(){return RT},albSel,albPend,albUnsel:a=>albUnsel(a||AL()),AL:()=>AL(),byId:id=>byId(id),adjCanvas,openRetouch,getBlob:k=>getBlob(k),rc:(pg,d)=>renderCanvas(pg,d),checkAlbum:()=>checkAlbum(),redo:b=>redoAlbum(b),auto:()=>autofill(),beauty:p=>beauty(p)};
 function goStage(n){const a=AL(),st=albStats(a);if(tab!=='tri')setTab('tri');
   if(a.trip){const v='T:'+a.trip.from+':'+a.trip.to;if(tri.pl!==v){tri.pl=v;tri.city='';tri.ids=null}}
   tri.filter=n===2?(st.pick||!st.keep?'pick':'ain'):(st.todo?'new':'keep');if(tri.mode==='map')tri.mode='one';tri.cur=null;tri.end=false;renderTri();renderHead();if(tri.mode==='one')oneIntoView();
@@ -1019,7 +1047,7 @@ const nPh=g=>g.slots.filter(x=>x.pid&&byId(x.pid)&&!byId(x.pid).map).length;
 const layFor=ps=>{const n=ps.length;return n===1?'one':n===2?(ps.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six'};
 async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast('Album vide : commence par « Remplir automatiquement ».');
   const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)),inAlb=[...usedSet()].map(byId).filter(p=>p&&!p.map),pool=(chosen.length?chosen:inAlb).filter(p=>!p.map);if(!pool.length)return;
-  await scoreSet(pool.concat(inAlb));await descSet(pool.concat(inAlb));const old=JSON.parse(JSON.stringify(P)),done=[];
+  await scoreSet(pool.concat(inAlb));await descSet(pool.concat(inAlb));await profSet(pool.concat(inAlb));const old=JSON.parse(JSON.stringify(P)),done=[];
   // 0. photos qui n'ont rien à faire dans l'album (pas choisies, écartées, d'un autre voyage) et photos trop ressemblantes
   const pend=S.photos.filter(p=>albPend(p)&&inTrip(p,al.trip)).length,bad=p=>p.st!=='keep'||!inTrip(p,al.trip)||p.alb===false||(!pend&&!albSel(p));
   const inPages=P.filter((g,i)=>i>0&&!g.back).flatMap(g=>g.slots.map(x=>byId(x.pid))).filter(p=>p&&!p.map),dup=dupDrop(inPages.filter(p=>!bad(p)));
@@ -1060,19 +1088,29 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   for(let i=2;i<P.length;i++){const g=P[i],pv=P[i-1];if(nPh(g)!==1||g.slots.length!==1||!brk(P[i+1])||brk(pv)||i-1<1)continue;const pp=pv.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map),ph=byId(g.slots[0].pid);
     if(!pp.length||pp.length>3||g.texts.some(t=>!t.ko&&t.text.trim())||pv.texts.some(t=>!t.ko&&t.text.trim()))continue;const all=pp.concat([ph]).sort((a,b)=>a.date-b.date);pv.layout=layFor(all);pv.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1);merged++;i--}
   if(merged)done.push(`${merged>1?merged+' photos seules regroupées':'une photo seule regroupée'} avec la page d'avant`);
-  al.polished=1;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
-  toast(done.length?'C\'est fait : '+done.join(', ')+'. Tes légendes n\'ont pas bougé ; les photos retirées restent dans « Pas encore placées ».':'Rien à changer : la couverture est déjà la plus belle (ou choisie par toi).','Annuler',()=>{al.pages=old;delete al.polished;pi=0;sel=null;renderAlbum();changed()})}
+  // 5. photos plus grandes et mieux cadrées : la légende vide en bas laisse sa place à la photo, et chaque photo va dans la case qui lui va
+  let nLay=0,nFr=0;
+  for(let i=1;i<P.length;i++){const g=P[i];if(g.back||g.chap||g.isTitle||g.tripMap||!L[g.layout]||!L[g.layout].r.length)continue;const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||ph.length!==g.slots.filter(x=>x.pid).length)continue;
+    const words=g.texts.some(t=>!t.ko&&t.text.trim()),fixed=g.slots.some(x=>x.pid&&!autoFramed(x));
+    if(!fixed&&!g.texts.some(t=>t.letter)){const cur=g.slots.reduce((s,x,j)=>{const p=byId(x.pid);return p?s+crop(p.w/p.h,slotR(g.layout,j)):s},0),fit=fitLayout(ph,words);
+      if(fit&&(fit.loss<cur-.08||!words&&L[g.layout].t)){if(!words)g.texts=g.texts.filter(t=>t.text.trim());else{const t0=g.texts.find(t=>!t.ko&&t.text.trim()),lt=L[fit.lay].t;if(t0&&lt)Object.assign(t0,{x:lt.x,y:lt.y,w:lt.w})}g.layout=fit.lay;g.slots=L[fit.lay].r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});nLay++}}
+    g.slots.forEach((x,j)=>{if(x.pid&&autoFramed(x)){const o=[x.ox,x.oy];frameSlot(g,j);x.af=1;if(o[0]!==x.ox||o[1]!==x.oy)nFr++}})}
+  [P[0],P.find(g=>g.back)].forEach(g=>{if(g&&g.layout==='full'&&g.slots[0]&&autoFramed(g.slots[0])&&!byId(g.slots[0].pid)?.map){frameSlot(g,0);g.slots[0].af=1}});
+  if(nLay||nFr)done.push(`photos recadrées et agrandies (${nLay} page${nLay>1?'s':''} réorganisée${nLay>1?'s':''}, légendes vides enlevées)`);
+  const needMaps=!CL&&(P.some(g=>g.chap&&g.layout==='text')||!hasTripMap(al));if(needMaps)done.push('les cartes avec les points de tes photos (elles se dessinent dans quelques secondes)');
+  al.polished=1;if(pi>=P.length)pi=P.length-1;renderAlbum();changed();if(needMaps)afterBuild(al,6000);if(pend)done.push(`${pend} gardée${pend>1?'s':''} encore à choisir pour l'album (onglet 1, étape 2)`);
+  toast(done.length?'C\'est fait : '+done.join(', ')+'. Tes légendes écrites n\'ont pas bougé'+(nBad||nDup?' ; les photos retirées restent dans « Pas encore placées ».':'.'):'Rien à changer : la couverture est déjà la plus belle (ou choisie par toi).','Annuler',()=>{al.pages=old;delete al.polished;pi=0;sel=null;renderAlbum();changed()})}
 async function redoAlbum(bySel){const al=AL(),P0=al.pages;if(!P0.length)return autofill();const written=P0.slice(1).some(p=>p.layout!=='text'&&!p.back&&!p.chap&&!p.isTitle&&p.texts.some(x=>!x.ko&&x.text.trim()));
   const chosen=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));if(!chosen.length)return autofill();
   if(written&&Date.now()-redoArm>5000){redoArm=Date.now();return toast('Tu as déjà écrit des légendes : elles seraient perdues. Reclique dans les 5 secondes pour confirmer.')}
-  await scoreSet(chosen);
+  await scoreSet(chosen);await descSet(chosen);await profSet(chosen);
   const old=JSON.parse(JSON.stringify(P0)),cov=P0[0]&&P0[0].layout==='full'&&!P0[0].back?P0[0]:null,oldB=P0.find(p=>p.back),keepB=oldB&&oldB.layout!=='text'&&oldB.manBack?oldB:null,lets=P0.filter(p=>!p.back&&p.texts.some(t=>t.letter));
   // couverture : on garde celle que tu as choisie toi-même ; celle mise automatiquement est re-choisie parmi les plus belles
   if(cov&&cov.slots[0]){const c=byId(cov.slots[0].pid),srt=chosen.slice().sort((x,y)=>x.date-y.date),oldAuto=srt.find(p=>p.w>=p.h)||srt[0];if(!c||(!c.map&&!albSel(c))||!cov.manCov)cov.slots[0]={pid:null,z:1,ox:.5,oy:.5}}
   al.pages=(cov?[cov]:[]).concat(keepB?[keepB]:[]);autofill0();
   if(oldB&&!keepB&&oldB.texts[0]){const nb=al.pages.find(p=>p.back);if(nb&&nb.texts[0])nb.texts[0].text=oldB.texts[0].text}
   if(lets.length){const N=al.pages.filter(p=>!p.back&&!p.texts.some(t=>t.letter)),B=al.pages.filter(p=>p.back);al.pages=N.concat(lets,B)}
-  renderAlbum();changed();
+  renderAlbum();changed();afterBuild(al);
   toast(bySel?'Album refait avec les photos que tu as choisies, et les plus belles en couverture.':'Mise en page refaite, avec les plus belles photos en couverture.','Annuler',()=>{al.pages=old;pi=0;sel=null;renderAlbum();changed()})}
 function rebuildSel(){if(tab!=='alb')setTab('alb');redoAlbum(true)}
 function usedSet(){const s=new Set();AL().pages.forEach(pg=>pg.slots.forEach(x=>x.pid&&s.add(x.pid)));return s}
@@ -1186,7 +1224,10 @@ function dupDrop(list,keep){const ps=list.filter(p=>!p.map&&p.date).sort((a,b)=>
   const G=new Map();ps.forEach(p=>{const r=f(p);if(!G.has(r))G.set(r,[]);G.get(r).push(p)});const drop=new Set();
   for(const g of G.values())if(g.length>1){const k=g.find(p=>keep&&keep.has(p.id))||g.slice().sort((a,b)=>beauty(b)-beauty(a))[0];g.forEach(p=>{if(p!==k)drop.add(p.id)})}return drop}
 function coverIdeas(pg){const al=AL(),cur=new Set(pg.slots.map(x=>x.pid)),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)&&!cur.has(p.id));return ch.sort((a,b)=>beauty(b)-beauty(a)).slice(0,8)}
-async function autofill(){const al=AL(),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));await scoreSet(ch);await descSet(ch);return autofill0()}
+async function autofill(){const al=AL(),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));await scoreSet(ch);await descSet(ch);await profSet(ch);const r=autofill0();afterBuild(al);return r}
+// cartes : la carte du voyage avec tous les points, et une carte par étape
+const hasTripMap=al=>al.pages.some((g,i)=>i>0&&!g.back&&!g.chap&&(g.tripMap||g.layout==='full'&&g.slots.some(x=>byId(x.pid)&&byId(x.pid).map)));
+function afterBuild(al,wait){if(CL)return;setTimeout(async()=>{try{if(al.pages.some(p=>p.chap&&p.layout==='text'))await chapterMaps(al,true);if(!hasTripMap(al)&&al.pages.length>3)await makeMapPage({quiet:1,al})}catch(e){}},wait||400)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
@@ -1194,7 +1235,7 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
   const pages=AL().pages,start=pages.length;let i=0,c=0;const cyc=[1,3,2,4,2,3,1,4,2];
   const[cvP,bkP]=pickCovers(ps,al);
   if(pages.length===1&&pages[0].layout==='full'&&!pages[0].slots[0].pid&&cvP){pages[0].slots[0]={pid:cvP.id,z:1,ox:.5,oy:.5};pages[0].autoCov=1;ps.splice(ps.indexOf(cvP),1)}
-  if(!pages.length){const cv=cvP||ps[0];const pg=newPage('full');pg.autoCov=1;pg.slots[0].pid=cv.id;{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:DEFF,align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:DEFF,align:'center',color:'#ffffff',text:al.name})}
+  if(!pages.length){const cv=cvP||ps[0];const pg=newPage('full');pg.autoCov=1;pg.slots[0].pid=cv.id;frameSlot(pg,0);{const ded=al.dedic===undefined?'Pour Angèle':al.dedic;if(ded){pg.texts.push({id:uid(),x:8,y:al.trip?70:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:ded});const kd=koDedic(ded);if(kd)pg.texts.push({id:uid(),x:8,y:al.trip?81:87,w:84,size:24,font:DEFF,align:'center',color:'#ffffff',text:kd,ko:1});if(al.trip)pg.texts.push({id:uid(),x:8,y:al.trip&&kd?89:83,w:84,size:22,font:DEFF,align:'center',color:'#ffffff',text:al.name})}
     else pg.texts.push({id:uid(),x:8,y:76,w:84,size:44,font:DEFF,align:'center',color:'#ffffff',text:al.name})}pages.push(pg);ps.splice(ps.indexOf(cv),1)}
   const bkUse=!pages.some(p=>p.back)&&bkP&&ps.includes(bkP)&&ps.length>6?bkP:null;if(bkUse)ps.splice(ps.indexOf(bkUse),1);
   const GP=S.photos.filter(p=>cityOf(p)).sort((a,b)=>a.date-b.date),near=p=>{let lo=0,hi=GP.length-1;if(hi<0)return null;while(lo<hi){const m=(lo+hi)>>1;if(GP[m].date<p.date)lo=m+1;else hi=m}const a=GP[lo],b=GP[lo-1];return b&&Math.abs(b.date-p.date)<Math.abs(a.date-p.date)?b:a};
@@ -1218,13 +1259,12 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       while(grp.length<want){let k=pick(q=>!grp.some(g=>M.get(g)===M.get(q))&&!FM.has(M.get(q)));if(k<0)k=pick(q=>!grp.some(g=>M.get(g)===M.get(q)));if(k<0)k=pick(q=>grp.every(g=>Math.abs(g.date-q.date)>18e4));if(k<0)break;grp.push(RS.splice(k,1)[0])}
       {let rem=0;for(const q of RS){if(!ok(q))break;rem++}if(rem===1&&grp.length<4)grp.push(RS.splice(0,1)[0])} // la dernière photo du lieu ne reste pas seule
       grp.sort((a,b)=>a.date-b.date);
-      const n=grp.length,lay=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
-      if(lay==='three'){const k=grp.findIndex(g=>g.h>=g.w);if(k>0)grp.unshift(grp.splice(k,1)[0])}
-      const ppn=planPlaceFor(grp,al),capt=(ppn||c%2===0)&&L[lay+'_t'];pg=newPage(capt?lay+'_t':lay);grp.forEach((g,j)=>pg.slots[j].pid=g.id);if(ppn&&pg.texts[0])pg.texts[0].text=ppn}
+      const n=grp.length,lay0=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
+      const ppn=planPlaceFor(grp,al),fit=fitLayout(grp,!!ppn)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0])pg.texts[0].text=ppn}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
    pages.push(bk0||backPage(ps,bkUse))}al.polished=1;
-  if(!CL&&pages.some(p=>p.chap&&p.layout==='text'))setTimeout(()=>chapterMaps(al,true),300);
+
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(dupD.size?` ${dupD.size} photo${dupD.size>1?'s':''} trop ressemblante${dupD.size>1?'s':''} à une autre laissée${dupD.size>1?'s':''} de côté (dans « Pas encore placées »).`:'')+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
 
 /* ---------- export ---------- */
@@ -1325,9 +1365,9 @@ $('#chk').addEventListener('click',e=>{if(e.target.id==='chk'||e.target.id==='ch
 
 /* ---------- carte du voyage ---------- */
 const merc=(lat,lon,z)=>{const s=512*2**z,sn=Math.sin(lat*Math.PI/180);return[(lon+180)/360*s,(.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s]};
-async function makeMapPage(){if(CL)return toast('La page carte se crée sur la version GitHub du site.');const al=AL(),used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
-  if(!used.length)return toast('Ajoute d\'abord des photos à l\'album.');const[from,to]=tripRange(al,used);
-  const pts=S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to).sort((a,b)=>a.date-b.date);if(!pts.length)return toast('Aucune photo de ce voyage n\'a de position GPS.');
+async function makeMapPage(o){o=o||{};if(CL)return o.quiet||toast('La page carte se crée sur la version GitHub du site.');const al=o.al||AL(),used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
+  if(!used.length)return o.quiet||toast('Ajoute d\'abord des photos à l\'album.');const[from,to]=tripRange(al,used);
+  const pts=S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to).sort((a,b)=>a.date-b.date);if(!pts.length)return o.quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
   toast('Je dessine la carte…');
   const[W,H]=dims(),sc=2400/Math.max(W,H),CW=Math.round(W*sc),CH=Math.round(H*sc),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
   const km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57),spots=[];pts.forEach(p=>{if(!spots.some(s=>km(s,p)<1.2))spots.push({lat:p.lat,lon:p.lon})});
@@ -1353,10 +1393,10 @@ async function makeMapPage(){if(CL)return toast('La page carte se crée sur la v
   x.font=`${13*u}px system-ui,sans-serif`;x.textAlign='right';x.textBaseline='bottom';x.fillStyle='rgba(60,60,70,.75)';x.fillText(tainted?'':'Fond de carte © Esri',CW-10*u,CH-8*u);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!blob)return toast('La carte n\'a pas pu être créée.');
   const id=uid(),ph={id,name:'carte-'+id+'.jpg',size:blob.size,date:from,w:CW,h:CH,map:1};await putBlob(id+'f',blob);await putBlob(id+'t',await scaleTo(await createImageBitmap(blob),500,.85));
-  S.extra=(S.extra||[]).concat(ph);const pg=newPage('full');pg.slots[0].pid=id;
+  S.extra=(S.extra||[]).concat(ph);const pg=newPage('full');pg.slots[0].pid=id;pg.tripMap=1;
   pg.texts.push({id:uid(),x:8,y:4,w:84,size:34,font:DEFF,align:'center',color:'#1b1a1f',text:'Notre voyage'},{id:uid(),x:8,y:10.5,w:84,size:18,font:DEFF,align:'center',color:'#5b5866',text:'우리의 여행',ko:1});
-  let at=al.pages.findIndex((p,i)=>i>0&&p.layout==='text');at=at<0?Math.min(1,al.pages.length):at+1;al.pages.splice(at,0,pg);pi=at;sel=null;renderAlbum();changed();
-  toast(tainted||!got.length?'Carte créée (le fond de carte n\'a pas pu se charger : vérifie ta connexion puis recrée-la).':`Page carte ajoutée en page ${at+1}.`)}
+  let at=al.pages.findIndex((p,i)=>i>0&&p.layout==='text');at=at<0?Math.min(1,al.pages.length):at+1;al.pages.splice(at,0,pg);if(!o.quiet){pi=at;sel=null}else if(pi>=at)pi++;renderAlbum();changed();
+  if(!o.quiet||tainted||!got.length)toast(tainted||!got.length?'Carte créée (le fond de carte n\'a pas pu se charger : vérifie ta connexion puis recrée-la).':`Page carte ajoutée en page ${at+1}.`)}
 
 /* ---------- sauvegarde ---------- */
 async function saveOut(blob,name){if(DL){try{await DL.save({filename:name,data:blob});return'C\'est enregistré dans tes téléchargements.'}catch(e){return e&&e.code==='declined'?'Téléchargement annulé.':'Le téléchargement n\'a pas pu se faire ici.'}}
@@ -1395,7 +1435,7 @@ function addBleed(c,b){if(!b)return c;const w=c.width,h=c.height,n=document.crea
 
 /* ---------- dos de l'album ---------- */
 function backPage(ps,ph){const cos=[...new Set(ps.concat(ph?[ph]:[]).map(p=>p.co).filter(Boolean))],yrs=[...new Set(ps.concat(ph?[ph]:[]).map(p=>new Date(p.date).getFullYear()))],txt=(cos.join(' · ')||'Souvenirs')+' · '+yrs.join('-'),ko=cos.map(c=>KO[c]).filter(Boolean).join(' · ');
-  if(ph){const pg={id:uid(),layout:'full',bg:'#ffffff',back:1,autoBack:1,slots:[{pid:ph.id,z:1,ox:.5,oy:.5}],texts:[{id:uid(),x:8,y:82,w:84,size:20,font:DEFF,align:'center',color:'#ffffff',sh:1,text:txt}]};if(ko)pg.texts.push({id:uid(),x:8,y:89,w:84,size:16,font:DEFF,align:'center',color:'#ffffff',sh:1,text:ko,ko:1});return pg}
+  if(ph){const fc=focusPt(ph,dims()[0]/dims()[1]);const pg={id:uid(),layout:'full',bg:'#ffffff',back:1,autoBack:1,slots:[{pid:ph.id,z:1,ox:fc[0],oy:fc[1]}],texts:[{id:uid(),x:8,y:82,w:84,size:20,font:DEFF,align:'center',color:'#ffffff',sh:1,text:txt}]};if(ko)pg.texts.push({id:uid(),x:8,y:89,w:84,size:16,font:DEFF,align:'center',color:'#ffffff',sh:1,text:ko,ko:1});return pg}
   const pg=newPage('text');pg.back=1;Object.assign(pg.texts[0],{x:12,y:76,w:76,size:20,align:'center',text:txt});
   if(ko)pg.texts.push({id:uid(),x:12,y:83,w:76,size:16,font:DEFF,align:'center',color:'#5b5866',text:ko,ko:1});return pg}
 
@@ -1501,7 +1541,7 @@ const isChap=pg=>pg&&!pg.back&&pg.texts[0]&&(pg.chap||(pg.layout==='text'&&!pg.t
 async function chapterMaps(al,quiet){if(CL)return quiet||toast('Les cartes des étapes se créent sur la version GitHub du site.');al=al||AL();const used=[...new Set(al.pages.flatMap(p=>p.slots.map(s=>s.pid)).filter(Boolean))].map(byId).filter(p=>p&&!p.map&&p.date);
   if(!used.length)return;const[from,to]=tripRange(al,used),allPts=S.photos.filter(p=>p.lat!=null&&p.date>=from&&p.date<=to);if(!allPts.length)return quiet||toast('Aucune photo de ce voyage n\'a de position GPS.');
   const chaps=al.pages.filter(isChap);if(!chaps.length)return quiet||toast('Pas de page de chapitre (ville) dans cet album.');const[W,H]=dims(),r=L.chap.r[0],CW=2000,CH=Math.round(CW*(r[3]/100*H)/(r[2]/100*W));let n=0,bad=0;
-  for(const pg of chaps){const city=pg.chap||String(pg.texts[0].text).trim(),cp=allPts.filter(p=>cityOf(p)===city);if(!cp.length)continue;toast(`Carte de ${city}… (${n+1}/${chaps.length})`);
+  for(const pg of chaps){const city=pg.chap||String(pg.texts[0].text).trim(),cp=allPts.filter(p=>cityOf(p)===city);if(!cp.length)continue;if(!quiet)toast(`Carte de ${city}… (${n+1}/${chaps.length})`);
     const{blob,ok}=await cityMapBlob(city,cp,allPts,CW,CH);if(!blob)continue;if(!ok)bad++;const id=uid();await putBlob(id+'f',blob);await putBlob(id+'t',await scaleTo(await createImageBitmap(blob),500,.85));
     S.extra=(S.extra||[]).concat({id,name:'carte-'+id+'.jpg',size:blob.size,date:cp[0].date,w:CW,h:CH,map:1});
     const ko=pg.texts.find(t=>t.ko);pg.chap=city;pg.layout='chap';pg.slots=[{pid:id,z:1,ox:.5,oy:.5}];Object.assign(pg.texts[0],{x:10,y:5,w:80,size:40,align:'center'});if(ko)Object.assign(ko,{x:10,y:15,w:80,size:24,align:'center'});n++}
