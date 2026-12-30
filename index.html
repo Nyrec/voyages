@@ -1359,7 +1359,8 @@ function afterBuild(al,wait,force){if(CL){setTimeout(()=>locTags(al).catch(()=>{
     if(!mapBusy.has(al.id)&&(old||(!hasTripMap(al)&&!al.noTripMap&&al.pages.length>3))){mapBusy.add(al.id);try{await makeMapPage({quiet:1,al,replace:old})}catch(e){toast('La carte du voyage n\'a pas pu se dessiner : réessaie avec « Plus » › « Carte du voyage ».')}finally{mapBusy.delete(al.id)}if(old)delete old.redraw}
     try{if(al.pages.some(p=>p.chap&&(force||p.layout==='text')))await chapterMaps(al,true)}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
 /* à l'ouverture d'un album : si sa carte du voyage manque (onglet rechargé pendant qu'elle se dessinait…), elle est refaite toute seule */
-const healA=new Set(),mapBusy=new Set(),MAPV=2;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
+const healA=new Set(),mapBusy=new Set(),MAPV=2;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
+  if(al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&geoCache[cellKey(p)]===undefined}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
@@ -1647,16 +1648,16 @@ function poiAt(p){const C=geoCache[cellKey(p)];if(!Array.isArray(C))return null;
     else{const d=Math.hypot((p.lat-c.la)*111e3,(p.lon-c.lo)*111e3*cs);if(d>350)continue;sc-=d/1000}if(!best||sc>best.sc)best={sc,n:c.n,k:c.k}}
   return best&&best.sc>.75?best:null}
 const chapOf=pg=>{const P=AL().pages;for(let i=P.indexOf(pg);i>=0;i--)if(P[i].chap)return P[i].chap;return''};
-/* la légende d'une page : le lieu de ses photos ; si elles sont dans deux lieux, les deux (« A · B ») ; dans plus de deux, la ville */
+/* la légende d'une page : le lieu de CHAQUE photo, dans l'ordre, sans répétition (« Kinkaku-ji · Ryōan-ji · Arashiyama ») ;
+   une photo sans lieu connu autour d'elle compte pour sa ville, pour ne jamais faire croire que tout est au même endroit */
 function placeInfo(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return{n:'',k:''};ps.sort((a,b)=>a.date-b.date);
-  const gs=ps.filter(p=>p.lat!=null),city=cityOf(ps[0])||(gs[0]&&cityOf(gs[0]))||chapOf(pg)||'',plan=planPlaceFor(ps,AL());
-  if(plan)return{n:plan,k:plan===city?KOC[city]||'':''};
-  const cities=[...new Set(ps.map(cityOf).filter(Boolean))],cityK=c=>KOC[c]||'',two=(a,b)=>({n:a.n+' · '+b.n,k:a.k&&b.k?a.k+' · '+b.k:''});
-  if(cities.length>1){const A=cities.slice(0,2);return A.join(' · ').length<=40&&cities.length===2?{n:A.join(' · '),k:A.every(cityK)?A.map(cityK).join(' · '):''}:{n:city,k:cityK(city)}}
-  const names=[];gs.forEach(p=>{const o=poiAt(p);if(o&&!names.some(x=>x.n===o.n))names.push(o)});
-  if(names.length===1)return{n:names[0].n,k:names[0].k||''};
-  if(names.length===2&&(names[0].n+names[1].n).length<=38)return two(names[0],names[1]);
-  return{n:city,k:cityK(city)}}
+  const gs=ps.filter(p=>p.lat!=null),city=cityOf(ps[0])||(gs[0]&&cityOf(gs[0]))||chapOf(pg)||'',PP=((AL().plan)||[]).filter(x=>x.lat!=null&&x.n);
+  const planAt=p=>{let b=null,bd=.35;if(p.lat==null||p.est)return null;for(const x of PP){const d=kmLL(p,x);if(d<bd){bd=d;b=x}}return b};
+  const cityK=c=>KOC[c]||'',seen=new Set(),out=[];
+  ps.forEach(p=>{const c=cityOf(p)||city,pl=planAt(p),o=!pl&&p.lat!=null?poiAt(p):null,it=pl?{n:pl.n,k:''}:o?{n:o.n,k:o.k||''}:{n:c,k:cityK(c)};if(!it.n||seen.has(it.n))return;seen.add(it.n);out.push(it)});
+  if(!out.length)return{n:city,k:cityK(city)};
+  const shown=out.length>4?out.slice(0,3):out,more=out.length>4?' …':'';
+  return{n:shown.map(x=>x.n).join(' · ')+more,k:shown.every(x=>x.k)?shown.map(x=>x.k).join(' · ')+more:''}}
 function placeFor(pg){return placeInfo(pg).n}
 const capText=(pg,al)=>{const i=placeInfo(pg);return i.n?i.n+(i.k&&(al||AL()).koCap!==false?'\n'+i.k:''):''};
 function suggestFor(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return null;ps.sort((a,b)=>a.date-b.date);
