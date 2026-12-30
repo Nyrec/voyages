@@ -1126,7 +1126,7 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=10;
+const POLISH_VER=11;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
 // le lieu et la date dans la légende de la page (comme l'album d'avant) ; les pages sans légende restent sans texte
 const capOf=g=>g.texts.find(t=>!t.ko&&!t.loc&&!t.letter&&!t.deco),hasBand=g=>!!(L[g.layout]&&L[g.layout].t);
@@ -1134,14 +1134,18 @@ function ensureCap(g){if(!hasBand(g))return null;let t=capOf(g);if(!t){t={id:uid
 async function locTags(al){let n=0;
   const capPages=()=>al.pages.filter((g,i)=>i>0&&!g.back&&!g.chap&&!g.isTitle&&!g.tripMap&&g.layout!=='full'&&L[g.layout]&&L[g.layout].r.length&&hasBand(g));
   const write=()=>{let m=0;for(const g of capPages()){g.texts=g.texts.filter(t=>!t.loc);const t=ensureCap(g);if(!t||t.text.trim()&&!t.auto)continue;
-      if(!g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.date}))continue;if(!t.color){t.color='#1b1a1f';m++}const txt=capText(g,al);if(!txt||t.text===txt)continue;t.text=txt;t.auto=1;m++}
+      if(!g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.date}))continue;if(!t.color){t.color='#1b1a1f';m++}
+      if(t.text.trim()&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&geoCache[ptKey(p)]===undefined}))continue;const txt=capText(g,al);if(!txt||t.text===txt)continue;t.text=txt;t.auto=1;m++}
     if(m){n+=m;if(AL()===al)renderAlbum();changed()}};
   const need=[...new Map(capPages().filter(g=>{const t=capOf(g);return!t||!t.text.trim()||t.auto}).flatMap(g=>g.slots.map(x=>byId(x.pid))).filter(p=>p&&!p.map&&p.lat!=null&&geoCache[ptKey(p)]===undefined).map(p=>[ptKey(p),p])).values()].sort((a,b)=>a.date-b.date);
-  const tot=need.length;if(tot>3&&AL()===al)toast(`J'analyse le lieu exact de chaque photo pour les légendes (${tot} photos, environ ${Math.max(1,Math.ceil(tot/12*4/60))} min)…`);
+  const tot=need.length;if(tot>3&&AL()===al)toast(`J'analyse le lieu exact de chaque photo pour les légendes (${tot} photos)…`);
   write();let fail=false;
-  for(let i=0;i<need.length;i+=12){if(!await photosLookup(need.slice(i,i+12))){fail=true;break}write()}
-  write();if(!fail)al.capV=CAPV;
-  if(tot>3&&AL()===al)toast(fail?'Le serveur des lieux est surchargé : les légendes déjà trouvées sont écrites, les autres se compléteront à la prochaine ouverture de l\'album.':'Légendes à jour : le lieu de chaque photo est écrit sous les pages.');return n}
+  for(let i=0;i<need.length;i+=20){if(!await wikiLookup(need.slice(i,i+20))){fail=true;break}write()}
+  // puis l'analyse fine sur les vrais contours (enceintes, rues) : elle remplace Wikipédia quand elle trouve mieux
+  const fine=[...new Map(capPages().filter(g=>{const t=capOf(g);return!t||!t.text.trim()||t.auto}).flatMap(g=>g.slots.map(x=>byId(x.pid))).filter(p=>p&&!p.map&&p.lat!=null&&needOvr(p)).map(p=>[ptKey(p),p])).values()];
+  let fineOk=true;for(let i=0;i<fine.length&&Date.now()>ovrDown;i+=6){if(!await photosLookup(fine.slice(i,i+6))){ovrDown=Date.now()+6e5;fineOk=false;break}write()}
+  write();if(!fail&&fineOk)al.capV=CAPV;
+  if(tot>3&&AL()===al)toast(fail?'Je n\'arrive pas à joindre les serveurs des lieux : les légendes déjà trouvées sont écrites, les autres se compléteront à la prochaine ouverture de l\'album.':'Légendes à jour : le lieu de chaque photo est écrit sous les pages.');return n}
 /* améliorer un album déjà fait, sans toucher aux autres pages ni aux légendes :
    la plus belle photo en couverture (sauf si tu l'as choisie toi-même), un vrai dos avec photo, et plus de chapitre pour une ou deux photos */
 const nPh=g=>g.slots.filter(x=>x.pid&&byId(x.pid)&&!byId(x.pid).map).length;
@@ -1185,10 +1189,24 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   for(let i=1;i<P.length;i++){const g=P[i];if(!g.chap)continue;const fi=P.findIndex((x,j)=>j<i&&x.chap===g.chap);if(fi<0)continue;const j=endCh(i),body=P.slice(i+1,j);if(body.length>3)continue;
     const e=endCh(fi);P.splice(i,j-i);P.splice(e,0,...body);moved+=body.length;i=e+body.length-1}
   if(moved)done.push(`${moved>1?moved+' pages':'la page'} de fin de voyage remise${moved>1?'s':''} dans le chapitre de sa ville`);
+  // 3b. chaque ville a son chapitre : les photos d'une autre ville (Hiroshima dans le chapitre de Himeji…) en sortent, vers le chapitre de leur ville, recréé s'il le faut
+  {let nMv=0;const newC=[],chs=()=>P.map((g,i)=>g.chap?{i,c:g.chap}:null).filter(Boolean);
+   for(let ci=0;ci<chs().length;ci++){const C=chs()[ci],e=endCh(C.i),strays=new Map();
+     for(let k=C.i+1;k<e;k++){const g=P[k];if(!freePage(g))continue;g.slots.forEach(x=>{const p=byId(x.pid);if(!p||p.map)return;const c=cityOf(p);if(c&&c!==C.c&&cityKm(c,C.c)>=10){if(!strays.has(c))strays.set(c,[]);strays.get(c).push(p);x.pid=null}})}
+     if(!strays.size)continue;
+     for(let k=e-1;k>C.i;k--){const g=P[k];if(!g.slots.some(x=>x.pid===null))continue;const rest=g.slots.map(x=>byId(x.pid)).filter(Boolean);if(!rest.length){if(!g.texts.some(t=>!t.ko&&!t.auto&&(t.text||'').trim()))P.splice(k,1);else{g.slots=[];g.layout='text'}}else{g.layout=layFor(rest);g.slots=rest.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}))}}
+     for(const[c,phs]of strays){phs.sort((a,b)=>a.date-b.date);const pgs=[];for(let k=0;k<phs.length;k+=3){const grp=phs.slice(k,k+3),g=newPage(layFor(grp));g.slots=grp.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));pgs.push(g)}
+       const ex=chs().find(x=>x.c===c);if(ex)P.splice(endCh(ex.i),0,...pgs);
+       else{const cp=newPage('text');cp.chap=c;cp.texts[0].text=c;cp.texts[0].size=40;if(KOC[c])cp.texts.push({id:uid(),x:12,y:56,w:76,size:28,font:DEFF,align:'center',color:'#5b5866',text:KOC[c],ko:1});
+         const cur=chs().find(x=>x.c===C.c),t0=phs[0].date;let at=endCh(cur.i);const firstOf=x=>{const q=P.slice(x.i+1,endCh(x.i)).flatMap(g=>g.slots.map(s=>byId(s.pid))).filter(p=>p&&!p.map);return q.length?Math.min(...q.map(p=>p.date)):Infinity};
+         if(t0<firstOf(cur))at=cur.i;P.splice(at,0,cp,...pgs);newC.push(c)}
+       nMv+=phs.length}}
+   if(nMv)done.push(`${nMv} photo${nMv>1?'s':''} remise${nMv>1?'s':''} dans le chapitre de leur ville${newC.length?' (chapitre '+newC.join(', ')+' recréé, avec sa carte)':''}`)}
   // 3. un chapitre (ville) d'une ou deux photos : on enlève sa page de titre et ses photos rejoignent la page d'avant
   let merged=0;
   for(let i=1;i<P.length;i++){const g=P[i];if(!g.chap||g.isTitle)continue;let j=i+1;while(j<P.length&&!P[j].chap&&!P[j].isTitle&&!P[j].back&&!P[j].texts.some(t=>t.letter))j++;
     const body=P.slice(i+1,j),phs=body.flatMap(x=>x.slots.map(s=>s.pid)).map(byId).filter(p=>p&&!p.map);if(!phs.length||phs.length>2)continue;
+    {let q=i-1;while(q>0&&!P[q].chap)q--;const pc=q>0?P[q].chap:'';if(!pc||cityKm(g.chap,pc)>=10)continue}
     let k=i-1;while(k>0&&(P[k].chap||P[k].isTitle||!nPh(P[k])))k--;const prev=k>0?P[k]:null,pp=prev?prev.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map):[];
     if(prev&&pp.length+phs.length<=4&&!prev.texts.some(t=>!t.ko&&t.text.trim())&&body.every(x=>!x.texts.some(t=>!t.ko&&t.text.trim()))){const all=pp.concat(phs).sort((a,b)=>a.date-b.date);prev.layout=layFor(all);prev.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,j-i)}
     else P.splice(i,1);
@@ -1198,6 +1216,7 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   for(let i=2;i<P.length;i++){const g=P[i],pv=P[i-1];if(nPh(g)!==1||g.slots.length!==1||!brk(P[i+1])||brk(pv)||i-1<1)continue;const pp=pv.slots.map(s=>byId(s.pid)).filter(p=>p&&!p.map),ph=byId(g.slots[0].pid);
     if(!pp.length||pp.length>3||g.texts.some(t=>!t.ko&&t.text.trim())||pv.texts.some(t=>!t.ko&&t.text.trim()))continue;const all=pp.concat([ph]).sort((a,b)=>a.date-b.date);pv.layout=layFor(all);pv.slots=all.map(p=>({pid:p.id,z:1,ox:.5,oy:.5}));P.splice(i,1);merged++;i--}
   if(merged)done.push(`${merged>1?merged+' photos seules regroupées':'une photo seule regroupée'} avec la page d'avant`);
+  if(!sharedTrip(al))for(let i=P.length-1;i>0;i--){const g=P[i];if(g.texts.some(t=>t.letter)&&!g.texts.some(t=>t.letter&&(t.text||'').trim())&&!g.slots.some(x=>x.pid)){P.splice(i,1);done.push('la page vide du petit mot à la fin enlevée')}}
   // chapitres : le nom de la ville en coréen aussi, comme sur les autres
   P.forEach(g=>{if(!g.chap||g.texts.some(t=>t.ko)||!KOC[g.chap])return;g.texts.push(g.layout==='chap'?{id:uid(),x:10,y:15,w:80,size:24,font:DEFF,align:'center',color:'#5b5866',text:KOC[g.chap],ko:1}:{id:uid(),x:12,y:56,w:76,size:28,font:DEFF,align:'center',color:'#5b5866',text:KOC[g.chap],ko:1})});
   P.forEach((g,i)=>{if(i>0&&!g.back&&g.layout!=='full')g.texts.forEach(t=>{if(!t.color&&!t.deco)t.color='#1b1a1f'})});
@@ -1332,6 +1351,8 @@ function setLayout(k){if(k==='made'){const pg=curPage(),ph=pg.slots.map(x=>byId(
 const KO={'Corée du Sud':'대한민국','Corée du Nord':'북한','Japon':'일본','Chine':'중국','Taïwan':'대만','France':'프랑스','Espagne':'스페인','Italie':'이탈리아','Portugal':'포르투갈','Royaume-Uni':'영국','Allemagne':'독일','Suisse':'스위스','Belgique':'벨기에','Pays-Bas':'네덜란드','Grèce':'그리스','États-Unis':'미국','Thaïlande':'태국','Vietnam':'베트남'};
 const KOC={'Séoul':'서울','Busan':'부산','Jeju':'제주','Seogwipo':'서귀포','Incheon':'인천','Daejeon':'대전','Daegu':'대구','Gwangju':'광주','Ulsan':'울산','Suwon':'수원','Gyeongju':'경주','Jeonju':'전주','Sokcho':'속초','Gangneung':'강릉','Andong':'안동','Yeosu':'여수','Tongyeong':'통영','Pohang':'포항','Chuncheon':'춘천','Tokyo':'도쿄','Kyoto':'교토','Osaka':'오사카','Nara':'나라','Hiroshima':'히로시마','Fukuoka':'후쿠오카','Sapporo':'삿포로','Himeji':'히메지','Miyajima':'미야지마','Hatsukaichi':'하쓰카이치','Nikko':'닛코','Nikkō':'닛코','Kobe':'고베','Kōbe':'고베','Nagoya':'나고야','Yokohama':'요코하마','Kamakura':'가마쿠라','Hakone':'하코네','Kanazawa':'가나자와','Takayama':'다카야마','Naha':'나하','Okinawa':'오키나와','Uji':'우지','Nagasaki':'나가사키','Sendai':'센다이','Kumamoto':'구마모토','Kagoshima':'가고시마','Matsumoto':'마쓰모토','Okayama':'오카야마','Kurashiki':'구라시키','Fujikawaguchiko':'후지카와구치코','Kawaguchiko':'가와구치코','Hakodate':'하코다테','Otaru':'오타루','Kanagawa':'가나가와','Paris':'파리','Lyon':'리옹','Barcelone':'바르셀로나','Taipei':'타이베이'};
 const cityOf=p=>{const v=(p.pl||'').replace(/^Près de /,'');return v&&!/^Autre lieu|inconnu/i.test(v)?v:''};
+const CCENT=new Map();function cityKm(a,b){if(!a||!b||a===b)return 0;const C=c=>{let o=CCENT.get(c);if(!o||o.n!==S.photos.length){let la=0,lo=0,n=0;S.photos.forEach(p=>{if(p.lat!=null&&cityOf(p)===c){la+=p.lat;lo+=p.lon;n++}});o={n:S.photos.length,la:n?la/n:null,lo:n?lo/n:null};CCENT.set(c,o)}return o};
+  const A=C(a),B=C(b);return A.la==null||B.la==null?999:Math.hypot((A.lo-B.lo)*111*Math.cos(A.la*Math.PI/180),(A.la-B.la)*111)}
 const koDate=d=>{d=new Date(d);return d.getFullYear()+'년 '+(d.getMonth()+1)+'월'};
 const koDedic=t=>/^Pour Ang[eè]le$/i.test(t.trim())?'앙젤에게':'';
 /* les plus belles photos : nettes, colorées, contrastées, bien exposées (réglé sur tes photos du Japon), coups de cœur en tête ; pas une « à modifier » */
@@ -1364,8 +1385,8 @@ function afterBuild(al,wait,force){if(CL){setTimeout(()=>locTags(al).catch(()=>{
     if(!mapBusy.has(al.id)&&(old||(!hasTripMap(al)&&!al.noTripMap&&al.pages.length>3))){mapBusy.add(al.id);try{await makeMapPage({quiet:1,al,replace:old})}catch(e){toast('La carte du voyage n\'a pas pu se dessiner : réessaie avec « Plus » › « Carte du voyage ».')}finally{mapBusy.delete(al.id)}if(old)delete old.redraw}
     try{if(al.pages.some(p=>p.chap&&(force||p.layout==='text')))await chapterMaps(al,true)}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
 /* à l'ouverture d'un album : si sa carte du voyage manque (onglet rechargé pendant qu'elle se dessinait…), elle est refaite toute seule */
-const healA=new Set(),mapBusy=new Set(),MAPV=2,CAPV=3;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
-  if((al.capV||0)<CAPV&&al.pages.some(g=>g.texts.some(t=>t.auto))||al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&geoCache[cellKey(p)]===undefined}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
+const healA=new Set(),mapBusy=new Set(),MAPV=3,CAPV=4;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
+  if((al.capV||0)<CAPV&&al.pages.some(g=>g.texts.some(t=>t.auto))||al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&(geoCache[cellKey(p)]===undefined||Date.now()>ovrDown&&needOvr(p))}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
@@ -1382,7 +1403,7 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
     {const first=new Map(),keep=[];runs.forEach(r=>{const f=r.v&&first.get(r.v);if(f&&r.ps.length<=8&&(r.ps[0].co||'')===(f.ps[0].co||''))f.ps.push(...r.ps);else{if(r.v&&!first.has(r.v))first.set(r.v,r);keep.push(r)}});
      runs=keep.reduce((A,r)=>{const l=A[A.length-1];if(l&&l.v===r.v)l.ps.push(...r.ps);else A.push(r);return A},[]);ps=runs.flatMap(r=>r.ps)}
     // un lieu qui ne revient que pour 1 ou 2 photos (la dernière photo à Tokyo…) rejoint le lieu d'à côté : pas de chapitre pour une photo seule
-    if(runs.length>1)for(let it=0;it<3;it++)runs.forEach((r,i)=>{if(r.ps.length<3){const nb=runs[i-1]||runs[i+1];if(nb)r.v=nb.v}});runs.forEach(r=>r.ps.forEach(p=>CT.set(p,r.v)))}
+    if(runs.length>1)for(let it=0;it<3;it++)runs.forEach((r,i)=>{if(r.ps.length<3){const nb=runs[i-1]||runs[i+1];if(nb&&(!r.v||cityKm(r.v,nb.v)<10))r.v=nb.v}});runs.forEach(r=>r.ps.forEach(p=>CT.set(p,r.v)))}
   const cty=p=>CT.get(p)||'';
   const M=new Map();{let m=0;ps.forEach((p,k)=>{const q=ps[k-1];if(q&&(p.date-q.date>12e5||(p.lat!=null&&q.lat!=null&&Math.hypot((p.lat-q.lat)*111,(p.lon-q.lon)*88)>.4)))m++;M.set(p,m)})}
   const RS=ps.slice();let lastCo=null,lastPl=null;
@@ -1406,7 +1427,7 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       const n=grp.length,lay0=n===1?'one':n===2?(grp.every(g=>g.h>g.w)?'two_v':'two_h'):n===3?'three':n===4?'four':'six';
       const ppn=planPlaceFor(grp,al),fit=madeLayout(grp,!!ppn||c%2===0)||fitLayout(grp,!!ppn||c%2===0)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0]){pg.texts[0].text=ppn;pg.texts[0].auto=1}}
     pages.push(pg)}
-  {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
+  {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(sharedTrip(al)&&!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
    pages.push(bk0||backPage(ps,bkUse))}reflowFree(pages,Math.max(1,start));al.polished=POLISH_VER;
 
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(dupD.size?` ${dupD.size} photo${dupD.size>1?'s':''} trop ressemblante${dupD.size>1?'s':''} à une autre laissée${dupD.size>1?'s':''} de côté (dans « Pas encore placées »).`:'')+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
@@ -1526,7 +1547,7 @@ async function makeMapPage(o){o=o||{};if(CL)return o.quiet||toast('La page carte
   const km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111.32,(a.lat-b.lat)*110.57),spots=[];pts.forEach(p=>{if(!spots.some(s=>km(s,p)<1.2))spots.push({lat:p.lat,lon:p.lon})});
   const seq=[];pts.forEach(p=>{const k=cityOf(p)||'';if(!k)return;const l=seq[seq.length-1];if(l&&l.k===k){l.n++;l.lat+=p.lat;l.lon+=p.lon}else seq.push({k,n:1,lat:p.lat,lon:p.lon})});seq.forEach(s=>{s.lat/=s.n;s.lon/=s.n});
   const all=spots.concat(seq);let la0=Math.min(...all.map(p=>p.lat)),la1=Math.max(...all.map(p=>p.lat)),lo0=Math.min(...all.map(p=>p.lon)),lo1=Math.max(...all.map(p=>p.lon));
-  const top=CH*.17,bot=CH*.06,side=CW*.12;let z=12;for(;z>3;z--){const a=merc(la1,lo0,z),b=merc(la0,lo1,z);if(b[0]-a[0]<=CW-2*side&&b[1]-a[1]<=CH-top-bot)break}
+  const top=CH*.17,bot=CH*.07,side=CW*.17;let z=12;for(;z>3;z--){const a=merc(la1,lo0,z),b=merc(la0,lo1,z);if(b[0]-a[0]<=CW-2*side&&b[1]-a[1]<=CH-top-bot)break}
   const A=merc(la1,lo0,z),B=merc(la0,lo1,z),ox=(A[0]+B[0])/2-CW/2,oy=(A[1]+B[1])/2-(top+(CH-bot))/2,P=(lat,lon)=>{const m=merc(lat,lon,z);return[m[0]-ox,m[1]-oy]};
   x.fillStyle='#e9eef0';x.fillRect(0,0,CW,CH);
   const TS=256,zt=z+1,tiles=[];for(let tx=Math.floor(ox/TS);tx<=Math.floor((ox+CW)/TS);tx++)for(let ty=Math.floor(oy/TS);ty<=Math.floor((oy+CH)/TS);ty++)tiles.push([tx,ty]);
@@ -1545,7 +1566,7 @@ async function makeMapPage(o){o=o||{};if(CL)return o.quiet||toast('La page carte
   for(const s of labs){const[a,b]=P(s.lat,s.lon),ko=KOC[s.k];x.font=`700 ${42*u}px "Caveat"`;let W=x.measureText(s.k).width;if(ko){x.font=`${26*u}px "Gaegu"`;W=Math.max(W,x.measureText(ko).width)}W+=8*u;const H=(ko?70:46)*u;
     let best=null,bc=Infinity;
     for(const r of [0,40*u,90*u,150*u,220*u]){for(const[cx,cy]of DIR){const n=Math.hypot(cx,cy),ux=cx/n,uy=cy/n,mx=a+ux*(W/2+14*u+r)+(cy&&!cx?0:0),my=b+uy*(H/2+10*u+r),bx={x:mx-W/2,y:my-H/2,w:W,h:H};
-        let cost=r*.02;if(bx.x<CW*.03||bx.x+bx.w>CW*.97||bx.y<top*1.05||bx.y+bx.h>CH-bot)cost+=1e6;boxes.forEach(B=>cost+=hit(bx,B)*10);dots.forEach(([da,db])=>cost+=hit(bx,{x:da-11*u,y:db-11*u,w:22*u,h:22*u})*10);
+        let cost=r*.02;if(bx.x<CW*.06||bx.x+bx.w>CW*.94||bx.y<top*1.05||bx.y+bx.h>CH-bot)cost+=1e6;boxes.forEach(B=>cost+=hit(bx,B)*10);dots.forEach(([da,db])=>cost+=hit(bx,{x:da-11*u,y:db-11*u,w:22*u,h:22*u})*10);
         if(cost<bc){bc=cost;best={bx,r}}}if(bc<1)break}
     const{bx,r}=best;boxes.push(bx);
     if(r>0){const tx=Math.max(bx.x,Math.min(a,bx.x+bx.w)),ty=Math.max(bx.y,Math.min(b,bx.y+bx.h));x.beginPath();x.moveTo(a,b);x.lineTo(tx,ty);x.lineWidth=2*u;x.strokeStyle='rgba(27,26,31,.55)';x.stroke()}
@@ -1637,7 +1658,7 @@ const poiType=t=>{if(t.historic)return 1;if(t.amenity==='place_of_worship')retur
   if(/^(park|garden|nature_reserve)$/.test(t.leisure||''))return .8;if(t.natural)return .8;if(t.man_made==='tower')return .8;if(t.railway==='station')return .4;if(/^(theatre|university|arts_centre|marketplace|townhall)$/.test(t.amenity||''))return .5;return 0};
 // le nom : en français dans un pays à l'alphabet latin, sinon le nom du pays en lettres latines (Kiyomizu-dera, Sensō-ji…)
 const poiName=t=>{if(latin(t.name))return latin(t['name:fr'])||latin(t.name)||latin(t['name:en']);const en=latin(t['name:en']),rom=latin(t['name:ja-Latn'])||latin(t['name:ja_rm'])||latin(t['name:ko-Latn'])||latin(t['name:zh-Latn']);return(en&&!(rom&&/\b(temple|shrine)\b/i.test(en))?en:rom||en||latin(t['name:fr']))||''};
-const ptKey=p=>'s'+p.lat.toFixed(4)+','+p.lon.toFixed(4),cellKey=ptKey;
+const ptKey=p=>'v'+p.lat.toFixed(4)+','+p.lon.toFixed(4),cellKey=ptKey;
 const OVR=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let ovrI=0;
 const BIGROAD=/^(motorway|trunk|primary|secondary|motorway_link|trunk_link|primary_link|secondary_link)$/,PKEYS=['tourism','historic','amenity','leisure','natural','man_made','building','railway','place'];
 const nNames=t=>Object.keys(t).filter(x=>x.startsWith('name:')).length;
@@ -1646,19 +1667,32 @@ function scorePlace(t){const ts=poiType(t)||(t.place==='square'?.8:/^(neighbourh
    1. l'enceinte où la photo a été prise (temple, sanctuaire, château, parc…), la plus petite qui la contient ;
    2. la rue connue où elle a été prise, à moins de 40 m (Takeshita-dōri, Nakamise-dōri…) ;
    3. sinon le lieu connu le plus proche, à moins de 250 m. */
-function photosLookup(pts){let ok=false;return geoBusy=geoBusy.then(async()=>{pts=pts.filter(p=>p.lat!=null&&geoCache[ptKey(p)]===undefined);if(!pts.length){ok=true;return}
+const needOvr=p=>{const o=geoCache[ptKey(p)];return o===undefined||!!(o&&o.w===1)};
+function photosLookup(pts){let ok=false;return geoBusy=geoBusy.then(async()=>{pts=pts.filter(p=>p.lat!=null&&needOvr(p));if(!pts.length){ok=true;return}
   const F=PKEYS.map(k=>`nwr.w[${k}];`).join(''),G=PKEYS.map(k=>`way.c[${k}];rel.c[${k}];`).join('');
   const q='[out:json][timeout:60];'+pts.map((p,i)=>{const ll=p.lat.toFixed(6)+','+p.lon.toFixed(6);return `make m i="${i}a";out;is_in(${ll})->.a;(way(pivot.a)[wikidata][name];rel(pivot.a)[wikidata][name];)->.c;(${G})->.c;.c out tags bb;make m i="${i}b";out;way(around:40,${ll})[highway][wikidata][name];out tags;make m i="${i}c";out;nwr(around:250,${ll})[wikidata][name]->.w;(${F});out tags center;`}).join('');
-  for(let a=0;a<OVR.length;a++){const u=OVR[ovrI%OVR.length];try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)});if(!r.ok)throw 0;const j=await r.json();
+  for(let a=0;a<OVR.length;a++){const u=OVR[ovrI%OVR.length];try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),75000);const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),signal:ac.signal});if(!r.ok)throw 0;const j=await r.json();clearTimeout(tm);
       const R=pts.map(()=>({a:[],b:[],c:[]}));let cur=null;for(const e of j.elements||[]){if(e.type==='m'){const m=/^(\d+)([abc])$/.exec((e.tags&&e.tags.i)||'');cur=m&&R[+m[1]]?R[+m[1]][m[2]]:null;continue}if(cur)cur.push(e)}
       pts.forEach((p,i)=>{const cs=Math.cos(p.lat*Math.PI/180),inA=new Set(),cand=[];
         for(const e of R[i].a){const t=e.tags||{},n=poiName(t),b=e.bounds;if(!n||n.length>40||!b)continue;const km2=(b.maxlat-b.minlat)*111*(b.maxlon-b.minlon)*111*cs,s0=scorePlace(t);if(km2>50||!s0)continue;inA.add(e.type+e.id);cand.push({s:s0+.35-.12*Math.log2(1+km2*10),n,k:hanOnly(t['name:ko'])})}
         for(const e of R[i].b){const t=e.tags||{},n=poiName(t);if(!n||n.length>40||BIGROAD.test(t.highway||''))continue;cand.push({s:.9+.25*Math.log2(1+nNames(t)),n,k:hanOnly(t['name:ko'])})}
         for(const e of R[i].c){if(inA.has(e.type+e.id))continue;const t=e.tags||{},n=poiName(t),c=e.center||e,s0=scorePlace(t);if(!n||n.length>40||c.lat==null||!s0)continue;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs);if(d>250)continue;cand.push({s:s0-d/200,n,k:hanOnly(t['name:ko'])})}
-        cand.sort((x,y)=>y.s-x.s);geoCache[ptKey(p)]=cand[0]&&cand[0].s>.8?{n:cand[0].n,k:cand[0].k}:''});
+        cand.sort((x,y)=>y.s-x.s);const old=geoCache[ptKey(p)];geoCache[ptKey(p)]=cand[0]&&cand[0].s>.8?{n:cand[0].n,k:cand[0].k}:old&&old.w?{...old,w:2}:''});
       try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}ok=true;break}catch(e){ovrI++;if(a<OVR.length-1)await sleep(8000*(a+1))}}
   await sleep(2000)}).then(()=>ok)}
 function poiAt(p){const o=p.lat!=null&&geoCache[ptKey(p)];return o&&o.n?o:null}
+/* secours quand les serveurs de cartes refusent : les articles Wikipédia géolocalisés à moins de 500 m de la photo (temples, rues, parcs, tours…), avec leur nom coréen */
+const NONLAT=/^(Japon|Corée du Sud|Corée du Nord|Chine|Taïwan|Hong Kong|Macao|Thaïlande|Russie|Grèce|Israël|Égypte|Inde|Népal|Cambodge|Laos|Birmanie|Mongolie|Géorgie|Arménie|Iran|Jordanie|Liban|Arabie saoudite|Émirats arabes unis|Sri Lanka|Bangladesh)$/,
+  WGOOD=/temple|shrine|castle|park|garden|street|avenue|museum|tower|bridge|market|district|neighbo|mountain|mount |island|gate|pagoda|palace|square|lake|falls|waterfall|beach|crossing|statue|monument|cathedral|church|basilica|mosque|landmark|attraction|observation|viewpoint|alley|shopping|canal|forest|torii|zoo|aquarium|sanctuaire|parc|jardin|rue|musée|tour |pont|marché|quartier|montagne|mont |île|porte|palais|place|lac|cascade|plage|cathédrale|église|basilique|mosquée|château/i,
+  WBAD=/station|company|school|university|hospital|hotel|restaurant|railway|line|airport|ward|city|town|village|prefecture|municipality|bus |stadium|gare|entreprise|école|université|hôpital|ville|commune|préfecture|ligne|aéroport|arrondissement/i;
+function wikiLookup(pts){return geoBusy=geoBusy.then(async()=>{let ok=true;for(const p of pts){if(p.lat==null||geoCache[ptKey(p)]!==undefined)continue;const lang=NONLAT.test(p.co||'')?'en':'fr';
+    try{const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=500&ggslimit=20&prop=coordinates|pageprops|langlinks|info&ppprop=wikibase-shortdesc&lllang=ko&lllimit=max&colimit=max`);if(!r.ok)throw 0;
+      const j=await r.json(),cs=Math.cos(p.lat*Math.PI/180);let best=null;
+      for(const x of Object.values((j.query||{}).pages||{})){const c=(x.coordinates||[])[0];if(!c)continue;const desc=((x.pageprops||{})['wikibase-shortdesc']||'')+' '+x.title,good=WGOOD.test(desc);if(WBAD.test(desc)&&!good)continue;
+        const n=x.title.replace(/\s*\(.*\)$/,'');if(n.length>40)continue;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs),sc=(good?1:.6)+.08*Math.log2(1+(x.length||0)/2000)-d/600;if(!best||sc>best.sc)best={sc,n,k:hanOnly(((x.langlinks||[]).find(l=>l.lang==='ko')||{})['*'])}}
+      geoCache[ptKey(p)]=best&&best.sc>.3?{n:best.n,k:best.k||'',w:1}:{n:'',k:'',w:1}}catch(e){ok=false;break}await sleep(250)}
+  try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}return ok})}
+var ovrDown=0;
 const chapOf=pg=>{const P=AL().pages;for(let i=P.indexOf(pg);i>=0;i--)if(P[i].chap)return P[i].chap;return''};
 /* la légende d'une page : le lieu de CHAQUE photo, dans l'ordre, sans répétition (« Kinkaku-ji · Ryōan-ji · Arashiyama ») ;
    une photo sans lieu connu autour d'elle compte pour sa ville, pour ne jamais faire croire que tout est au même endroit */
