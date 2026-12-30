@@ -617,6 +617,7 @@ function regroup(ps,m,base,exact){const n=ps.length;m=Math.min(m,n);if(m<1)retur
   // une page de moins si les photos y sont nettement mieux rangées (deux photos en hauteur côte à côte laissent la moitié de la page vide…)
   let r=solve(m);const r0=!exact&&m>1&&n<=4*(m-1)?solve(m-1):null;if(r0&&(!r||r0.mean>r.mean+.05))r=r0;if(!r)return null;
   return r.gr.map((g,t)=>({ps:g,capt:(base+t)%2===0}))}
+function relayMade(g){const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||g.slots.some(x=>{const p=byId(x.pid);return p&&p.map}))return;const capt=hasBand(g)||g.texts.some(t=>!t.ko&&!t.letter&&!t.deco&&(t.text||'').trim()),f=madeLayout(ph.sort((a,b)=>a.date-b.date),capt);if(f)applyMade(g,f)}
 function applyMade(g,fit){const l=L[fit.lay];g.layout=fit.lay;g.slots=l.r.map(()=>({pid:null,z:1,ox:.5,oy:.5}));fit.pl.forEach(([j,p])=>{g.slots[j].pid=p.id});
   const t0=capOf(g);if(l.t){if(t0)Object.assign(t0,{x:l.t.x,y:l.t.y,w:l.t.w,size:l.t.size});else ensureCap(g)}else if(t0&&(t0.auto||!t0.text.trim()))g.texts=g.texts.filter(t=>t!==t0);
   g.slots.forEach((x,j)=>{if(x.pid){frameSlot(g,j);x.af=1}})}
@@ -624,14 +625,17 @@ function applyMade(g,fit){const l=L[fit.lay];g.layout=fit.lay;g.slots=l.r.map(()
 const phPage=g=>g&&!g.back&&!g.chap&&!g.isTitle&&!g.tripMap&&g.layout!=='full'&&g.layout!=='text'&&g.slots.some(x=>x.pid&&byId(x.pid)),
   freePage=g=>phPage(g)&&!g.slots.some(x=>x.pid&&byId(x.pid)&&(byId(x.pid).map||handZoom(x)))&&!g.texts.some(t=>t.letter||(!t.ko&&!t.loc&&!t.auto&&!t.deco&&t.text.trim()));
 /* nombre de pages pair : une page de plus là où les photos se répartissent le mieux (jamais une page à moitié vide) */
-function evenFix(P){let pc=0,i=1,best=null;
+function evenFix(P,from,to){from=from||1;to=to||P.length;let pc=0,i=1,best=null;
   while(i<P.length){const g=P[i];if(!phPage(g)){i++;continue}if(!freePage(g)){pc++;i++;continue}let j=i;while(j<P.length&&freePage(P[j]))j++;
+    if(i<from||j>to){pc+=j-i;i=j;continue}
     const run=P.slice(i,j),phs=run.flatMap(x=>x.slots.map(s=>byId(s.pid)).filter(Boolean)).sort((a,b)=>a.date-b.date);
     for(const d of[1,-1]){const m=run.length+d;if(m<1||phs.length<m||phs.length>4*m)continue;const gr=regroup(phs,m,pc,true);if(!gr||gr.length!==m)continue;const fs=gr.map(G=>madeLayout(G.ps,G.capt,!G.capt));if(!fs.every(Boolean))continue;
       const sc=fs.reduce((a,f)=>a+f.score,0)/fs.length;if(!best||sc>best.sc)best={sc,i,run,fs,d}}
     pc+=j-i;i=j}
   if(!best)return null;let pages=best.run;if(best.d>0){const ng={id:uid(),layout:'one',bg:best.run[0].bg,slots:[],texts:[]};P.splice(best.i+best.run.length,0,ng);pages=best.run.concat([ng])}else{P.splice(best.i+best.run.length-1,1);pages=best.run.slice(0,-1)}
   best.fs.forEach((f,t)=>applyMade(pages[t],f));pages.d=best.d;return pages}
+function chapAlign(P){let n=0,guard=0;for(let i=1;i<P.length&&guard<60;i++){if(!P[i].chap||i%2===1)continue;guard++;let s=i-1;while(s>0&&!P[s].chap&&!P[s].isTitle)s--;
+    const r=evenFix(P,s+1,i);if(r){n++;i=s}}return n}
 function reflowFree(P,from){let pc=0,i=1;const done=new Set();
   while(i<P.length){const g=P[i];if(!phPage(g)){i++;continue}if(i<(from||1)||!freePage(g)){pc++;i++;continue}
     let j=i;while(j<P.length&&freePage(P[j]))j++;const run=P.slice(i,j),phs=run.flatMap(x=>x.slots.map(s=>byId(s.pid)).filter(Boolean)).sort((a,b)=>a.date-b.date),gr=regroup(phs,run.length,pc);
@@ -1053,7 +1057,7 @@ function renderOne(){
   $('.acts2 .edit').classList.toggle('on',!!p.edit);$('#replb').hidden=!(p.edit||p.ret);renderBurst(p);
   $('#vpos').textContent=`${list.indexOf(p)+1} / ${list.length}`+(triStg()===2&&p.st==='keep'?' · dans l\'album ?':'');$('#vinfo').textContent=`${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
-let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}');for(const k in geoCache)if('oqr'.includes(k[0]))delete geoCache[k]}catch(e){}
+let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}');for(const k in geoCache)if('oqrv'.includes(k[0]))delete geoCache[k]}catch(e){}
 const geoName=k=>geoCache[k]||'';let geoBusy=Promise.resolve();
 function lookupName(k,lat,lon,m){if(geoCache[k]!==undefined){paintName(k,m);return}
   geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr,en&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{};
@@ -1126,7 +1130,7 @@ function act(a){
 /* ---------- album ---------- */
 const dims=()=>PAGE[AL().format]||PAGE.square;
 const curPage=()=>AL().pages[pi];
-const POLISH_VER=11;
+const POLISH_VER=12;
 // le lieu (et la date) écrit en petit sur la photo, comme dans l'album d'avant, sans rien prendre à la photo
 // le lieu et la date dans la légende de la page (comme l'album d'avant) ; les pages sans légende restent sans texte
 const capOf=g=>g.texts.find(t=>!t.ko&&!t.loc&&!t.letter&&!t.deco),hasBand=g=>!!(L[g.layout]&&L[g.layout].t);
@@ -1223,7 +1227,8 @@ async function polishAlbum(){const al=AL(),P=al.pages;if(!P.length)return toast(
   // 4b. pages sur mesure : les photos de chaque chapitre sont réparties pour que chaque page soit bien remplie, chaque photo entière, la légende juste en dessous
   const reflowed=reflowFree(P,1);
   // 4c. nombre de pages pair (demandé par les imprimeurs) : la page la plus chargée est partagée en deux
-  if(P.length%2){const ev=evenFix(P);if(ev){ev.forEach(g=>reflowed.add(g));done.push(`une page ${ev.d>0?'de plus':'de moins'} pour avoir un nombre pair de pages (demandé par les imprimeurs)`)}}
+  {const na=chapAlign(P);if(na)done.push(`chaque chapitre commence sur une page de gauche : en feuilletant, la ville et ses photos sont face à face (${na} ajustement${na>1?'s':''})`)}
+  if(P.length%2){let lc=0;P.forEach((g,i)=>{if(g.chap)lc=i});const ev=evenFix(P,lc+1)||evenFix(P);if(ev){ev.forEach(g=>reflowed.add(g));done.push(`une page ${ev.d>0?'de plus':'de moins'} pour avoir un nombre pair de pages (demandé par les imprimeurs)`)}}
   // 5. les autres pages (légende écrite par toi…) prennent aussi la forme sur mesure de leurs photos
   let nLay=reflowed.size,nFr=0,k5=0;if(reflowed.dropped)done.push(`${reflowed.dropped} page${reflowed.dropped>1?'s':''} à moitié vide${reflowed.dropped>1?'s':''} en moins (leurs photos vont sur les pages d'à côté)`);
   for(let i=1;i<P.length;i++){const g=P[i];if(reflowed.has(g)||g.back||g.chap||g.isTitle||g.tripMap||!L[g.layout]||!L[g.layout].r.length)continue;const ph=g.slots.map(x=>byId(x.pid)).filter(p=>p&&!p.map);if(!ph.length||ph.length!==g.slots.filter(x=>x.pid).length)continue;
@@ -1291,7 +1296,7 @@ function renderCtx(){const pg=curPage(),c=$('#ctx');if(!pg){c.innerHTML='';c.hid
   let h=`<div class="grp"><span class="lbl">Mise en page</span>${canM?`<button class="lay made${isM?' on':''}" data-lay="made" title="Sur mesure : chaque photo entière, la page bien remplie" aria-label="Sur mesure">${isM?layIcon(pg.layout):'<span class="ico"><i style="left:8%;top:14%;width:38%;height:72%"></i><i style="left:52%;top:14%;width:40%;height:34%"></i><i style="left:52%;top:52%;width:40%;height:34%"></i></span>'}<b>Sur mesure</b></button>`:''}${Object.keys(L).map(k=>`<button class="lay${pg.layout===k?' on':''}" data-lay="${k}" title="${L[k].n}" aria-label="${L[k].n}">${layIcon(k)}</button>`).join('')}</div>
   <div class="grp"><button data-a="addph" title="Ajouter une photo du voyage, même une que tu avais écartée ou pas choisie au tri">+ Photo</button><button data-a="addtext">+ Texte</button><button data-a="kbko" class="${kbOpen?'on':''}" title="Clavier coréen à l'écran">한 Clavier coréen</button><button data-a="decos" class="${decoOpen?'on':''}">+ Décor</button><label class="grp lbl">Fond <input type="color" id="bg" value="${esc(pg.bg)}"></label>${BGS.map(([c,n])=>`<button class="bgsw" data-a="bgp" data-c="${c}" title="${n}" style="background:${c}"></button>`).join('')}</div>
   <div class="grp"><button data-a="pgprev" title="Avancer la page" aria-label="Avancer la page">‹</button><span class="lbl">Page ${pi+1} / ${n}</span><button data-a="pgnext" title="Reculer la page" aria-label="Reculer la page">›</button><button data-a="dup">Dupliquer</button><button data-a="pgdel" class="danger">Supprimer</button></div>`;
-  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="0.4" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="repph" title="Retouchée ailleurs (ChatGPT, une autre app…) ? Choisis l'image retouchée : elle remplace celle-ci">⇄ Remplacer…</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
+  if(sel&&sel.type==='slot'){const s=pg.slots[sel.i];h+=s&&s.pid?`<div class="grp selg"><span class="lbl">Photo</span><label class="grp lbl">Zoom <input type="range" id="zoom" min="0.4" max="3" step="0.01" value="${s.z}"></label><label class="grp lbl">Filtre <select id="fxsel">${Object.entries(FX).map(([k,v])=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-a="rotph" title="Tourner la photo d'un quart de tour (la page se refait sur mesure)">↻ Tourner</button><button data-a="mvph" data-d="-1" title="Envoyer la photo sur la page d'avant">‹ Page d'avant</button><button data-a="mvph" data-d="1" title="Envoyer la photo sur la page d'après">Page d'après ›</button><button data-a="rtph" title="Lumière, contraste, couleurs, redresser">🎨 Retoucher</button><button data-a="repph" title="Retouchée ailleurs (ChatGPT, une autre app…) ? Choisis l'image retouchée : elle remplace celle-ci">⇄ Remplacer…</button><button data-a="rmph">Retirer</button><span class="mute">Glisse l'image pour la recadrer · maintiens-la ½ seconde puis glisse-la sur une autre photo pour les échanger</span></div>`:`<div class="grp selg"><span class="mute">Emplacement vide : clique une photo en bas pour l'y mettre.</span></div>`}
   {const isCov=pg.layout==='full'&&(pi===0||pg.back);if(isCov){const ideas=coverIdeas(pg),chs=S.photos.filter(p=>albSel(p)&&inTrip(p,AL().trip)),key=AL().id+':'+chs.length;if(!covScoring&&covKey!==key&&chs.some(p=>!BEAUTY.has(p.id))){covScoring=1;covKey=key;scoreSet(chs).then(()=>{covScoring=0;if(tab==='alb')renderCtx()})}
     if(ideas.length)h+=`<div class="grp selg covi"><span class="lbl">${pg.back?'Pour le dos':'Pour la couverture'}, les plus belles</span>${ideas.map(p=>`<button data-cov="${p.id}" title="${esc(fdate(p.date))}${p.fav?' · coup de cœur':''}"><img data-id="${p.id}" alt=""></button>`).join('')}</div>`}}
   if(decoOpen)h+=`<div class="grp selg decopal"><span class="lbl">Ajouter</span>${Object.entries(DECOS).map(([k,d])=>`<button data-deco="${k}" title="${d.n}">${decoSVG({deco:k,id:'p'+k,color:k==='tape'?'#d9a441':k==='corners'?'#1b1a1f':'#c8463d',text:'JEJU / 08.10'})}<span>${d.n}</span></button>`).join('')}</div>`;
@@ -1385,7 +1390,7 @@ function afterBuild(al,wait,force){if(CL){setTimeout(()=>locTags(al).catch(()=>{
     if(!mapBusy.has(al.id)&&(old||(!hasTripMap(al)&&!al.noTripMap&&al.pages.length>3))){mapBusy.add(al.id);try{await makeMapPage({quiet:1,al,replace:old})}catch(e){toast('La carte du voyage n\'a pas pu se dessiner : réessaie avec « Plus » › « Carte du voyage ».')}finally{mapBusy.delete(al.id)}if(old)delete old.redraw}
     try{if(al.pages.some(p=>p.chap&&(force||p.layout==='text')))await chapterMaps(al,true)}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
 /* à l'ouverture d'un album : si sa carte du voyage manque (onglet rechargé pendant qu'elle se dessinait…), elle est refaite toute seule */
-const healA=new Set(),mapBusy=new Set(),MAPV=3,CAPV=4;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
+const healA=new Set(),mapBusy=new Set(),MAPV=3,CAPV=5;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
   if((al.capV||0)<CAPV&&al.pages.some(g=>g.texts.some(t=>t.auto))||al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&(geoCache[cellKey(p)]===undefined||Date.now()>ovrDown&&needOvr(p))}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
@@ -1428,7 +1433,7 @@ function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chose
       const ppn=planPlaceFor(grp,al),fit=madeLayout(grp,!!ppn||c%2===0)||fitLayout(grp,!!ppn||c%2===0)||{lay:lay0,pl:grp.map((g,j)=>[j,g])};pg=newPage(fit.lay);fit.pl.forEach(([j,g])=>{pg.slots[j].pid=g.id;frameSlot(pg,j);pg.slots[j].af=1});if(ppn&&pg.texts[0]){pg.texts[0].text=ppn;pg.texts[0].auto=1}}
     pages.push(pg)}
   {const bi=pages.findIndex(p=>p.back),bk0=bi>=0?pages.splice(bi,1)[0]:null;if(sharedTrip(al)&&!pages.some(p=>p.texts.some(t=>t.letter))){const lp=newPage('text');Object.assign(lp.texts[0],{x:12,y:12,w:76,size:22,align:'left',letter:1});pages.push(lp)}
-   pages.push(bk0||backPage(ps,bkUse))}reflowFree(pages,Math.max(1,start));al.polished=POLISH_VER;
+   pages.push(bk0||backPage(ps,bkUse))}reflowFree(pages,Math.max(1,start));if(!start||start<=1){chapAlign(pages);if(pages.length%2){let lc=0;pages.forEach((g,i)=>{if(g.chap)lc=i});evenFix(pages,lc+1)||evenFix(pages)}}al.polished=POLISH_VER;
 
   pi=start;sel=null;renderAlbum();changed();toast(`${pages.length-start} page${pages.length-start>1?'s':''} créée${pages.length-start>1?'s':''} avec ${nCh===1?'la photo choisie':'les '+nCh+' photos choisies'}. Ajuste-les à ta guise.`+(dupD.size?` ${dupD.size} photo${dupD.size>1?'s':''} trop ressemblante${dupD.size>1?'s':''} à une autre laissée${dupD.size>1?'s':''} de côté (dans « Pas encore placées »).`:'')+(pend?` ${pend} gardée${pend>1?'s':''} pas encore passée${pend>1?'s':''} en revue n'y ${pend>1?'sont':'est'} pas.`:''))}
 
@@ -1657,12 +1662,12 @@ const poiType=t=>{if(t.historic)return 1;if(t.amenity==='place_of_worship')retur
   if(t.tourism){if(/^(hotel|hostel|guest_house|apartment|motel|information|camp_site|caravan_site|chalet|picnic_site)$/.test(t.tourism))return 0;return t.tourism==='museum'?.7:.9}
   if(/^(park|garden|nature_reserve)$/.test(t.leisure||''))return .8;if(t.natural)return .8;if(t.man_made==='tower')return .8;if(t.railway==='station')return .4;if(/^(theatre|university|arts_centre|marketplace|townhall)$/.test(t.amenity||''))return .5;return 0};
 // le nom : en français dans un pays à l'alphabet latin, sinon le nom du pays en lettres latines (Kiyomizu-dera, Sensō-ji…)
-const poiName=t=>{if(latin(t.name))return latin(t['name:fr'])||latin(t.name)||latin(t['name:en']);const en=latin(t['name:en']),rom=latin(t['name:ja-Latn'])||latin(t['name:ja_rm'])||latin(t['name:ko-Latn'])||latin(t['name:zh-Latn']);return(en&&!(rom&&/\b(temple|shrine)\b/i.test(en))?en:rom||en||latin(t['name:fr']))||''};
-const ptKey=p=>'v'+p.lat.toFixed(4)+','+p.lon.toFixed(4),cellKey=ptKey;
+const noThe=v=>v?v.replace(/^The /,''):'',poiName=t=>{if(latin(t.name))return latin(t['name:fr'])||latin(t.name)||noThe(latin(t['name:en']));return latin(t['name:fr'])||latin(t['name:ja-Latn'])||latin(t['name:ja_rm'])||latin(t['name:ko-Latn'])||latin(t['name:zh-Latn'])||noThe(latin(t['name:en']))||''};
+const ptKey=p=>'x'+p.lat.toFixed(4)+','+p.lon.toFixed(4),cellKey=ptKey;
 const OVR=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let ovrI=0;
 const BIGROAD=/^(motorway|trunk|primary|secondary|motorway_link|trunk_link|primary_link|secondary_link)$/,PKEYS=['tourism','historic','amenity','leisure','natural','man_made','building','railway','place'];
 const nNames=t=>Object.keys(t).filter(x=>x.startsWith('name:')).length;
-function scorePlace(t){const ts=poiType(t)||(t.place==='square'?.8:/^(neighbourhood|quarter|suburb)$/.test(t.place||'')?.45:0);return ts?ts+.25*Math.log2(1+nNames(t)):0}
+function scorePlace(t){const ts=poiType(t)||(t.place==='square'?.8:0);return ts?ts+.25*Math.log2(1+nNames(t)):0}
 /* analyse photo par photo, sur les vrais contours (OpenStreetMap) :
    1. l'enceinte où la photo a été prise (temple, sanctuaire, château, parc…), la plus petite qui la contient ;
    2. la rue connue où elle a été prise, à moins de 40 m (Takeshita-dōri, Nakamise-dōri…) ;
@@ -1670,12 +1675,12 @@ function scorePlace(t){const ts=poiType(t)||(t.place==='square'?.8:/^(neighbourh
 const needOvr=p=>{const o=geoCache[ptKey(p)];return o===undefined||!!(o&&o.w===1)};
 function photosLookup(pts){let ok=false;return geoBusy=geoBusy.then(async()=>{pts=pts.filter(p=>p.lat!=null&&needOvr(p));if(!pts.length){ok=true;return}
   const F=PKEYS.map(k=>`nwr.w[${k}];`).join(''),G=PKEYS.map(k=>`way.c[${k}];rel.c[${k}];`).join('');
-  const q='[out:json][timeout:60];'+pts.map((p,i)=>{const ll=p.lat.toFixed(6)+','+p.lon.toFixed(6);return `make m i="${i}a";out;is_in(${ll})->.a;(way(pivot.a)[wikidata][name];rel(pivot.a)[wikidata][name];)->.c;(${G})->.c;.c out tags bb;make m i="${i}b";out;way(around:40,${ll})[highway][wikidata][name];out tags;make m i="${i}c";out;nwr(around:250,${ll})[wikidata][name]->.w;(${F});out tags center;`}).join('');
+  const q='[out:json][timeout:60];'+pts.map((p,i)=>{const ll=p.lat.toFixed(6)+','+p.lon.toFixed(6);return `make m i="${i}a";out;is_in(${ll})->.a;(way(pivot.a)[wikidata][name];rel(pivot.a)[wikidata][name];)->.c;(${G})->.c;.c out tags bb;make m i="${i}b";out;way(around:25,${ll})[highway][wikidata][name];out tags;make m i="${i}c";out;nwr(around:250,${ll})[wikidata][name]->.w;(${F});out tags center;`}).join('');
   for(let a=0;a<OVR.length;a++){const u=OVR[ovrI%OVR.length];try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),75000);const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),signal:ac.signal});if(!r.ok)throw 0;const j=await r.json();clearTimeout(tm);
       const R=pts.map(()=>({a:[],b:[],c:[]}));let cur=null;for(const e of j.elements||[]){if(e.type==='m'){const m=/^(\d+)([abc])$/.exec((e.tags&&e.tags.i)||'');cur=m&&R[+m[1]]?R[+m[1]][m[2]]:null;continue}if(cur)cur.push(e)}
       pts.forEach((p,i)=>{const cs=Math.cos(p.lat*Math.PI/180),inA=new Set(),cand=[];
         for(const e of R[i].a){const t=e.tags||{},n=poiName(t),b=e.bounds;if(!n||n.length>40||!b)continue;const km2=(b.maxlat-b.minlat)*111*(b.maxlon-b.minlon)*111*cs,s0=scorePlace(t);if(km2>50||!s0)continue;inA.add(e.type+e.id);cand.push({s:s0+.35-.12*Math.log2(1+km2*10),n,k:hanOnly(t['name:ko'])})}
-        for(const e of R[i].b){const t=e.tags||{},n=poiName(t);if(!n||n.length>40||BIGROAD.test(t.highway||''))continue;cand.push({s:.9+.25*Math.log2(1+nNames(t)),n,k:hanOnly(t['name:ko'])})}
+        for(const e of R[i].b){const t=e.tags||{},n=poiName(t);if(!n||n.length>40||BIGROAD.test(t.highway||'')||nNames(t)<2)continue;cand.push({s:.9+.25*Math.log2(1+nNames(t)),n,k:hanOnly(t['name:ko'])})}
         for(const e of R[i].c){if(inA.has(e.type+e.id))continue;const t=e.tags||{},n=poiName(t),c=e.center||e,s0=scorePlace(t);if(!n||n.length>40||c.lat==null||!s0)continue;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs);if(d>250)continue;cand.push({s:s0-d/200,n,k:hanOnly(t['name:ko'])})}
         cand.sort((x,y)=>y.s-x.s);const old=geoCache[ptKey(p)];geoCache[ptKey(p)]=cand[0]&&cand[0].s>.8?{n:cand[0].n,k:cand[0].k}:old&&old.w?{...old,w:2}:''});
       try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}ok=true;break}catch(e){ovrI++;if(a<OVR.length-1)await sleep(8000*(a+1))}}
@@ -1685,12 +1690,15 @@ function poiAt(p){const o=p.lat!=null&&geoCache[ptKey(p)];return o&&o.n?o:null}
 const NONLAT=/^(Japon|Corée du Sud|Corée du Nord|Chine|Taïwan|Hong Kong|Macao|Thaïlande|Russie|Grèce|Israël|Égypte|Inde|Népal|Cambodge|Laos|Birmanie|Mongolie|Géorgie|Arménie|Iran|Jordanie|Liban|Arabie saoudite|Émirats arabes unis|Sri Lanka|Bangladesh)$/,
   WGOOD=/temple|shrine|castle|park|garden|street|avenue|museum|tower|bridge|market|district|neighbo|mountain|mount |island|gate|pagoda|palace|square|lake|falls|waterfall|beach|crossing|statue|monument|cathedral|church|basilica|mosque|landmark|attraction|observation|viewpoint|alley|shopping|canal|forest|torii|zoo|aquarium|sanctuaire|parc|jardin|rue|musée|tour |pont|marché|quartier|montagne|mont |île|porte|palais|place|lac|cascade|plage|cathédrale|église|basilique|mosquée|château/i,
   WBAD=/station|company|school|university|hospital|hotel|restaurant|railway|line|airport|ward|city|town|village|prefecture|municipality|bus |stadium|gare|entreprise|école|université|hôpital|ville|commune|préfecture|ligne|aéroport|arrondissement/i;
-function wikiLookup(pts){return geoBusy=geoBusy.then(async()=>{let ok=true;for(const p of pts){if(p.lat==null||geoCache[ptKey(p)]!==undefined)continue;const lang=NONLAT.test(p.co||'')?'en':'fr';
-    try{const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=500&ggslimit=20&prop=coordinates|pageprops|langlinks|info&ppprop=wikibase-shortdesc&lllang=ko&lllimit=max&colimit=max`);if(!r.ok)throw 0;
-      const j=await r.json(),cs=Math.cos(p.lat*Math.PI/180);let best=null;
-      for(const x of Object.values((j.query||{}).pages||{})){const c=(x.coordinates||[])[0];if(!c)continue;const desc=((x.pageprops||{})['wikibase-shortdesc']||'')+' '+x.title,good=WGOOD.test(desc);if(WBAD.test(desc)&&!good)continue;
-        const n=x.title.replace(/\s*\(.*\)$/,'');if(n.length>40)continue;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs),sc=(good?1:.6)+.08*Math.log2(1+(x.length||0)/2000)-d/600;if(!best||sc>best.sc)best={sc,n,k:hanOnly(((x.langlinks||[]).find(l=>l.lang==='ko')||{})['*'])}}
-      geoCache[ptKey(p)]=best&&best.sc>.3?{n:best.n,k:best.k||'',w:1}:{n:'',k:'',w:1}}catch(e){ok=false;break}await sleep(250)}
+const WDIST=/district|neighbo|quartier|area of|zone of|suburb/i;
+async function wikiOne(p,lang){const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=300&ggslimit=20&prop=coordinates|pageprops|langlinks|info&ppprop=wikibase-shortdesc&lllang=ko&lllimit=max&colimit=max`);if(!r.ok)throw 0;
+  const j=await r.json(),cs=Math.cos(p.lat*Math.PI/180);let best=null;
+  for(const x of Object.values((j.query||{}).pages||{})){const c=(x.coordinates||[])[0];if(!c)continue;const sd=(x.pageprops||{})['wikibase-shortdesc']||'',desc=sd+' '+x.title,good=WGOOD.test(desc);if(WBAD.test(desc)&&!good||WDIST.test(sd))continue;
+    const n=noThe(x.title.replace(/\s*\(.*\)$/,''));if(n.length>40)continue;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs),sc=(good?1:.6)+.08*Math.log2(1+(x.length||0)/2000)-d/350;
+    if(!best||sc>best.sc)best={sc,n,k:hanOnly(((x.langlinks||[]).find(l=>l.lang==='ko')||{})['*'])}}
+  return best&&best.sc>.45?best:null}
+function wikiLookup(pts){return geoBusy=geoBusy.then(async()=>{let ok=true;for(const p of pts){if(p.lat==null||geoCache[ptKey(p)]!==undefined)continue;
+    try{const b=(await wikiOne(p,'fr'))||(await wikiOne(p,'en'));geoCache[ptKey(p)]=b?{n:b.n,k:b.k||'',w:1}:{n:'',k:'',w:1}}catch(e){ok=false;break}await sleep(250)}
   try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}return ok})}
 var ovrDown=0;
 const chapOf=pg=>{const P=AL().pages;for(let i=P.indexOf(pg);i>=0;i--)if(P[i].chap)return P[i].chap;return''};
@@ -1699,8 +1707,8 @@ const chapOf=pg=>{const P=AL().pages;for(let i=P.indexOf(pg);i>=0;i--)if(P[i].ch
 function placeInfo(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return{n:'',k:''};ps.sort((a,b)=>a.date-b.date);
   const gs=ps.filter(p=>p.lat!=null),city=cityOf(ps[0])||(gs[0]&&cityOf(gs[0]))||chapOf(pg)||'',PP=((AL().plan)||[]).filter(x=>x.lat!=null&&x.n);
   const planAt=p=>{let b=null,bd=.35;if(p.lat==null||p.est)return null;for(const x of PP){const d=kmLL(p,x);if(d<bd){bd=d;b=x}}return b};
-  const cityK=c=>KOC[c]||'',seen=new Set(),out=[];
-  ps.forEach(p=>{const c=cityOf(p)||city,pl=planAt(p),o=!pl&&p.lat!=null?poiAt(p):null,it=pl?{n:pl.n,k:''}:o?{n:o.n,k:o.k||''}:{n:c,k:cityK(c)};if(!it.n||seen.has(it.n))return;seen.add(it.n);out.push(it)});
+  const cityK=c=>KOC[c]||'',seen=new Set(),out=[],norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(the|le|la|les|du|de|des|d|mount|mont|mt|temple|shrine|sanctuaire|castle|chateau|park|parc|jardin|garden|grand|great)\b/g,'').replace(/-(ji|dera|jinja|jingu|jo|in)\b/g,'').replace(/[^a-z0-9]/g,''),dupN=n=>{const k=norm(n);return!k||[...seen].some(x=>x===k||x.includes(k)||k.includes(x))};
+  ps.forEach(p=>{const c=cityOf(p)||city,pl=planAt(p),o=!pl&&p.lat!=null?poiAt(p):null,it=pl?{n:pl.n,k:''}:o?{n:o.n,k:o.k||''}:{n:c,k:cityK(c)};if(!it.n||dupN(it.n))return;seen.add(norm(it.n));out.push(it)});
   if(!out.length)return{n:city,k:cityK(city)};
   const shown=out.length>4?out.slice(0,3):out,more=out.length>4?' …':'';
   return{n:shown.map(x=>x.n).join(' · ')+more,k:shown.every(x=>x.k)?shown.map(x=>x.k).join(' · ')+more:''}}
@@ -2745,6 +2753,14 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
     case'addtext':{const tx={id:uid(),x:20,y:44,w:60,size:24,font:DEFF,align:'center',color:pg.bg==='#ffffff'?'#1b1a1f':'#ffffff',text:''};pg.texts.push(tx);sel={type:'text',id:tx.id};renderStage();renderCtx();changed();const el=$(`#stage [data-t="${tx.id}"] .tx`);if(el)el.focus();return}
     case'rmtext':pg.texts=pg.texts.filter(x=>x.id!==sel.id);sel=null;renderStage();renderCtx();return changed();
     case'rtph':{const s0=pg.slots[sel.i];return s0&&s0.pid?openRetouch([s0.pid],0):undefined}
+    case'rotph':{const s0=pg.slots[sel.i],p=s0&&byId(s0.pid);if(!p||p.map)return;const prev=Object.assign({},p.adj||{}),a=Object.assign({},prev);a.r=((a.r||0)+90)%360;toast('Je tourne la photo…');
+      (async()=>{try{await rtApply(p,rtClean(a))}catch(e){return toast('Je n\'ai pas pu tourner cette photo (pas disponible sur cet appareil ?).')}save();relayMade(pg);refreshPhoto(p.id);renderCtx();changed();
+        toast('Photo tournée d\'un quart de tour (reclique pour continuer).','Annuler',async()=>{try{await rtApply(p,rtClean(prev));save();relayMade(pg);refreshPhoto(p.id);changed()}catch(e){}})})();return}
+    case'mvph':{const s0=pg.slots[sel.i],p=s0&&byId(s0.pid);if(!p||p.map)return;const P=AL().pages,d=+a.dataset.d;let j=pi+d;while(j>0&&j<P.length&&!phPage(P[j]))j+=d;
+      if(j<1||j>=P.length||!phPage(P[j]))return toast(d<0?'Pas de page de photos avant celle-ci.':'Pas de page de photos après celle-ci.');const tg=P[j],cur=tg.slots.map(x=>byId(x.pid)).filter(q=>q&&!q.map);if(cur.length>=6)return toast('Cette page a déjà 6 photos.');
+      s0.pid=null;const all=cur.concat([p]).sort((x,y)=>x.date-y.date),capt=hasBand(tg)||tg.texts.some(t=>!t.ko&&!t.letter&&!t.deco&&(t.text||'').trim()),f=madeLayout(all,capt);if(f)applyMade(tg,f);else{tg.slots.push({pid:p.id,z:1,ox:.5,oy:.5})}
+      const rest=pg.slots.map(x=>byId(x.pid)).filter(Boolean);if(!rest.length&&!pg.texts.some(t=>!t.ko&&!t.auto&&(t.text||'').trim())){P.splice(pi,1);if(j>pi)j--}else relayMade(pg);
+      pi=j;sel=null;renderAlbum();changed();return toast(`Photo envoyée page ${j+1}${f?' (mise en page refaite sur mesure)':''}. Cmd+Z pour annuler.`)}
     case'repph':{const s0=pg.slots[sel.i];if(s0&&s0.pid){xfTarget=s0.pid;$('#xf').value='';$('#xf').click()}return}
     case'rmph':pg.slots[sel.i].pid=null;renderStage();renderCtx();return changed();
     case'pgprev':case'pgnext':{const j=pi+(a.dataset.a==='pgprev'?-1:1);if(j<0||j>=P.length)return;[P[pi],P[j]]=[P[j],P[pi]];pi=j;renderPages();renderCtx();return changed()}
