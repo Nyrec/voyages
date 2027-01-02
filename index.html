@@ -1076,7 +1076,7 @@ function renderOne(){
   $('.acts2 .edit').classList.toggle('on',!!p.edit);$('#replb').hidden=!(p.edit||p.ret);renderBurst(p);
   $('#vpos').textContent=`${list.indexOf(p)+1} / ${list.length}`+(triStg()===2&&p.st==='keep'?' · dans l\'album ?':'');$('#vinfo').textContent=`${fdate(p.date)} · ${plOf(p)} · ${p.name}`;
 }
-let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}');for(const k in geoCache)if('oqrvxyz'.includes(k[0]))delete geoCache[k]}catch(e){}
+let LM=null,LMg=null,mapTilesOk=null;let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('voy-geo2')||'{}');for(const k in geoCache)if('oqrvxyz'.includes(k[0])||!localStorage.getItem('voy-geo-fix1')&&k[0]==='A'&&geoCache[k]&&!geoCache[k].n&&geoCache[k].w)delete geoCache[k];localStorage.setItem('voy-geo-fix1','1')}catch(e){}
 const geoName=k=>geoCache[k]||'';let geoBusy=Promise.resolve();
 function lookupName(k,lat,lon,m){if(geoCache[k]!==undefined){paintName(k,m);return}
   geoBusy=geoBusy.then(async()=>{if(geoCache[k]!==undefined)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr,en&lat=${lat}&lon=${lon}`);const j=await r.json();const a=j.address||{};
@@ -1173,6 +1173,8 @@ async function locTags(al){let n=0;
   // en parallèle : la rue connue où chaque photo a été prise (Nominatim, une requête par seconde)
   const nomP=(async()=>{for(let i=0;i<needN.length;i+=15){if(!await nomLookup(needN.slice(i,i+15))){nfail=true;break}await koFill(needN.slice(i,i+15));write()}})();
   for(let i=0;i<need.length;i+=20){if(!await wikiLookup(need.slice(i,i+20))){fail=true;break}write()}
+  const needJ=[...new Map(albPh().filter(p=>p.co==='Japon'&&p.lat!=null&&geoCache[jKey(p)]===undefined).map(p=>[jKey(p),p])).values()];
+  for(let i=0;i<needJ.length;i+=20){if(!await jaLookup(needJ.slice(i,i+20))){nfail=true;break}write()}
   await nomP;await koFill(albPh());write();
   // puis, pour les photos sans lieu sûr (rien autour, ou un site Wikipédia loin qui n'est pas un temple) : le temple ou sanctuaire tout proche
   const weak=p=>weakO(geoCache[ptKey(p)]);
@@ -1428,7 +1430,7 @@ function afterBuild(al,wait,force){if(CL){setTimeout(()=>locTags(al).catch(()=>{
     if(!mapBusy.has(al.id)&&(old||(!hasTripMap(al)&&!al.noTripMap&&al.pages.length>3))){mapBusy.add(al.id);try{await makeMapPage({quiet:1,al,replace:old})}catch(e){toast('La carte du voyage n\'a pas pu se dessiner : réessaie avec « Plus » › « Carte du voyage ».')}finally{mapBusy.delete(al.id)}if(old)delete old.redraw}
     try{if(al.pages.some(p=>p.chap&&(force||p.layout==='text')))await chapterMaps(al,true)}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
 /* à l'ouverture d'un album : si sa carte du voyage manque (onglet rechargé pendant qu'elle se dessinait…), elle est refaite toute seule */
-const healA=new Set(),mapBusy=new Set(),MAPV=3,CAPV=13;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
+const healA=new Set(),mapBusy=new Set(),MAPV=3,CAPV=14;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
   if((al.capV||0)<CAPV&&al.pages.some(g=>g.texts.some(t=>t.auto))||al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&(geoCache[cellKey(p)]===undefined||Date.now()>ovrDown&&needOvr(p))}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
@@ -1726,7 +1728,7 @@ const noThe=v=>v?v.replace(/^The /,''):'',nrm=v=>(v||'').normalize('NFD').replac
   UMBR=/shrines and temples|temples of|monuments of|historic monuments|monuments historiques|world heritage|patrimoine mondial|sanctuaires et temples/i,
   romOf=t=>latin(t['name:ja-Latn'])||latin(t['name:ja_rm'])||'',
   poiName=t=>{const n=latin(t.name)?latin(t['name:fr'])||latin(t.name)||noThe(latin(t['name:en'])):pickName(latin(t['name:fr']),latin(t['name:ja-Latn'])||latin(t['name:ja_rm'])||latin(t['name:ko-Latn'])||latin(t['name:zh-Latn']),noThe(latin(t['name:en'])));return UMBR.test(n)?'':n};
-const ptKey=p=>'A'+p.lat.toFixed(4)+','+p.lon.toFixed(4),cellKey=ptKey,nKey=p=>'N'+p.lat.toFixed(4)+','+p.lon.toFixed(4),pKey=p=>'P'+p.lat.toFixed(4)+','+p.lon.toFixed(4);
+const ptKey=p=>'A'+p.lat.toFixed(4)+','+p.lon.toFixed(4),cellKey=ptKey,nKey=p=>'N'+p.lat.toFixed(4)+','+p.lon.toFixed(4),pKey=p=>'P'+p.lat.toFixed(4)+','+p.lon.toFixed(4),jKey=p=>'J'+p.lat.toFixed(4)+','+p.lon.toFixed(4);
 const OVR=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let ovrI=0;
 const BIGROAD=/^(motorway|trunk|primary|secondary|motorway_link|trunk_link|primary_link|secondary_link)$/,PKEYS=['tourism','historic','amenity','leisure','natural','man_made','building','railway','place'];
 const nNames=t=>Object.keys(t).filter(x=>x.startsWith('name:')).length;
@@ -1751,7 +1753,7 @@ function photosLookup(pts){let ok=false;return geoBusy=geoBusy.then(async()=>{pt
       try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}ok=true;break}catch(e){ovrI++;if(a<OVR.length-1)await sleep(8000*(a+1))}}
   await sleep(2000)}).then(()=>ok)}
 const FRW=/\b(de|du|des|le|la|les|d'|l'|château|parc|temple|sanctuaire|pont|tour|mont|musée|jardin|chutes|carrefour|rue|place|lac|marché|porte|palais|grand)\b/i;
-async function koFill(ps){const items=[];ps.forEach(p=>{const o=p.lat!=null&&geoCache[ptKey(p)];if(o&&o.n){items.push(o);(o.c||[]).forEach(x=>items.push(x))}const s=p.lat!=null&&geoCache[nKey(p)];if(s&&s.n)items.push(s);const w=p.lat!=null&&geoCache[pKey(p)];if(w&&w.n)items.push(w)});
+async function koFill(ps){const items=[];ps.forEach(p=>{const o=p.lat!=null&&geoCache[ptKey(p)];if(o&&o.n){items.push(o);(o.c||[]).forEach(x=>items.push(x))}const s=p.lat!=null&&geoCache[nKey(p)];if(s&&s.n)items.push(s);const w=p.lat!=null&&geoCache[pKey(p)];if(w&&w.n)items.push(w);const J=p.lat!=null&&geoCache[jKey(p)];if(J&&J.n){items.push(J);(J.c||[]).forEach(x=>items.push(x))}});
   const ids=[...new Set(items.filter(o=>o.wd&&!o.kf).map(o=>o.wd))];
   for(let i=0;i<ids.length;i+=50){try{const r=await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.slice(i,i+50).join('|')}&props=labels&languages=ko|fr&format=json&origin=*`);const j=await r.json();
       items.forEach(o=>{const e=o.wd&&j.entities&&j.entities[o.wd];if(!e)return;const L=e.labels||{},ko=hanOnly((L.ko||{}).value),fr=latin(((L.fr||{}).value||'').replace(/\s*\(.*\)$/,''));if(ko&&!o.k)o.k=ko;
@@ -1767,6 +1769,10 @@ function poiAt(p){if(p.lat==null)return null;const o=geoCache[ptKey(p)],s=geoCac
   if(s&&s.n&&!(O&&same(O,s))){const S0=cut(s);R=!O?{...S0,c:[]}:O.w&&(O.d||0)>120?{...S0,c:[cut(O)].concat((O.c||[]).filter(x=>x.n!==s.n))}:{...O,c:(O.c||[]).filter(x=>x.n!==s.n).concat([S0])}}
   // le temple ou sanctuaire à moins de 55 m (Daigan-ji, Kiyomori-jinja, Mikami-jinja) passe devant un site Wikipédia qui n'en est pas un et qui est plus loin (aquarium, villa…)
   if(w&&w.n&&!(R&&same(R,w))){const W0=cut(w);R=!R?{...W0,c:[]}:O&&R.n===O.n&&weakO(O)?{...W0,c:[cut(R)].concat((R.c||[]).filter(x=>x.n!==w.n))}:{...R,c:(R.c||[]).filter(x=>x.n!==w.n).concat([W0])}}
+  // Wikipédia japonais : le lieu précis tout proche (Musée national de Tokyo dans le parc d'Ueno, Dôme de Genbaku, Château de Himeji, Itsukushima-jinja, Shibuya Sky)
+  const j=geoCache[jKey(p)];if(j&&j.n&&!(R&&same(R,j))){const J0=cut(j),osmPark=O&&!O.w&&/^(parc|park)\b/i.test(O.n),lim=/ch[aâ]teau|castle/i.test(j.n)?250:120;
+    const win=!R||O&&R.n===O.n&&(weakO(O)||osmPark&&j.d<=lim||!!O.w&&(O.d||0)>j.d+80&&j.d<=lim)||!!j.f&&weakO(O)&&!(s&&s.n&&R.n===s.n);
+    R=win?{...J0,c:R?[cut(R)].concat((R.c||[]).filter(x=>x.n!==j.n)):[]}:{...R,c:(R.c||[]).filter(x=>x.n!==j.n).concat([J0])}}
   return R}
 function geoDist(p,g){if(!g)return 1e9;const cs=Math.cos(p.lat*Math.PI/180),X=c=>(c[0]-p.lon)*111e3*cs,Y=c=>(c[1]-p.lat)*111e3;let best=1e9;
   const seg=(a,b)=>{const ax=X(a),ay=Y(a),dx=X(b)-ax,dy=Y(b)-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy))};
@@ -1781,10 +1787,32 @@ function worshipName(nd){const fr=latin(nd['name:fr']),jl=latin(nd['name:ja-Latn
   return e.replace(/ (jinja|jing[uū]|taisha|dera|tera|ji|in)$/i,(m,x)=>'-'+x.toLowerCase()).replace(/(^|[ -])([A-Za-zāīūēō]{3,})(ji|in)$/,(m,a,b,x)=>a+b+'-'+x)}
 function poiLookup(pts){return nomBusy=nomBusy.then(async()=>{let ok=true;for(const p of pts){if(p.lat==null||geoCache[pKey(p)]!==undefined)continue;
     try{const e=.0007,cs=Math.cos(p.lat*Math.PI/180),vb=[p.lon-e/cs,p.lat+e,p.lon+e/cs,p.lat-e].join(',');const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=place%20of%20worship&viewbox=${vb}&bounded=1&namedetails=1&extratags=1&limit=6`);if(!r.ok)throw 0;const j=await r.json();
-      let best='',bd=56;for(const x of j){if(x.category!=='amenity'||x.type!=='place_of_worship')continue;const nd=x.namedetails||{},n=worshipName(nd),d=Math.hypot((p.lat-x.lat)*111e3,(p.lon-x.lon)*111e3*cs);if(!n||n.length>40||/\d/.test(n)||UMBR.test(n)||d>=bd)continue;bd=d;best={n,k:hanOnly(nd['name:ko']),wd:(x.extratags||{}).wikidata||'',rom:'',d:Math.round(d)}}
+      let best='',bd=56;for(const x of j){if(x.category!=='amenity'||x.type!=='place_of_worship')continue;const nd=x.namedetails||{},jn=nd.name||'';if(/[\u3400-\u9fff]/.test(jn)&&!/(神社|寺|院|宮|社|堂|祠|大師|稲荷)$/.test(jn))continue;const n=worshipName(nd),d=Math.hypot((p.lat-x.lat)*111e3,(p.lon-x.lon)*111e3*cs);if(!n||n.length>40||/\d/.test(n)||UMBR.test(n)||d>=bd)continue;bd=d;best={n,k:hanOnly(nd['name:ko']),wd:(x.extratags||{}).wikidata||'',rom:'',d:Math.round(d)}}
       geoCache[pKey(p)]=best}catch(e){ok=false;break}await sleep(1100)}
   try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}return ok})}
-let nomBusy=Promise.resolve();
+let nomBusy=Promise.resolve(),jaBusy=Promise.resolve();
+const enFr=n=>n.replace(/^Mount (.+)$/,'Mont $1').replace(/^Lake (.+)$/,'Lac $1').replace(/^(.+) Falls$/,'Chutes de $1').replace(/^(.+) Castle$/,'Château de $1').replace(/^(.+) Park$/,'Parc $1').replace(/^(.+) Bridge$/,'Pont $1');
+/* au Japon, le Wikipédia japonais connaît bien plus de lieux que l'anglais (le Dôme de Genbaku, le musée national dans le parc d'Ueno, Shibuya Sky…) ; leurs noms français (ou anglais) viennent de Wikidata */
+const WDE={},NATF=/mountain|mount |hill|peak|volcano|lake|waterfall|falls|island|beach|gorge|valley|plateau|marsh|montagne|mont |colline|lac |cascade|chute|île|plage|vallée/i;
+async function jaGeo(p,rad){const u=`https://ja.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=${rad}&ggslimit=40&prop=coordinates|pageprops|info&ppprop=wikibase_item&colimit=max`;
+  for(let t=0;t<2;t++){const j=await wikiGet(u),P=Object.values((j.query||{}).pages||{});if(P.length||t)return P;await sleep(900)}return[]}
+function jaLookup(pts){return jaBusy=jaBusy.then(async()=>{let ok=true;const raw=new Map(),need=new Set();
+  for(const p of pts){if(p.lat==null||p.co!=='Japon'||geoCache[jKey(p)]!==undefined)continue;
+    try{const cs=Math.cos(p.lat*Math.PI/180),L=[],far=weakO(geoCache[ptKey(p)]);
+      const take=(P,f)=>P.forEach(x=>{const c=(x.coordinates||[])[0],wd=(x.pageprops||{}).wikibase_item;if(!c||!wd||L.some(y=>y.wd===wd))return;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs);if(d>(f?1000:300))return;L.push({wd,d,len:x.length||0,f})});
+      take(await jaGeo(p,300),0);if(far){await sleep(250);take(await jaGeo(p,1000),1)}
+      L.sort((a,b)=>a.d-b.d);const K=L.filter(c=>!c.f).slice(0,15).concat(L.filter(c=>c.f&&c.len>5000).slice(0,8));K.forEach(c=>{if(!WDE[c.wd])need.add(c.wd)});raw.set(p,K)}catch(e){ok=false;break}await sleep(450)}
+  const ids=[...need];let wdOk=true;
+  for(let i=0;i<ids.length;i+=50){let got=false;for(let t=0;t<2&&!got;t++){try{const r=await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.slice(i,i+50).join('|')}&props=labels|descriptions|sitelinks&languages=fr|en|ko&sitefilter=frwiki|enwiki&format=json&origin=*`);if(!r.ok)throw 0;const j=await r.json();Object.assign(WDE,j.entities||{});got=true}catch(e){await sleep(1500)}}if(!got){wdOk=false;ok=false;break}await sleep(300)}
+  if(wdOk)for(const [p,L] of raw){const C=[];for(const c of L){const e=WDE[c.wd];if(!e)continue;const lb=e.labels||{},ds=e.descriptions||{},sl=e.sitelinks||{},strip=t=>(t||'').replace(/\s*\(.*\)$/,'');
+      const frT=latin(strip((sl.frwiki||{}).title))||latin(strip((lb.fr||{}).value)),enT=latin(strip((sl.enwiki||{}).title))||latin(strip((lb.en||{}).value)),desc=((ds.en||{}).value||'')+' '+((ds.fr||{}).value||'');
+      let n=(frT||enFr(noThe(enT||''))).replace(/^grand torii du sanctuaire (d'|de )/i,"Grand torii d'").replace(/^Aéroport international /,'Aéroport ');if(!n||n.length>40||UMBR.test(n)||/\d{3,}/.test(n))continue;n=n.charAt(0).toUpperCase()+n.slice(1);
+      const good=WGOOD.test(desc+' '+n),bld=/museum|musée|gallery|galerie|hall|building|bâtiment|library|theat|observation|deck|tower|tour /i.test(desc);
+      if(!desc.trim()||WBAD.test(desc)&&!good||WDIST.test(desc)||/company|entreprise|corporation|organi[sz]ation|association|business|brand|broadcast|studio|hotel|hôtel|shop|store|magasin|restaurant|bank|banque|office|bureau|skyscraper|gratte-ciel|apartment|school|police|post office|poste|tomb of|grave|fire|incendie|event|événement|incident|accident|battle|bataille|earthquake|séisme|festival|academy|académie/i.test(desc))continue;
+      let sc;if(c.f){if(!NATF.test(desc))continue;sc=1+.1*Math.log2(1+c.len/3000)-c.d/1500;if(sc<=.8)continue}else{if(bld&&c.d>120)continue;sc=(good?1:.6)+.08*Math.log2(1+c.len/3000)-c.d/350;if(sc<=.45)continue}
+      C.push({n,k:hanOnly((lb.ko||{}).value),wd:c.wd,rom:enT&&jaHangul(enT)?enT:'',d:Math.round(c.d),f:c.f,sc})}
+    C.sort((a,b)=>(a.f-b.f)||(b.sc-a.sc));geoCache[jKey(p)]=C.length?{n:C[0].n,k:C[0].k,wd:C[0].wd,rom:C[0].rom,d:C[0].d,f:C[0].f,c:C.slice(1,4).map(x=>({n:x.n,k:x.k,wd:x.wd,rom:x.rom})),kf:1,kw:1}:''}
+  try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}return ok})}
 /* la rue où la photo a été prise, si c'est une rue connue (nom français ou anglais, rue piétonne/commerçante ou fiche Wikidata) — une requête par seconde, gardée en mémoire */
 function nomLookup(pts){return nomBusy=nomBusy.then(async()=>{let ok=true;for(const p of pts){if(p.lat==null||geoCache[nKey(p)]!==undefined)continue;
     try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&namedetails=1&extratags=1&polygon_geojson=1&polygon_threshold=0.00002&lat=${p.lat}&lon=${p.lon}`);if(!r.ok)throw 0;
@@ -1800,8 +1828,10 @@ const NONLAT=/^(Japon|Corée du Sud|Corée du Nord|Chine|Taïwan|Hong Kong|Macao
 const WDIST=/district|neighbo|quartier|area of|zone of|suburb/i;
 /* Wikipédia : les articles géolocalisés autour de la photo ; les petits lieux tout près ET les grands sites un peu plus loin sont mis en balance
    (une photo dans le parc de Nara n'est pas « Himuro Shrine » parce qu'un petit sanctuaire est à 100 m) ; le nom est le titre français quand il existe */
-async function wikiList(p,lang,far){const other=lang==='fr'?'ko':'fr',r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=${far?1500:300}&ggslimit=${far?40:20}&prop=coordinates|pageprops|langlinks|info&ppprop=wikibase-shortdesc|wikibase_item&lllang=${other}&lllimit=max&colimit=max`);if(!r.ok)throw 0;
-  const j=await r.json(),cs=Math.cos(p.lat*Math.PI/180),L=[];
+/* Wikipédia répond parfois « recherche trop occupée » : on attend et on réessaie, et sinon on n'enregistre rien (pour réessayer plus tard) au lieu d'un lieu vide */
+async function wikiGet(u){for(let t=0;;t++){const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(!j.error)return j;if(t>=3||!/busy|ratelimit|maxlag|toomany/i.test(j.error.code||''))throw 0;await sleep(2000*(t+1))}}
+async function wikiList(p,lang,far){const other=lang==='fr'?'ko':'fr',j=await wikiGet(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=${far?1500:300}&ggslimit=${far?40:20}&prop=coordinates|pageprops|langlinks|info&ppprop=wikibase-shortdesc|wikibase_item&lllang=${other}&lllimit=max&colimit=max`);
+  const cs=Math.cos(p.lat*Math.PI/180),L=[];
   for(const x of Object.values((j.query||{}).pages||{})){const c=(x.coordinates||[])[0];if(!c)continue;const sd=(x.pageprops||{})['wikibase-shortdesc']||'',desc=sd+' '+x.title,good=WGOOD.test(desc),air=/\bairport\b/i.test(sd)&&!/station|line|terminal|railway|hotel|museum/i.test(sd);if(!air&&(WBAD.test(desc)&&!good)||WDIST.test(sd)||/skyscraper|office|apartment|condominium|residential|headquarters|commercial|hotel|station|gratte-ciel|immeuble|bureaux/i.test(sd))continue;
     const ll=((x.langlinks||[]).find(l=>l.lang===other)||{})['*']||'',frT=lang==='fr'?x.title:ll,n=noThe((frT||x.title).replace(/\s*\(.*\)$/,'')).replace(/^Aéroport international /,'Aéroport ').replace(/ International Airport$/,' Airport');if(n.length>40||UMBR.test(n))continue;
     const len=x.length||0,d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs);if(d>90&&/museum|aquarium|gallery|library|theat|concert|cinema|department store|shopping mall|restaurant/i.test(sd))continue;const sc=air?(d<1500?1.6-d/3000:-9):far?(good&&len>15000?1+.12*Math.log2(1+len/3000)-d/1500:-9):(good?1:.6)+.08*Math.log2(1+len/2000)-d/350;
@@ -1826,8 +1856,9 @@ function visitAt(p){if(p.lat==null)return null;let best=null,bt=54e5;for(const g
 /* le nom coréen d'un lieu, toujours fourni (l'album est en français ET en coréen partout) :
    un nom japonais transcrit tel qu'il est affiché (Kinkaku-ji → 긴카쿠지), sinon le nom coréen connu (Wikidata), sinon « Château de X » → X성, « Parc de X » → X 공원…, sinon la ville */
 const KOPAT=[[/^ch[aâ]teau d(?:e |')(.+)$/i,'성',''],[/^parc (?:de |d'|du )?(.+)$/i,' 공원',''],[/^(?:mont|mount) (.+)$/i,'산',''],[/^pont (?:de |d')?(.+)$/i,'교',''],[/^sanctuaire (?:de |d')?(.+)$/i,' 신사',''],[/^temple (?:de |d')?(.+)$/i,'지',''],[/^tour (?:de |d')?(.+)$/i,' 타워',''],[/^mus[ée]e (?:de |d'|du )?(.+)$/i,' 박물관',''],[/^jardin (?:de |d'|du )?(.+)$/i,' 정원',''],[/^chutes (?:de |d'|du )?(.+)$/i,' 폭포',''],[/^gare (?:de |d')?(.+)$/i,'역',''],[/^a[ée]roport (?:international )?(?:de |d'|du )?(.+)$/i,' 공항',''],[/^rue commer[cç]ante (.+)$/i,' 상점가',''],[/^rue (.+)$/i,' 거리','']];
-function koName(n,o,co,city){const nl=NONLAT.test(co||''),h=nl&&!FRW.test(n)?jaHangul(n):'';if(h)return h;const k=hanOnly(o&&o.k);if(k)return k;
+function koName(n,o,co,city){const nl=NONLAT.test(co||''),h=nl&&!FRW.test(n)?jaHangul(n):'';if(h)return h;
   if(nl)for(const[re,suf]of KOPAT){const m=re.exec(n);if(m){const x=KOC[m[1]]||jaHangul(m[1]);if(x)return x+suf}}
+  const k=hanOnly(o&&o.k);if(k)return k;
   if(o&&o.rom){const r=jaHangul(o.rom);if(r)return r}
   return KOC[city]||(nl?jaHangul(city):'')}
 /* au Japon, les temples, sanctuaires et jardins sous leur nom japonais, comme dans les guides : Temple Kiyomizu → Kiyomizu-dera, Sanctuaire de Yasaka → Yasaka-jinja, Jardin Kōko → Kōko-en */
@@ -1843,8 +1874,8 @@ const niceN=(n,o,co)=>{if(!n)return n;if(co==='Japon')n=jpName(n,o);n=n.replace(
 function placeInfo(pg){const ps=pg.slots.map(s=>s.pid&&byId(s.pid)).filter(p=>p&&!p.map&&p.date);if(!ps.length)return{n:'',k:''};ps.sort((a,b)=>a.date-b.date);
   const gs=ps.filter(p=>p.lat!=null),city=cityOf(ps[0])||(gs[0]&&cityOf(gs[0]))||chapOf(pg)||'',PP=((AL().plan)||[]).filter(x=>x.lat!=null&&x.n);
   const planAt=p=>{let b=null,bd=.35;if(p.lat==null||p.est)return null;for(const x of PP){const d=kmLL(p,x);if(d<bd){bd=d;b=x}}return b};
-  const cityK=c=>KOC[c]||(NONLAT.test((ps[0]&&ps[0].co)||'')?jaHangul(c):''),seen=new Set(),seenC=new Set(),out=[],norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(the|le|la|les|du|de|des|d|mount|mont|mt|temple|shrine|sanctuaire|castle|chateau|park|parc|jardin|garden|grand|great)\b/g,'').replace(/-(ji|dera|jinja|jingu|jo|in)\b/g,'').replace(/[^a-z0-9]/g,''),dupN=n=>{const k=norm(n);return!k||[...seen].some(x=>{if(x===k)return true;const[a,b]=x.length<k.length?[x,k]:[k,x];return a.length>=5&&a.length/b.length>=.6&&(b.startsWith(a)||b.endsWith(a))})};
-  ps.forEach(p=>{const c=cityOf(p)||city,pl=planAt(p),o=!pl&&p.lat!=null?poiAt(p)||visitAt(p):null,it=pl?{n:pl.n,k:koName(pl.n,{},p.co,c)}:o?(nn=>({n:nn,k:koName(nn,o,p.co,c)}))(niceN(o.n,o,p.co)):{n:c,k:cityK(c)},isC=!pl&&!o;if(!it.n||(isC?seenC.has(it.n):dupN(it.n)))return;if(isC)seenC.add(it.n);else seen.add(norm(it.n));out.push(it)});
+  const cityK=c=>KOC[c]||(NONLAT.test((ps[0]&&ps[0].co)||'')?jaHangul(c):''),rank=n=>/ch[aâ]teau|castle|musée|museum|dôme|-ji\b|-dera|jinja|jing|taisha|-g[uū]|temple|sanctuaire/i.test(n)?2:/^(parc|park|jardin)\b/i.test(n)?0:1,seen=new Set(),seenC=new Set(),out=[],norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(the|le|la|les|du|de|des|d|mount|mont|mt|temple|shrine|sanctuaire|castle|chateau|park|parc|jardin|garden|grand|great)\b/g,'').replace(/-(ji|dera|jinja|jingu|jo|in)\b/g,'').replace(/[^a-z0-9]/g,''),dupN=n=>{const k=norm(n);return!k||[...seen].some(x=>{if(x===k)return true;const[a,b]=x.length<k.length?[x,k]:[k,x];return a.length>=5&&a.length/b.length>=.6&&(b.startsWith(a)||b.endsWith(a))})};
+  ps.forEach(p=>{const c=cityOf(p)||city,pl=planAt(p),o=!pl&&p.lat!=null?poiAt(p)||visitAt(p):null,it=pl?{n:pl.n,k:koName(pl.n,{},p.co,c)}:o?(nn=>({n:nn,k:koName(nn,o,p.co,c)}))(niceN(o.n,o,p.co)):{n:c,k:cityK(c)},isC=!pl&&!o;if(!it.n)return;if(isC){if(seenC.has(it.n))return;seenC.add(it.n);out.push(it);return}if(dupN(it.n)){const kk=norm(it.n),i=out.findIndex(x=>!x.c&&norm(x.n)===kk);if(i>=0&&rank(it.n)>rank(out[i].n))out[i]=it;return}seen.add(norm(it.n));out.push(it)});
   if(!out.length)return{n:city,k:cityK(city)};
   const shown=out.length>4?out.slice(0,3):out,more=out.length>4?' …':'';
   return{n:shown.map(x=>x.n).join(' · ')+more,k:shown.every(x=>x.k)?shown.map(x=>x.k).join(' · ')+more:''}}
