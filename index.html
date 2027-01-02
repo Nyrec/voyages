@@ -1328,7 +1328,7 @@ function renderAbar(){tripCache=trips().filter(t=>t.n>=3);const al=AL();$('#abar
     <input name="d" placeholder="Dédicace en couverture (vide si c'est pour toi)" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;width:300px;font-size:15px;background:var(--panel)">
     <button class="pri">Créer</button><button type="button" data-a="custno">Annuler</button></form>`:''}
   <div class="grp"><select id="fmt" title="Format de l'album" aria-label="Format">${Object.keys(PAGE).map(k=>`<option value="${k}"${AL().format===k?' selected':''}>${PAGE[k][2]}</option>`).join('')}</select></div>
-  <div class="grp">${al.pages.length?'':'<button class="pri" data-a="auto" title="Place tes coups de cœur (1 à 4 par page) avec une page de titre et une carte à chaque ville">Remplir automatiquement</button>'}<button data-a="add" title="Ajoute une page vide après celle-ci">+ Page</button>
+  <div class="grp">${al.pages.length?'':(S.photos.filter(p=>p.st==='new'&&inTrip(p,al.trip)).length>=10?'<button class="pri" data-a="autoalb" title="Pour un voyage pas encore trié : je garde les plus belles photos de chaque jour et de chaque lieu (une par groupe de photos semblables, ni floue ni noire) et je fais tout l\'album. Les autres photos restent à trier.">✨ Faire l\'album tout seul</button><button data-a="auto" title="Place les photos que tu as choisies au tri">Remplir avec mes photos choisies</button>':'<button class="pri" data-a="auto" title="Place tes coups de cœur (1 à 4 par page) avec une page de titre et une carte à chaque ville">Remplir automatiquement</button>')}<button data-a="add" title="Ajoute une page vide après celle-ci">+ Page</button>
     <details class="more"><summary>Plus ▾</summary><div class="morel">${al.pages.length?'<button data-a="auto" title="Place les photos choisies qui ne sont pas encore dans l\'album">Compléter automatiquement</button><button data-a="redo" title="Refait toutes les pages (la couverture est gardée)">Refaire la mise en page</button>':''}<button data-a="polish" title="Plus belle couverture, vrai dos, photos mieux cadrées sans légende vide, cartes, photos pas choisies ou trop ressemblantes retirées">✨ Améliorer l'album</button><button data-a="mappage" title="Ajoute une page avec la carte de ton trajet">+ Page carte du trajet</button>${(al.plan||[]).length?'<button data-a="plancap" title="Écrit le nom du lieu du planning dans les légendes vides des pages">📍 Légendes depuis le planning</button>':''}<button data-a="stats" title="Jours, villes, kilomètres, photos…">+ Page « Le voyage en chiffres »</button><button data-a="chapmaps" title="Ajoute (ou refait) une carte zoomée sur chaque ville dans les pages de chapitre">Cartes des étapes</button><button data-a="plall" title="Chaque photo avec son lieu, pour vérifier et corriger">Vérifier le lieu de chaque photo</button><button data-a="dups" title="Trouve les photos presque identiques dans l'album">Chercher les doublons</button></div></details></div><div class="grp" id="ptools"></div>`;fillPtools()}
 function renderPages(){const[W,H]=dims(),k=(innerWidth>=1000?100:118)/Math.max(W,H);const el=$('#pages');
   el.innerHTML=AL().pages.length?'<p class="mute" style="font-size:12px;margin:0;text-align:center">Glisse une page pour la déplacer</p>'+AL().pages.map((pg,i)=>`<button class="pcard${i===pi?' cur':''}" data-p="${i}">${pageHTML(pg,k,false)}<span>${i===0?'Couverture':pg.back?'Dos':'Page '+(i+1)}</span></button>`).join(''):'<p class="mute">Aucune page pour l\'instant.</p>';
@@ -1430,6 +1430,28 @@ function dupDrop(list,keep){const ps=list.filter(p=>!p.map&&p.date).sort((a,b)=>
   const G=new Map();ps.forEach(p=>{const r=f(p);if(!G.has(r))G.set(r,[]);G.get(r).push(p)});const drop=new Set();
   for(const g of G.values())if(g.length>1){const k=g.find(p=>keep&&keep.has(p.id))||g.slice().sort((a,b)=>beauty(b)-beauty(a))[0];g.forEach(p=>{if(p!==k)drop.add(p.id)})}return drop}
 function coverIdeas(pg){const al=AL(),cur=new Set(pg.slots.map(x=>x.pid)),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip)&&!cur.has(p.id));return ch.sort((a,b)=>beauty(b)-beauty(a)).slice(0,8)}
+/* « Faire l'album tout seul » pour un voyage pas encore trié : les plus belles photos de chaque jour et de chaque lieu
+   (une seule par groupe de photos semblables, ni floue ni noire, pas de capture d'écran), puis l'album complet. Les autres photos restent à trier. */
+let autoBusy=false;
+async function autoAlbum(){const a=AL();if(autoBusy)return;if(a.pages.length)return toast('L\'album n\'est pas vide : utilise « ✨ Améliorer l\'album ».');
+  const pk=S.photos.filter(p=>(p.st==='new'||p.st==='keep')&&!p.map&&inTrip(p,a.trip)&&!/\.png$/i.test(p.name||'')).sort((x,y)=>x.date-y.date);
+  if(pk.length<8)return toast('Pas assez de photos dans ce voyage pour faire un album tout seul.');autoBusy=true;
+  try{toast(`Je regarde tes ${pk.length} photos pour choisir les plus belles… (quelques minutes, laisse la page ouverte)`);await scoreSet(pk);
+    const ok=pk.map(p=>[p,QUAL.get(p.id)]).filter(x=>x[1]&&!(x[1].bright<12&&x[1].b995<45)),N=ok.length,par=[...Array(N).keys()],fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+    for(let x=0;x<N;x++){if(x%60===0){toast(`Je cherche les photos semblables… ${x} / ${N}`);await sleep(0)}
+      for(let y=x+1;y<Math.min(N,x+31);y++){if((ok[y][0].date-ok[x][0].date)/1e3>900)break;if(simPair(ok[x],ok[y])){const r1=fd(x),r2=fd(y);if(r1!==r2)par[r2]=r1}}}
+    const sc=([p])=>beauty(p)+(p.st==='keep'?.15:0)+(p.lat!=null?.05:0),reps=new Map();for(let x=0;x<N;x++){const r=fd(x),c=reps.get(r);if(!c||sc(ok[x])>sc(c))reps.set(r,ok[x])}
+    const cl=new Map();for(const x of reps.values()){const k=new Date(x[0].date).toDateString()+'|'+(cityOf(x[0])||'');if(!cl.has(k))cl.set(k,[]);cl.get(k).push(x)}
+    const C=[...cl.values()],T=Math.max(30,Math.min(200,Math.round(Math.sqrt(pk.length)*5))),W=C.map(c=>Math.sqrt(c.length)),SW=W.reduce((s2,v)=>s2+v,0)||1,chosen=[],spare=new Map();
+    C.forEach((c,ci)=>{c.sort((x,y)=>sc(y)-sc(x));const q=Math.max(1,Math.round(T*W[ci]/SW)),pick=[];
+      for(const x of c){if(pick.length>=q)break;if(c.length>q*2&&pick.some(y=>Math.abs(y[0].date-x[0].date)<8*60e3))continue;pick.push(x)}
+      for(const x of c){if(pick.length>=q)break;if(!pick.includes(x))pick.push(x)}
+      c.forEach(x=>{if(x[0].fav&&!pick.includes(x))pick.push(x)});pick.forEach(x=>chosen.push([x,ci]));spare.set(ci,c.filter(x=>!pick.includes(x)))});
+    let n=0;for(let i=0;i<chosen.length;i++){if(i%10===0){toast(`Je vérifie que les photos choisies sont nettes… ${i} / ${chosen.length}`);await sleep(0)}const [x,ci]=chosen[i];if(x[0].fav)continue;
+      const r=await blurOf(x[0]);if(isBlurry(r)){const sp=spare.get(ci)||[];let rep2=null;while(sp.length){const y=sp.shift();const ry=await blurOf(y[0]);if(!isBlurry(ry)){rep2=y;break}}if(rep2){chosen[i]=[rep2,ci];n++}else chosen[i]=null}}
+    const fin=chosen.filter(Boolean).map(c=>c[0][0]);fin.forEach(p=>{p.st='keep';p.alb=true});save();
+    toast(`${fin.length} photos choisies sur ${pk.length} (les autres restent à trier). Je fais l'album…`);await sleep(400);
+    await autofill();await sleep(800);await polishAlbum()}finally{autoBusy=false}}
 async function autofill(){const al=AL(),ch=S.photos.filter(p=>albSel(p)&&inTrip(p,al.trip));await scoreSet(ch);await descSet(ch);await profSet(ch);const r=autofill0();afterBuild(al);return r}
 // cartes : la carte du voyage avec tous les points, et une carte par étape
 /* « Notre voyage » seulement pour un voyage à deux (une dédicace, « avec … » dans le nom, « Pour … » sur la couverture) ; sinon « Mon voyage » */
@@ -2964,6 +2986,7 @@ $('#v-alb').addEventListener('click',e=>{const t=e.target,pg=curPage();
     case'plancap':{const al=AL();let n=0;for(const pg of al.pages){if(pg.layout==='text'||pg.isTitle||pg.back)continue;const t0=pg.texts.find(t=>!t.deco&&!t.letter&&!t.ko);if(!t0||String(t0.text||'').trim())continue;const nm=planPlaceFor(pg.slots.map(s=>s.pid&&byId(s.pid)).filter(Boolean),al);if(nm){t0.text=nm;n++}}
       if(!n)return toast('Aucune légende vide sous des photos prises près d\'un lieu du planning.');renderAlbum();changed();return toast(`${n} légende${n>1?'s':''} écrite${n>1?'s':''} avec les noms du planning.`)}
     case'auto':return autofill();
+    case'autoalb':return autoAlbum();
     case'redo':return redoAlbum(false);
     case'custno':custOpen=false;return renderAbar();
     case'delalb':{if(S.albums.length<2)return toast('C\'est le seul album : vide-le plutôt page par page.');const i=S.albums.indexOf(AL()),d=S.albums.splice(i,1)[0];S.cur=S.albums[0].id;pi=0;sel=null;renderAlbum();changed();toast(`Album « ${d.name} » supprimé.`,'Annuler',()=>{S.albums.splice(i,0,d);S.cur=d.id;renderAlbum();changed()});return}
