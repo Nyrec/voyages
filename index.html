@@ -442,7 +442,12 @@ body.focus #focusb{color:var(--ink);font-weight:600}
 .bk-top{display:flex;gap:12px;align-items:center;padding:10px 16px;flex-wrap:wrap}.bk-top .seg button{color:#eee;background:#2a2930}.bk-top .seg button.on{background:#eee;color:#18171c}.bk-top #bkx{margin-left:auto;background:#2a2930;color:#eee}.bk-h{font-size:13px}
 #bkv{flex:1;display:flex;justify-content:center;align-items:center;min-height:0;padding:8px 70px 28px;cursor:pointer;user-select:none}.bk-sp.in-r{animation:bkr .28s ease}.bk-sp.in-l{animation:bkl .28s ease}@keyframes bkr{from{opacity:.2;transform:translateX(40px)}to{opacity:1;transform:none}}@keyframes bkl{from{opacity:.2;transform:translateX(-40px)}to{opacity:1;transform:none}}
 .bk-sp{display:flex;align-items:flex-start}.bk-pg .pg{box-shadow:0 10px 34px #000a}.bk-sp.dbl .bk-pg.l .pg{box-shadow:-6px 10px 34px #000a,inset -14px 0 18px -14px #0005}.bk-sp.dbl .bk-pg.r .pg{box-shadow:6px 10px 34px #000a,inset 14px 0 18px -14px #0005}
-.bk-blank{visibility:hidden}.bk-lbl{text-align:center;font-size:12px;opacity:.55;margin-top:8px}
+.bk-blank{visibility:hidden}.bk-pgw{position:relative}.bk-badge{position:absolute;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#c8463d;color:#fff;font:700 13px/24px system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px #0007;pointer-events:none}
+.bk-notes{position:relative;flex:none;cursor:default}.bk-notes.l{margin-right:14px}.bk-notes.r{margin-left:14px}
+.bkn{position:absolute;left:0;right:0;display:flex;gap:8px;align-items:flex-start;background:#25242b;border:1px solid #3a3942;border-radius:10px;padding:7px 8px;font-size:13px}.bkn.ok{border-color:#1a9a5a}
+.bkn .num{flex:none;width:24px;height:24px;border-radius:12px;background:#c8463d;color:#fff;text-align:center;line-height:24px;font-size:13px}.bkb{flex:1;min-width:0}.bkn-n{font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkn-k{color:#aaa;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkn-a{display:flex;gap:6px;margin-top:4px}.bkn-a select{flex:1;min-width:0;min-height:28px;font-size:12.5px;background:#1b1a1f;color:#eee;border:1px solid #444;border-radius:6px}.bkn-a button{min-height:28px;width:32px;padding:0;background:#2a2930;color:#eee;border:1px solid #444;border-radius:6px}.bkn-a button.on{background:#1a9a5a;border-color:#1a9a5a}
+#bkl.on{background:#eee;color:#18171c}#bkl{background:#2a2930;color:#eee}.bk-lbl{text-align:center;font-size:12px;opacity:.55;margin-top:8px}
 .bk-nav{position:absolute;top:50%;margin-top:-30px;width:46px;height:60px;font-size:30px;background:#2a2930;color:#eee;border:0;border-radius:12px}.bk-nav.l{left:12px}.bk-nav.r{right:12px}.bk-nav:disabled{opacity:.25}
 #plv{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:21}#plv[hidden]{display:none!important}#plv .card{max-width:1000px;width:100%;max-height:90vh;display:flex;flex-direction:column;gap:10px}#plvl{overflow:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px;min-height:0}.plp{flex:none}
 .plp h3{margin:0 0 6px;font-size:14px}.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
@@ -509,7 +514,7 @@ body.focus #focusb{color:var(--ink);font-weight:600}
 <div id="toast" hidden role="status" aria-live="polite"></div>
 
 <div id="kbko" hidden></div>
-<div id="book" hidden><div class="bk-top"><b id="bkt"></b><div class="seg"><button data-bk="1">Page simple</button><button data-bk="2">Double page</button></div><span id="bkn" class="mute"></span><span class="mute bk-h">Clique à droite ou à gauche (ou ← →, ou glisse du doigt) pour tourner les pages · Échap pour fermer</span><button id="bkx">Fermer ✕</button></div><div id="bkv"></div><button class="bk-nav l" data-bkgo="-1" aria-label="Page précédente">‹</button><button class="bk-nav r" data-bkgo="1" aria-label="Page suivante">›</button></div>
+<div id="book" hidden><div class="bk-top"><b id="bkt"></b><div class="seg"><button data-bk="1">Page simple</button><button data-bk="2">Double page</button></div><button data-bkl="1" id="bkl" title="Afficher à côté de chaque page le lieu de chaque photo (jamais imprimé)">Lieux des photos</button><span id="bkn" class="mute"></span><span class="mute bk-h">Clique à droite ou à gauche (ou ← →, ou glisse du doigt) pour tourner les pages · Échap pour fermer</span><button id="bkx">Fermer ✕</button></div><div id="bkv"></div><button class="bk-nav l" data-bkgo="-1" aria-label="Page précédente">‹</button><button class="bk-nav r" data-bkgo="1" aria-label="Page suivante">›</button></div>
 <div id="rt" hidden><div class="rtw" role="dialog" aria-modal="true" aria-label="Retoucher la photo">
   <div class="rtv"><canvas id="rtc"></canvas><span class="rtcmpl" id="rtcmpl" hidden>Original</span></div>
   <div class="rts">
@@ -766,7 +771,7 @@ async function exifInfo(f){const out={};try{const v=new DataView(await f.slice(0
       const rat=p=>g32(p)/(g32(p+4)||1),dms=e=>{const p=g32(e+8);return rat(p)+rat(p+8)/60+rat(p+16)/3600};
       let ex=0,gp=0,d0=null;for(const e of ents(g32(4))){const tg=g16(e);if(tg===0x8769)ex=g32(e+8);if(tg===0x8825)gp=g32(e+8);if(tg===0x0132)d0=dt(e)}
       if(ex)for(const e of ents(ex)){const tg=g16(e);if(tg===0x9003)out.d=dt(e);else if(tg===0xA434){const c=g32(e+4),off=t+(c>4?g32(e+8):e+8);let l='';for(let k=0;k<Math.min(c,80);k++){const ch=v.getUint8(off+k);if(!ch)break;l+=String.fromCharCode(ch)}out.fc=/front/i.test(l)}}if(!out.d&&d0)out.d=d0;
-      if(gp){let la,lo,lr='N',lor='E';for(const e of ents(gp)){const tg=g16(e);if(tg===1)lr=String.fromCharCode(v.getUint8(t+e+8));if(tg===2)la=dms(e);if(tg===3)lor=String.fromCharCode(v.getUint8(t+e+8));if(tg===4)lo=dms(e)}
+      if(gp){let la,lo,lr='N',lor='E';for(const e of ents(gp)){const tg=g16(e);if(tg===0x11){const h=rat(g32(e+8));if(isFinite(h))out.hd=Math.round(h)%360}if(tg===1)lr=String.fromCharCode(v.getUint8(t+e+8));if(tg===2)la=dms(e);if(tg===3)lor=String.fromCharCode(v.getUint8(t+e+8));if(tg===4)lo=dms(e)}
         if(la!=null&&lo!=null&&isFinite(la)&&isFinite(lo)&&(la||lo)){out.lat=lr==='S'?-la:la;out.lon=lor==='W'?-lo:lo}}
       return out}
     o+=2+len}}catch(e){}return out}
@@ -840,8 +845,8 @@ async function importFiles(fl,opt){const RET=!!(opt&&opt.ret)||[...fl].some(f=>/
   let qi=0,lastUI=0;const upd=()=>{const t=performance.now();if(t-lastUI<120&&n<files.length)return;lastUI=t;$('#prog i').style.width=(n/files.length*100)+'%';$('#prog span').textContent=`Import de ${n} / ${files.length}…`};
   // 3 photos traitées en parallèle : l'import va 2 à 3 fois plus vite
   const one=async f=>{
-    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp&&!(CL&&!kp.t)){if(kp.fc===undefined){const ex=await exifInfo(f);kp.fc='fc' in ex?ex.fc:null;cam++}touched.add(kp);return}}
-    try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt)||byBase.get(bnm(f.name)+'|'+dt);if(same&&same.fc===undefined){same.fc='fc' in ex?ex.fc:null;cam++}
+    const fav=isFav(f);if(!fav&&known.has(f.name+'|'+f.size)){const kp=kmap.get(f.name+'|'+f.size);if(kp&&!(CL&&!kp.t)){if(kp.fc===undefined||kp.hd===undefined){const ex=await exifInfo(f);if(kp.fc===undefined)kp.fc='fc' in ex?ex.fc:null;if(kp.hd===undefined)kp.hd=ex.hd!=null?ex.hd:null;cam++}touched.add(kp);return}}
+    try{const ex=await exifInfo(f),dt=ex.d||f.lastModified||Date.now(),same=byKey.get(f.name+'|'+dt)||byBase.get(bnm(f.name)+'|'+dt);if(same&&(same.fc===undefined||same.hd===undefined)){if(same.fc===undefined)same.fc='fc' in ex?ex.fc:null;if(same.hd===undefined)same.hd=ex.hd!=null?ex.hd:null;cam++}
       if(same&&(same.edit||same.ret)&&f.size!==same.size){const bm=await createImageBitmap(f),sc=Math.min(1,MAXF/Math.max(bm.width,bm.height));
         if(!await looksEdited(same,bm)){if(bm.close)bm.close();touched.add(same);return}
         await replaceWith(same,bm,f.size);if(bm.close)bm.close();repl++;touched.add(same);return}
@@ -854,7 +859,7 @@ async function importFiles(fl,opt){const RET=!!(opt&&opt.ret)||[...fl].some(f=>/
       if(CL){const fb=await scaleTo(bmp,MAXF,.82),tb=await scaleTo(bmp,400,.78);ext={f:await upAsset(fb),t:await upAsset(tb)}}
       else{await putBlob(id+'f',await scaleTo(bmp,2400,.9));await putBlob(id+'t',await scaleTo(bmp,420,.8))}
       const loc=ex.lat!=null?whereIs(ex.lat,ex.lon):{};if(ex.lat!=null)gps++;if(fav)favs++;
-      const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,fc:'fc' in ex?ex.fc:null,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
+      const np={id,name:f.name,size:f.size,date:dt,w:Math.round(bmp.width*s),h:Math.round(bmp.height*s),st:fav?'keep':'new',fav,fc:'fc' in ex?ex.fc:null,...(ex.lat!=null?{lat:ex.lat,lon:ex.lon}:{}),...(ex.hd!=null?{hd:ex.hd}:{}),...loc,...ext};S.photos.push(np);byKey.set(f.name+'|'+dt,np);touched.add(np);
       if(bmp.close)bmp.close();added++;kmap.set(f.name+'|'+f.size,np);
     }catch(e){if(e&&e.code==='quota_or_state'){full=true;return}fail++;if(/\.hei[cf]$/i.test(f.name))heic++}
     if(added&&added%12===0){sortPhotos();renderHead();if(tab==='tri')renderTri();save()}
@@ -1179,7 +1184,7 @@ async function locTags(al){let n=0;
   // en parallèle : la rue connue où chaque photo a été prise (Nominatim, une requête par seconde)
   const nomP=(async()=>{for(let i=0;i<needN.length;i+=15){if(!await nomLookup(needN.slice(i,i+15))){nfail=true;break}await koFill(needN.slice(i,i+15));write()}})();
   for(let i=0;i<need.length;i+=20){if(!await wikiLookup(need.slice(i,i+20))){fail=true;break}write()}
-  const needJ=[...new Map(albPh().filter(p=>p.co==='Japon'&&p.lat!=null&&geoCache[jKey(p)]===undefined).map(p=>[jKey(p),p])).values()];
+  const needJ=[...new Map(albPh().filter(p=>p.co==='Japon'&&p.lat!=null&&jNeed(p)).map(p=>[jKey(p),p])).values()];
   for(let i=0;i<needJ.length;i+=20){if(!await jaLookup(needJ.slice(i,i+20))){nfail=true;break}write()}
   await nomP;await koFill(albPh());write();
   // puis, pour les photos sans lieu sûr (rien autour, ou un site Wikipédia loin qui n'est pas un temple) : le temple ou sanctuaire tout proche
@@ -1440,8 +1445,8 @@ function afterBuild(al,wait,force){if(CL){setTimeout(()=>locTags(al).catch(()=>{
     if(!mapBusy.has(al.id)&&(old||(!hasTripMap(al)&&!al.noTripMap&&al.pages.length>3))){mapBusy.add(al.id);try{await makeMapPage({quiet:1,al,replace:old})}catch(e){toast('La carte du voyage n\'a pas pu se dessiner : réessaie avec « Plus » › « Carte du voyage ».')}finally{mapBusy.delete(al.id)}if(old)delete old.redraw}
     try{if(al.pages.some(p=>p.chap&&(force||p.layout==='text')))await chapterMaps(al,true)}catch(e){}try{await locTags(al)}catch(e){}},wait||400)}
 /* à l'ouverture d'un album : si sa carte du voyage manque (onglet rechargé pendant qu'elle se dessinait…), elle est refaite toute seule */
-const healA=new Set(),mapBusy=new Set(),MAPV=4,CAPV=15;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
-  if((al.capV||0)<CAPV&&al.pages.some(g=>g.texts.some(t=>t.auto))||al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&(geoCache[cellKey(p)]===undefined||Date.now()>ovrDown&&needOvr(p))}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
+const healA=new Set(),mapBusy=new Set(),MAPV=4,CAPV=16;function healMaps(){const al=AL();if(CL||!al||healA.has(al.id)||!al.pages||al.pages.length<4)return;al.pages.forEach(g=>{if(g.tripMap&&(g.mapV||0)<MAPV)g.redraw=1});
+  if((al.capV||0)<CAPV&&al.pages.some(g=>g.texts.some(t=>t.auto))||al.pages.some(g=>g.texts.some(t=>t.auto)&&g.slots.some(x=>{const p=byId(x.pid);return p&&!p.map&&p.lat!=null&&(geoCache[cellKey(p)]===undefined||Date.now()>ovrDown&&needOvr(p)||p.co==='Japon'&&jNeed(p))}))){healA.add(al.id);setTimeout(()=>{if(al.pages.some(g=>g.tripMap&&g.redraw)||!hasTripMap(al)&&!al.noTripMap)afterBuild(al,0,false);else locTags(al).catch(()=>{})},1500);return}if(!al.pages.some(g=>g.tripMap&&g.redraw)&&(hasTripMap(al)||al.noTripMap||!al.polished))return;healA.add(al.id);afterBuild(al,1500,false)}
 function autofill0(){const used=usedSet(),al=AL(),inT=p=>inTrip(p,al.trip),chosen=S.photos.filter(p=>albSel(p)&&inT(p)),pend=S.photos.filter(p=>albPend(p)&&inT(p)).length;const dupD=dupDrop(chosen,used);let ps=chosen.filter(p=>!used.has(p.id)&&!dupD.has(p.id)).sort((a,b)=>a.date-b.date);const nCh=ps.length;
   if(!ps.length){if(chosen.length)return toast('Toutes les photos choisies sont déjà placées dans cet album.'+(pend?` Il t'en reste ${pend} gardée${pend>1?'s':''} à passer en revue.`:''),pend?'Les choisir':null,pend?()=>goStage(2):null);
     if(pend)return toast(`Choisis d'abord, parmi tes ${pend} photos gardées, celles qui vont dans l'album.`,'Choisir maintenant',()=>goStage(2));
@@ -1546,20 +1551,33 @@ function addDeco(kind){const pg=curPage();if(!pg)return;const d=DECOS[kind];cons
 let decoOpen=false,layOpen=false;
 
 /* ---------- feuilleter ---------- */
-const bk={dbl:true,i:0};
+const bk={dbl:true,i:0,notes:true};
 function bkSpreads(n){if(!bk.dbl)return[...Array(n).keys()].map(i=>[i]);const s=[[null,0]];for(let i=1;i<n;i+=2)s.push([i,i+1<n?i+1:null]);return s}
-function bkRender(){const P=AL().pages,sp=bkSpreads(P.length);if(!sp.length)return;bk.i=clamp(bk.i,0,sp.length-1);const cur=sp[bk.i],v=$('#bkv'),[W,H]=dims(),cols=bk.dbl?2:1;
-  const k=Math.min((v.clientWidth-40)/(W*cols),(v.clientHeight-40)/H);
-  v.innerHTML=`<div class="bk-sp${bk.dbl?' dbl':''}${bk.dir>0?' in-r':bk.dir<0?' in-l':''}">`+cur.map((j,m)=>j==null?`<div class="bk-pg bk-blank" style="width:${W*k}px;height:${H*k}px"></div>`:`<div class="bk-pg${bk.dbl?(m?' r':' l'):''}">${pageHTML(P[j],k,false,true)}<div class="bk-lbl">${j===0?'Couverture':P[j].back?'Dos':'Page '+(j+1)}</div></div>`).join('')+'</div>';
-  hydrate(v);$('#bkn').textContent=`${bk.i+1} / ${sp.length}`;$('#book').querySelectorAll('[data-bk]').forEach(b=>b.classList.toggle('on',+b.dataset.bk===(bk.dbl?2:1)));
+/* à côté de chaque page (jamais imprimé) : le lieu de chaque photo, numérotée sur la page */
+function bkNotes(pg,k,side,NW){const[W,H]=dims(),R=L[pg.layout].r,items=[];pg.slots.forEach((x,i)=>{const p=x.pid&&byId(x.pid),r=R[i];if(!p||p.map||!r)return;items.push({p,r,y:(r[1]+r[3]/2)/100*H*k})});
+  items.sort((a,b)=>(Math.round(a.r[1]/8)-Math.round(b.r[1]/8))||(a.r[0]-b.r[0])).forEach((it,i)=>it.n=i+1);
+  if(!items.length)return{notes:`<div class="bk-notes ${side}" style="width:${NW}px"></div>`,badges:''};
+  const NH=78;let last=-1e9;items.sort((a,b)=>a.y-b.y).forEach(it=>{it.top=Math.max(it.y-NH/2,last+6,0);last=it.top+NH});
+  const notes=items.map(it=>{const f=photoPlace(it.p)||{n:''},C=photoCands(it.p);if(f.n&&!C.includes(f.n))C.unshift(f.n);
+    return`<div class="bkn${it.p.placeOk?' ok':''}" style="top:${it.top}px" data-pid="${it.p.id}"><b class="num">${it.n}</b><div class="bkb"><div class="bkn-n">${esc(f.n||'?')}</div><div class="bkn-k">${esc(f.k||'')}${f.man?' · choisi par toi':f.city?' · seulement la ville':''}</div><div class="bkn-a"><select data-plc="${it.p.id}" title="Changer le lieu">${C.map(x=>`<option${x===f.n?' selected':''}>${esc(x)}</option>`).join('')}<option value="__other">✎ Écrire un autre nom…</option>${f.man?'<option value="__auto">↺ Revenir au lieu trouvé</option>':''}</select><button data-bkok="${it.p.id}" class="${it.p.placeOk?'on':''}" title="C'est bien ce lieu">✓</button></div></div></div>`}).join('');
+  const badges=items.map(it=>`<span class="bk-badge" style="left:calc(${it.r[0]}% + 6px);top:calc(${it.r[1]}% + 6px)">${it.n}</span>`).join('');
+  return{notes:`<div class="bk-notes ${side}" style="width:${NW}px;height:${H*k}px">${notes}</div>`,badges}}
+function bkRender(){const P=AL().pages,sp=bkSpreads(P.length);if(!sp.length)return;bk.i=clamp(bk.i,0,sp.length-1);const cur=sp[bk.i],v=$('#bkv'),[W,H]=dims(),cols=bk.dbl?2:1,NW=bk.notes?(bk.dbl?230:310):0;
+  const k=Math.min((v.clientWidth-40-NW*(bk.dbl?2:1))/(W*cols),(v.clientHeight-40)/H);
+  const one=(j,m)=>{if(j==null)return`<div class="bk-pg bk-blank" style="width:${W*k}px;height:${H*k}px"></div>`+(bk.notes&&bk.dbl?`<div class="bk-notes ${m?'r':'l'}" style="width:${NW}px"></div>`:'');
+    const side=bk.dbl&&!m?'l':'r',N=bk.notes?bkNotes(P[j],k,side,NW):{notes:'',badges:''},pgh=`<div class="bk-pg${bk.dbl?(m?' r':' l'):''}"><div class="bk-pgw">${pageHTML(P[j],k,false,true)}${N.badges}</div><div class="bk-lbl">${j===0?'Couverture':P[j].back?'Dos':'Page '+(j+1)}</div></div>`;
+    return side==='l'?N.notes+pgh:pgh+N.notes};
+  v.innerHTML=`<div class="bk-sp${bk.dbl?' dbl':''}${bk.notes?' wn':''}${bk.dir>0?' in-r':bk.dir<0?' in-l':''}">`+cur.map(one).join('')+'</div>';
+  hydrate(v);$('#bkn').textContent=`${bk.i+1} / ${sp.length}`;$('#book').querySelectorAll('[data-bk]').forEach(b=>b.classList.toggle('on',+b.dataset.bk===(bk.dbl?2:1)));$('#bkl').classList.toggle('on',bk.notes);
   $('#book .bk-nav.l').disabled=bk.i===0;$('#book .bk-nav.r').disabled=bk.i===sp.length-1}
 function bkOpen(){if(!AL().pages.length)return toast('L\'album est vide pour l\'instant.');const sp=bkSpreads(AL().pages.length);bk.i=Math.max(0,sp.findIndex(s=>s.includes(pi)));$('#bkt').textContent=AL().name||'Album';$('#book').hidden=false;requestAnimationFrame(bkRender)}
 function bkClose(){const sp=bkSpreads(AL().pages.length),c=sp[bk.i]||[0];pi=c.find(j=>j!=null)||0;$('#book').hidden=true;if(tab==='alb')renderAlbum()}
 function bkGo(d){const n=bkSpreads(AL().pages.length).length;if(bk.i+d<0||bk.i+d>=n)return;bk.i+=d;bk.dir=d;bkRender();bk.dir=0}
-$('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bkx')return bkClose();if(b.dataset.bk){const keep=(bkSpreads(AL().pages.length)[bk.i]||[0]).find(j=>j!=null)||0;bk.dbl=b.dataset.bk==='2';bk.i=Math.max(0,bkSpreads(AL().pages.length).findIndex(s=>s.includes(keep)));return bkRender()}if(b.dataset.bkgo)return bkGo(+b.dataset.bkgo)});
+$('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bkx')return bkClose();if(b.dataset.bk){const keep=(bkSpreads(AL().pages.length)[bk.i]||[0]).find(j=>j!=null)||0;bk.dbl=b.dataset.bk==='2';bk.i=Math.max(0,bkSpreads(AL().pages.length).findIndex(s=>s.includes(keep)));return bkRender()}if(b.dataset.bkgo)return bkGo(+b.dataset.bkgo);if(b.dataset.bkl){bk.notes=!bk.notes;return bkRender()}if(b.dataset.bkok){const p=byId(b.dataset.bkok);if(!p)return;p.placeOk=p.placeOk?0:1;changed();return bkRender()}});
+$('#book').addEventListener('change',e=>{const d=e.target.dataset;if(d&&d.plc){setPlace(d.plc,e.target.value);bkRender()}});
 window.addEventListener('resize',()=>{if(!$('#book').hidden)bkRender()});
 // clic sur la moitié gauche / droite pour tourner, glisser du doigt sur iPad ou iPhone
-$('#bkv').addEventListener('click',e=>{if(e.target.closest('button'))return;const r=$('#bkv').getBoundingClientRect();bkGo(e.clientX<r.left+r.width/2?-1:1)});
+$('#bkv').addEventListener('click',e=>{if(e.target.closest('button,.bk-notes'))return;const r=$('#bkv').getBoundingClientRect();bkGo(e.clientX<r.left+r.width/2?-1:1)});
 {let tx=null;$('#book').addEventListener('touchstart',e=>{if(e.touches.length===1)tx=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
  $('#book').addEventListener('touchend',e=>{if(!tx)return;const t=e.changedTouches[0],dx=t.clientX-tx[0],dy=t.clientY-tx[1];tx=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)bkGo(dx<0?1:-1)},{passive:true})}
 
@@ -1784,6 +1802,10 @@ function poiAt(p){if(p.lat==null)return null;const o=geoCache[ptKey(p)],s=geoCac
   const j=geoCache[jKey(p)];if(j&&j.n&&!(R&&same(R,j))){const J0=cut(j),osmPark=O&&!O.w&&/^(parc|park)\b/i.test(O.n),lim=/ch[aâ]teau|castle/i.test(j.n)?250:120;
     const win=!R||O&&R.n===O.n&&(weakO(O)||osmPark&&j.d<=lim||!!O.w&&(O.d||0)>j.d+80&&j.d<=lim)||!!j.f&&weakO(O)&&!(s&&s.n&&R.n===s.n);
     R=win?{...J0,c:R?[cut(R)].concat((R.c||[]).filter(x=>x.n!==j.n)):[]}:{...R,c:(R.c||[]).filter(x=>x.n!==j.n).concat([J0])}}
+  // le téléphone note la direction de la prise de vue : entre deux lieux proches, celui qui est devant l'objectif (Nigatsu-dō plutôt que Hokke-dō)
+  if(p.hd!=null&&R&&j&&j.g){const cs=Math.cos(p.lat*Math.PI/180),brg=x=>(Math.atan2((x.lo-p.lon)*cs,x.la-p.lat)*180/Math.PI+360)%360,dif=x=>{const a=Math.abs(brg(x)-p.hd)%360;return a>180?360-a:a};
+    const C=[j].concat(j.c||[]).filter(x=>x.la!=null&&(x.d||0)<=150),inV=C.filter(x=>(x.d||0)<12||dif(x)<=35).sort((a,b)=>dif(a)-dif(b)||(a.d-b.d));
+    if(inV.length&&!inV.some(x=>x.n===R.n||x.wd&&x.wd===R.wd)){const B=cut(inV[0]);R={...B,c:[cut(R)].concat((R.c||[]).filter(x=>x.n!==B.n))}}}
   return R}
 function geoDist(p,g){if(!g)return 1e9;const cs=Math.cos(p.lat*Math.PI/180),X=c=>(c[0]-p.lon)*111e3*cs,Y=c=>(c[1]-p.lat)*111e3;let best=1e9;
   const seg=(a,b)=>{const ax=X(a),ay=Y(a),dx=X(b)-ax,dy=Y(b)-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy))};
@@ -1812,13 +1834,13 @@ function vpLookup(pts){return nomBusy=nomBusy.then(async()=>{let ok=true;for(con
   try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}return ok})}
 const enFr=n=>n.replace(/^Mount (.+)$/,'Mont $1').replace(/^Lake (.+)$/,'Lac $1').replace(/^(.+) Falls$/,'Chutes de $1').replace(/^(.+) Castle$/,'Château de $1').replace(/^(.+) Park$/,'Parc $1').replace(/^(.+) Bridge$/,'Pont $1');
 /* au Japon, le Wikipédia japonais connaît bien plus de lieux que l'anglais (le Dôme de Genbaku, le musée national dans le parc d'Ueno, Shibuya Sky…) ; leurs noms français (ou anglais) viennent de Wikidata */
-const WDE={},NATF=/mountain|mount |hill|peak|volcano|lake|waterfall|falls|island|beach|gorge|valley|plateau|marsh|montagne|mont |colline|lac |cascade|chute|île|plage|vallée/i;
+const jNeed=p=>{const J=geoCache[jKey(p)];return J===undefined||p.hd!=null&&!!J&&!!J.n&&!J.g},WDE={},NATF=/mountain|mount |hill|peak|volcano|lake|waterfall|falls|island|beach|gorge|valley|plateau|marsh|montagne|mont |colline|lac |cascade|chute|île|plage|vallée/i;
 async function jaGeo(p,rad){const u=`https://ja.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=${rad}&ggslimit=40&prop=coordinates|pageprops|info&ppprop=wikibase_item&colimit=max`;
   for(let t=0;t<2;t++){const j=await wikiGet(u),P=Object.values((j.query||{}).pages||{});if(P.length||t)return P;await sleep(900)}return[]}
 function jaLookup(pts){return jaBusy=jaBusy.then(async()=>{let ok=true;const raw=new Map(),need=new Set();
-  for(const p of pts){if(p.lat==null||p.co!=='Japon'||geoCache[jKey(p)]!==undefined)continue;
+  for(const p of pts){if(p.lat==null||p.co!=='Japon'||!jNeed(p))continue;
     try{const cs=Math.cos(p.lat*Math.PI/180),L=[],far=weakO(geoCache[ptKey(p)]);
-      const take=(P,f)=>P.forEach(x=>{const c=(x.coordinates||[])[0],wd=(x.pageprops||{}).wikibase_item;if(!c||!wd||L.some(y=>y.wd===wd))return;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs);if(d>(f?1000:300))return;L.push({wd,d,len:x.length||0,f})});
+      const take=(P,f)=>P.forEach(x=>{const c=(x.coordinates||[])[0],wd=(x.pageprops||{}).wikibase_item;if(!c||!wd||L.some(y=>y.wd===wd))return;const d=Math.hypot((p.lat-c.lat)*111e3,(p.lon-c.lon)*111e3*cs);if(d>(f?1000:300))return;L.push({wd,d,len:x.length||0,f,la:c.lat,lo:c.lon})});
       take(await jaGeo(p,300),0);if(far){await sleep(250);take(await jaGeo(p,1000),1)}
       L.sort((a,b)=>a.d-b.d);const K=L.filter(c=>!c.f).slice(0,15).concat(L.filter(c=>c.f&&c.len>5000).slice(0,8));K.forEach(c=>{if(!WDE[c.wd])need.add(c.wd)});raw.set(p,K)}catch(e){ok=false;break}await sleep(450)}
   const ids=[...need];let wdOk=true;
@@ -1829,8 +1851,8 @@ function jaLookup(pts){return jaBusy=jaBusy.then(async()=>{let ok=true;const raw
       const good=WGOOD.test(desc+' '+n),bld=/museum|musée|gallery|galerie|hall|building|bâtiment|library|theat|observation|deck|tower|tour /i.test(desc);
       if(!desc.trim()||WBAD.test(desc)&&!good||WDIST.test(desc)||/company|entreprise|corporation|organi[sz]ation|association|business|brand|broadcast|studio|hotel|hôtel|shop|store|magasin|restaurant|bank|banque|office|bureau|skyscraper|gratte-ciel|apartment|school|police|post office|poste|tomb of|grave|fire|incendie|event|événement|incident|accident|battle|bataille|earthquake|séisme|festival|academy|académie/i.test(desc))continue;
       let sc;if(c.f){if(!NATF.test(desc))continue;sc=1+.1*Math.log2(1+c.len/3000)-c.d/1500;if(sc<=.8)continue}else{if(bld&&c.d>120)continue;sc=(good?1:.6)+.08*Math.log2(1+c.len/3000)-c.d/350;if(sc<=.45)continue}
-      C.push({n,k:hanOnly((lb.ko||{}).value),wd:c.wd,rom:enT&&jaHangul(enT)?enT:'',d:Math.round(c.d),f:c.f,sc})}
-    C.sort((a,b)=>(a.f-b.f)||(b.sc-a.sc));geoCache[jKey(p)]=C.length?{n:C[0].n,k:C[0].k,wd:C[0].wd,rom:C[0].rom,d:C[0].d,f:C[0].f,c:C.slice(1,4).map(x=>({n:x.n,k:x.k,wd:x.wd,rom:x.rom})),kf:1,kw:1}:''}
+      C.push({n,k:hanOnly((lb.ko||{}).value),wd:c.wd,rom:enT&&jaHangul(enT)?enT:'',d:Math.round(c.d),f:c.f,sc,la:c.la,lo:c.lo})}
+    C.sort((a,b)=>(a.f-b.f)||(b.sc-a.sc));geoCache[jKey(p)]=C.length?{n:C[0].n,k:C[0].k,wd:C[0].wd,rom:C[0].rom,d:C[0].d,f:C[0].f,la:C[0].la,lo:C[0].lo,c:C.slice(1,5).map(x=>({n:x.n,k:x.k,wd:x.wd,rom:x.rom,d:x.d,la:x.la,lo:x.lo})),g:1,kf:1,kw:1}:''}
   try{localStorage.setItem('voy-geo2',JSON.stringify(geoCache))}catch(e){}return ok})}
 /* la rue où la photo a été prise, si c'est une rue connue (nom français ou anglais, rue piétonne/commerçante ou fiche Wikidata) — une requête par seconde, gardée en mémoire */
 function nomLookup(pts){return nomBusy=nomBusy.then(async()=>{let ok=true;for(const p of pts){if(p.lat==null||geoCache[nKey(p)]!==undefined)continue;
@@ -2910,7 +2932,7 @@ const pgEnd=e=>{if(!pdrag)return;const d=pdrag;pdrag=null;if(!d.on)return;docume
 pgs.addEventListener('pointerup',pgEnd);pgs.addEventListener('pointercancel',pgEnd);
 $('#reset').onclick=async()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('#reset').textContent='Sûr ? Clique encore pour tout effacer';setTimeout(()=>$('#reset').textContent='Tout effacer',4000);return}
   sbSetSes(null);SB.loadedFor='';SB.synced=new Map();SB.cursor='';await idbClear();mem.clear();for(const m of Object.values(urls)){m.forEach(u=>URL.revokeObjectURL(u));m.clear()}S=freshS();pi=0;sel=null;hist.length=0;$('#reset').textContent='Tout effacer';renderAll();$('#saved').textContent=''};
-document.addEventListener('keydown',e=>{if(!$('#rf').hidden&&e.key==='Escape'){$('#rf').hidden=true;return}if(!$('#xm').hidden){if(e.key==='Escape')closeXM();else if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();xmApply()}return}if(!$('#book').hidden){if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(!$('#dups').hidden&&e.key==='Escape'){$('#dups').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
+document.addEventListener('keydown',e=>{if(!$('#rf').hidden&&e.key==='Escape'){$('#rf').hidden=true;return}if(!$('#xm').hidden){if(e.key==='Escape')closeXM();else if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();xmApply()}return}if(!$('#book').hidden){if(e.target&&e.target.closest&&e.target.closest('.bk-notes')&&e.key!=='Escape')return;if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();bkGo(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();bkGo(-1)}else if(e.key==='Escape')bkClose();return}if(!$('#chk').hidden&&e.key==='Escape'){$('#chk').hidden=true;return}if(!$('#help').hidden&&e.key==='Escape'){$('#help').hidden=true;return}if(!$('#dups').hidden&&e.key==='Escape'){$('#dups').hidden=true;return}if(e.key==='?'&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){openHelp();return}const ed=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]');if(!ed&&tab==='alb'&&(e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();undoAl(e.shiftKey);return}if(ed||e.metaKey||e.ctrlKey||e.altKey)return;
   if(tab==='tri'&&tri.mode==='one'&&S.photos.length&&!(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))){if(e.key==='p'||e.key==='P'){e.preventDefault();return setFocus(!document.body.classList.contains('focus'))}if(e.key==='Escape'){const v=document.querySelector('#one .view');if(v&&v.classList.contains('z')){e.preventDefault();return oneZoom()}if(document.body.classList.contains('focus')){e.preventDefault();return setFocus(false)}}}
   if(tab==='tri'&&tri.mode==='one'&&S.photos.length){const k={ArrowRight:'keep',k:'keep',ArrowLeft:'no',x:'no',s:'del',m:'edit',r:'rt',h:'out',Delete:'del',ArrowUp:'fav',f:'fav',' ':'skip',ArrowDown:'skip',z:'undo',Backspace:'undo'}[e.key];if(k){e.preventDefault();act(k)}}
   else if(tab==='alb'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&AL().pages.length){e.preventDefault();const n=AL().pages.length,k=e.key;
